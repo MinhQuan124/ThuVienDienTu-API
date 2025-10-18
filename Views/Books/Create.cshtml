@@ -1,0 +1,258 @@
+﻿@model ThuVienDienTuApi.Models.Book
+
+@{
+    ViewData["Title"] = "Thêm sách mới";
+}
+
+<div class="container-fluid py-4">
+    <div class="bg-white shadow-sm p-4 rounded-3">
+        <h3 class="fw-bold mb-4">
+            <i class="bi bi-journal-plus text-primary"></i> Thêm sách mới
+        </h3>
+
+        <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            <div class="row">
+                <!-- CỘT TRÁI -->
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label">Tiêu đề</label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Mô tả</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Isbn" class="form-label">ISBN</label>
+                        <input asp-for="Isbn" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ReleaseDate" class="form-label">Ngày phát hành</label>
+                        <input asp-for="ReleaseDate" type="date" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Language" class="form-label">Ngôn ngữ</label>
+                        <input asp-for="Language" class="form-control" value="Tiếng Việt" />
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI -->
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label asp-for="Type" class="form-label">Loại sách</label>
+                        <select asp-for="Type" class="form-select">
+                            <option value="ebook">Ebook</option>
+                            <option value="audiobook">Audiobook</option>
+                            <option value="pdf">PDF</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Quantity" class="form-label">Số lượng</label>
+                        <input asp-for="Quantity" type="number" class="form-control" />
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="Vip" class="form-check-input" type="checkbox" />
+                        <label asp-for="Vip" class="form-check-label">VIP</label>
+                    </div>
+
+                    <!-- Tác giả -->
+                    <div class="mb-3 d-flex align-items-end gap-2">
+                        <div class="flex-grow-1">
+                            <label asp-for="AuthorId" class="form-label">Tác giả</label>
+                            <select asp-for="AuthorId" asp-items="ViewBag.Authors" class="form-select">
+                                <option value="">-- Chọn tác giả --</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addAuthorModal">Thêm</button>
+                    </div>
+
+                    <!-- Thể loại -->
+                    <div class="mb-3 d-flex align-items-end gap-2">
+                        <div class="flex-grow-1">
+                            <label asp-for="CategoryId" class="form-label">Thể loại</label>
+                            <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select">
+                                <option value="">-- Chọn thể loại --</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addCategoryModal">Thêm</button>
+                    </div>
+
+                    <!-- Nhà xuất bản -->
+                    <div class="mb-3 d-flex align-items-end gap-2">
+                        <div class="flex-grow-1">
+                            <label asp-for="PublisherId" class="form-label">Nhà xuất bản</label>
+                            <select asp-for="PublisherId" asp-items="ViewBag.Publishers" class="form-select">
+                                <option value="">-- Chọn NXB --</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addPublisherModal">Thêm</button>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+
+            <!-- ẢNH BÌA -->
+            <div class="mb-3">
+                <label class="form-label">Ảnh bìa</label>
+                <input type="file" name="ImageFile" id="ImageFile" class="form-control" accept="image/*" onchange="previewImage(event)" />
+                <div class="mt-2">
+                    <img id="imagePreview" src="#" alt="Xem trước ảnh" class="border rounded shadow-sm" style="max-height: 200px; display: none;" />
+                </div>
+            </div>
+
+            <hr />
+
+            <!-- TẠO NỘI DUNG TỰ ĐỘNG -->
+            <div class="border p-3 rounded bg-light mb-4">
+                <h5 class="fw-bold">Tạo nội dung tự động</h5>
+                <div class="mb-2">
+                    <label class="form-label">Chọn file TXT hoặc DOCX</label>
+                    <input type="file" id="fileInput" accept=".txt,.docx" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Số ký tự mỗi trang</label>
+                    <input type="number" id="charsPerPage" class="form-control" value="2000" min="500" />
+                </div>
+
+                <button type="button" class="btn btn-outline-primary" onclick="loadFileContent()">Đọc và chia trang</button>
+            </div>
+
+            <!-- NỘI DUNG SÁCH -->
+            <h5 class="fw-bold">Nội dung sách</h5>
+            <div id="page-container">
+                <div class="mb-3 page-block border p-3 rounded position-relative bg-white shadow-sm">
+                    <label class="form-label fw-bold text-primary">Trang 1</label>
+                    <textarea name="BookPages[0].Content" class="form-control" rows="4" placeholder="Nhập nội dung..."></textarea>
+                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">X</button>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-outline-primary mb-3" onclick="addPage()">Thêm trang</button>
+
+            <div class="d-flex justify-content-between">
+                <a href="/Books" class="btn btn-secondary">Quay lại</a>
+                <button type="submit" class="btn btn-primary">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 🧩 Modal thêm Tác giả / Thể loại / NXB (giữ nguyên như trước) -->
+@* ... (phần modal như bản bạn gửi, không cần thay đổi gì) *@
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <style>
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .image-hover {
+            transition: transform 0.3s ease;
+        }
+
+            .image-hover:hover {
+                transform: scale(1.05);
+            }
+    </style>
+
+    <script>
+        function previewImage(event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById("imagePreview");
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    preview.src = e.target.result;
+                    preview.classList.add("image-hover");
+                    preview.style.display = "block";
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = "none";
+            }
+        }
+
+        // === Thêm / Xóa trang ===
+        function addPage() {
+            const container = document.getElementById("page-container");
+            const pageNumber = container.querySelectorAll(".page-block").length + 1;
+            const div = document.createElement("div");
+            div.className = "mb-3 page-block border p-3 rounded position-relative fade-in bg-white shadow-sm";
+            div.innerHTML = `
+                        <label class="form-label fw-bold text-primary">Trang ${pageNumber}</label>
+                        <textarea name="BookPages[${pageNumber - 1}].Content" class="form-control" rows="4"></textarea>
+                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">X</button>`;
+            container.appendChild(div);
+        }
+
+        function removePage(btn) {
+            btn.closest(".page-block").remove();
+            const blocks = document.querySelectorAll("#page-container .page-block");
+            blocks.forEach((block, i) => {
+                block.querySelector("label").textContent = `Trang ${i + 1}`;
+                block.querySelector("textarea").setAttribute("name", `BookPages[${i}].Content`);
+            });
+        }
+
+        // === Xử lý file TXT/DOCX ===
+        async function loadFileContent() {
+            const fileInput = document.getElementById("fileInput");
+            const charsPerPage = parseInt(document.getElementById("charsPerPage").value);
+            const container = document.getElementById("page-container");
+
+            if (!fileInput.files.length) return alert("Vui lòng chọn file!");
+            const file = fileInput.files[0];
+            const ext = file.name.split(".").pop().toLowerCase();
+            let text = "";
+
+            if (ext === "txt") text = await file.text();
+            else if (ext === "docx") {
+                const buffer = await file.arrayBuffer();
+                const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+                text = result.value;
+            } else return alert("Chỉ hỗ trợ .txt và .docx!");
+
+            const pages = [];
+            for (let i = 0; i < text.length; i += charsPerPage)
+                pages.push(text.slice(i, i + charsPerPage));
+
+            container.innerHTML = "";
+            pages.forEach((p, i) => {
+                const div = document.createElement("div");
+                div.className = "mb-3 page-block border p-3 rounded position-relative fade-in bg-white shadow-sm";
+                div.innerHTML = `
+                            <label class="form-label fw-bold text-primary">Trang ${i + 1}</label>
+                            <textarea name="BookPages[${i}].Content" class="form-control" rows="6">${p.trim()}</textarea>
+                            <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">X</button>`;
+                container.appendChild(div);
+            });
+        }
+    </script>
+    <partial name="_ValidationScriptsPartial" />
+
+}

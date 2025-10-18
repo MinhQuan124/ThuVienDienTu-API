@@ -1,0 +1,177 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Book>
+@{
+    ViewData["Title"] = "Danh sách sách";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+    .fade-out {
+        opacity: 0;
+        transform: translateX(-10px);
+        transition: all 0.4s ease-in-out;
+    }
+</style>
+
+<div class="content-wrapper mt-4">
+
+    <h3 class="mb-4">
+        <i class="bi bi-journals"></i> Quản lý sách
+    </h3>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a class="btn btn-primary" href="/Books/Create">
+            <i class="bi bi-plus-circle"></i> Thêm sách mới
+        </a>
+
+        <div>
+            <span class="badge bg-info text-dark p-2">
+                <i class="bi bi-collection"></i> Tổng số: @Model.Count()
+            </span>
+        </div>
+    </div>
+
+    <div class="table-responsive shadow-sm rounded-3">
+        <table class="table table-hover align-middle text-center mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Ảnh bìa</th>
+                    <th>Tiêu đề</th>
+                    <th>Tác giả</th>
+                    <th>Thể loại</th>
+                    <th>Nhà xuất bản</th>
+                    <th>ISBN</th>
+                    <th>Loại</th>
+                    <th>Số lượng</th>
+                    <th>Ngày phát hành</th>
+                    <th>Lượt xem</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var book in Model.Where(b => !b.IsDeleted))
+                {
+                    <tr id="row-@book.Id">
+                        <td>
+                            @if (!string.IsNullOrEmpty(book.Image))
+                            {
+                                <img src="@book.Image" class="rounded shadow-sm" style="width: 50px; height: 70px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-image text-muted fs-4"></i>
+                            }
+                        </td>
+                        <td title="@book.Title">@book.Title</td>
+                        <td>@(book.Author?.Name ?? "Đang cập nhật")</td>
+                        <td>@(book.Category?.Name ?? "Đang cập nhật")</td>
+                        <td>@(book.Publisher?.Name ?? "Đang cập nhật")</td>
+                        <td>@(book.Isbn ?? "Đang cập nhật")</td>
+                        <td class="text-capitalize">@book.Type</td>
+                        <td>@(book.Quantity ?? 0)</td>
+                        <td>@(book.ReleaseDate?.ToString("dd/MM/yyyy") ?? "Đang cập nhật")</td>
+                        <td> @book.Views</td>
+                        <td>
+                            <div class="btn-group">
+                                <a class="btn btn-sm btn-info text-white" href="/Books/Details/@book.Id" title="Xem chi tiết">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a class="btn btn-sm btn-warning text-white" href="/Books/Edit/@book.Id" title="Chỉnh sửa">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button class="btn btn-sm btn-danger" title="Xóa"
+                                        onclick="openDeleteModal('@book.Id', '@book.Title')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!--  Modal xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Xác nhận xóa sách</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteModalText" class="mb-0 fs-6 text-center"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Hủy
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="bi bi-trash"></i> Xóa
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Toast thông báo -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="toastMessage" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="toastBody"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let selectedBookId = null;
+
+        // ✅ Mở modal xác nhận
+        function openDeleteModal(id, title) {
+            selectedBookId = id;
+            const modalText = document.getElementById('deleteModalText');
+            modalText.innerHTML = `Bạn có chắc chắn muốn xóa sách <strong>"${title}"</strong> không?<br><small>Sách sẽ bị ẩn khỏi hệ thống.</small>`;
+            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            modal.show();
+        }
+
+        // ✅ Hiển thị Toast
+        function showToast(message, isError = false) {
+            const toastEl = document.getElementById('toastMessage');
+            const body = document.getElementById('toastBody');
+            toastEl.className = `toast align-items-center border-0 text-bg-${isError ? 'danger' : 'success'}`;
+            body.textContent = message;
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        // ✅ Xác nhận xóa (gọi API)
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!selectedBookId) return;
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+            modal.hide();
+
+            try {
+                const res = await fetch(`/Books/DeleteAjax/${selectedBookId}`, { method: "DELETE" });
+                const data = await res.json();
+
+                if (data.success) {
+                    const row = document.getElementById(`row-${selectedBookId}`);
+                    if (row) {
+                        row.classList.add("fade-out");
+                        setTimeout(() => row.remove(), 400);
+                    }
+                    showToast(data.message);
+                } else {
+                    showToast(data.message, true);
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("❌ Lỗi khi xóa sách!", true);
+            }
+        });
+    </script>
+}

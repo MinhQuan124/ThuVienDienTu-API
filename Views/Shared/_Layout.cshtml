@@ -1,0 +1,189 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - Quản lý sách</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: row;
+            background-color: #f5f6fa;
+        }
+
+        /* Sidebar bên trái */
+        .sidebar {
+            width: 260px;
+            background-color: #1f2937;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+        }
+
+            .sidebar h5 {
+                font-size: 1.2rem;
+                margin-bottom: 1rem;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+                padding-bottom: 0.5rem;
+            }
+
+            .sidebar .nav-link {
+                color: #e5e7eb;
+                font-size: 1rem;
+                padding: 0.6rem 0.75rem;
+                border-radius: 0.5rem;
+                transition: all 0.2s;
+            }
+
+                .sidebar .nav-link:hover {
+                    background-color: #374151;
+                    color: #fff;
+                    transform: translateX(3px);
+                }
+
+                .sidebar .nav-link.active {
+                    background-color: #2563eb;
+                    color: white;
+                }
+
+        /* Nội dung chính */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Thanh top bar */
+        .topbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+            .topbar .btn-login {
+                background-color: #2563eb;
+                color: white;
+                border: none;
+                padding: 0.5rem 1.2rem;
+                border-radius: 0.4rem;
+                transition: background-color 0.2s;
+            }
+
+                .topbar .btn-login:hover {
+                    background-color: #1e40af;
+                }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1100;
+        }
+
+        .spinner-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1050;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h5>📚 Quản lý thư viện</h5>
+        <ul class="nav flex-column">
+            <li class="nav-item"><a class="nav-link" href="/Books">📖 Sách</a></li>
+            <li class="nav-item"><a class="nav-link" href="/Books/Deleted">🗑️ Thùng rác sách</a></li>
+            <li class="nav-item"><a class="nav-link" href="/Authors">👨‍💼 Tác giả</a></li>
+            <li class="nav-item"><a class="nav-link" href="/Categories">🏷️ Thể loại</a></li>
+            <li class="nav-item"><a class="nav-link" href="/Publishers">🏢 Nhà xuất bản</a></li>
+            <li class="nav-item"><a class="nav-link" href="/Admin">👤 Quản trị viên</a></li>
+            <li class="nav-item"><a class="nav-link" href="/Users">👤 Người dùng</a></li>
+        </ul>
+    </div>
+
+    <!-- Khu vực bên phải gồm topbar + nội dung -->
+    <div class="main-container">
+        <!-- Thanh top -->
+        <div class="topbar">
+            @if (Context.Session.GetString("UserEmail") != null)
+            {
+                <div class="d-flex align-items-center">
+                    <span class="me-3 text-secondary">
+                        Xin chào, <b>@Context.Session.GetString("UserName")</b>
+                        
+                    </span>
+                    <a class="btn btn-outline-danger btn-sm" href="/Admin/Logout">
+                        <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                    </a>
+                </div>
+            }
+            else
+            {
+                <button class="btn-login" onclick="location.href='/Admin/Login'">
+                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                </button>
+            }
+        </div>
+
+
+        <!-- Nội dung chính -->
+        <div class="main-content">
+            @RenderBody()
+        </div>
+    </div>
+
+    <!-- Toast + Loading Overlay -->
+    <div class="toast-container" id="toastContainer"></div>
+    <div class="spinner-overlay" id="loadingOverlay">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    @RenderSection("Scripts", required: false)
+
+    <script>
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = `toast align-items-center text-bg-${type} border-0 fade show mb-2`;
+            toast.role = "alert";
+            toast.innerHTML = `
+                        <div class="d-flex">
+                            <div class="toast-body">${message}</div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        function showLoading(show) {
+            document.getElementById("loadingOverlay").style.display = show ? "flex" : "none";
+        }
+    </script>
+</body>
+</html>

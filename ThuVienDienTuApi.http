@@ -1,0 +1,6 @@
+@ThuVienDienTuApi_HostAddress = http://localhost:5289
+
+GET {{ThuVienDienTuApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

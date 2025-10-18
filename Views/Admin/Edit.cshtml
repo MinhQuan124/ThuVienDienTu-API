@@ -1,0 +1,44 @@
+﻿@model UserEditViewModel
+
+@{
+    ViewBag.Title = "Chỉnh sửa quản trị viên";
+}
+
+<h3 class="mb-4">Cập nhật thông tin quản trị viên</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@using (Html.BeginForm("Edit", "Admin", FormMethod.Post, new { @class = "needs-validation" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+
+    <div class="mb-3">
+        @Html.LabelFor(m => m.FullName, "Họ và tên")
+        @Html.TextBoxFor(m => m.FullName, new { @class = "form-control", placeholder = "Nhập họ tên..." })
+        @Html.ValidationMessageFor(m => m.FullName, "", new { @class = "text-danger" })
+    </div>
+
+    <div class="mb-3">
+        @Html.LabelFor(m => m.Email, "Email")
+        @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", placeholder = "Nhập email..." })
+        @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger" })
+    </div>
+
+    <div class="mb-3">
+        @Html.LabelFor(m => m.Password, "Mật khẩu ")
+        @Html.PasswordFor(m => m.Password, new { @class = "form-control", placeholder = "••••••••" })
+        @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-danger" })
+        <small class="text-muted">Yêu cầu nhập mật khẩu mới.</small>
+    </div>
+
+    <button type="submit" class="btn btn-primary">💾 Cập nhật</button>
+    <a href="@Url.Action("Index")" class="btn btn-secondary ms-2">↩ Quay lại</a>
+}

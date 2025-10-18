@@ -1,0 +1,23 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Category>
+@{
+    ViewData["Title"] = "Danh sách thể loại";
+}
+
+<h2>🏷️ Danh sách thể loại</h2>
+<a class="btn btn-success mb-3" href="/Categories/Create">➕ Thêm thể loại</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Tên thể loại</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var category in Model)
+        {
+            <tr>
+                <td>@category.Name</td>
+            </tr>
+        }
+    </tbody>
+</table>

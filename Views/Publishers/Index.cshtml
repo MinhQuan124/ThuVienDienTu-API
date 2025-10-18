@@ -1,0 +1,23 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Publisher>
+@{
+    ViewData["Title"] = "Danh sách nhà xuất bản";
+}
+
+<h2>🏢 Danh sách nhà xuất bản</h2>
+<a class="btn btn-success mb-3" href="/Publishers/Create">➕ Thêm NXB</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Tên NXB</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var publisher in Model)
+        {
+            <tr>
+                <td>@publisher.Name</td>
+            </tr>
+        }
+    </tbody>
+</table>

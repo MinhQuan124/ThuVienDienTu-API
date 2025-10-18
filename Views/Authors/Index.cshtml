@@ -1,0 +1,25 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Author>
+@{
+    ViewData["Title"] = "Danh sách tác giả";
+}
+
+<h2>📚 Danh sách tác giả</h2>
+<a class="btn btn-success mb-3" href="/Authors/Create">➕ Thêm tác giả</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Tên</th>
+            <th>Tiểu sử</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var author in Model)
+        {
+            <tr>
+                <td>@author.Name</td>
+                <td>@author.Bio</td>
+            </tr>
+        }
+    </tbody>
+</table>
