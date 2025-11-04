@@ -38,7 +38,7 @@ namespace ThuVienDienTuApi.Controllers
                 if (!BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
                     return Unauthorized(new { message = "Sai mật khẩu." });
 
-                // ✅ Sinh JWT token
+                //  Sinh JWT token
                 var jwtSettings = _config.GetSection("Jwt");
                 var keyString = jwtSettings["Key"];
 
@@ -66,7 +66,7 @@ namespace ThuVienDienTuApi.Controllers
 
                 var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
 
-                // ✅ Trả JSON rõ ràng
+                //  Trả JSON rõ ràng
                 var refreshToken = new RefreshToken
                 {
                     UserId = user.Id.ToString(),
@@ -77,7 +77,7 @@ namespace ThuVienDienTuApi.Controllers
                 _db.RefreshTokens.Add(refreshToken);
                 await _db.SaveChangesAsync();
 
-                // ✅ Trả về cả access + refresh token
+                //  Trả về cả access + refresh token
                 return new JsonResult(new
                 {
                     token = tokenString,
@@ -165,18 +165,22 @@ namespace ThuVienDienTuApi.Controllers
         }
 
         [HttpPost("refresh")]
-        public async Task<IActionResult> RefreshToken([FromBody] RefreshRequest model)
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshRequest? model)
         {
+            if (model == null || string.IsNullOrEmpty(model.RefreshToken))
+                return BadRequest(new { message = "Thiếu refreshToken trong body request." });
+
             var existing = await _db.RefreshTokens.FirstOrDefaultAsync(r => r.Token == model.RefreshToken);
 
             if (existing == null || existing.IsExpired || existing.IsRevoked)
                 return Unauthorized(new { message = "Refresh token không hợp lệ hoặc đã hết hạn." });
 
-            var user = await _db.Users.FindAsync(Guid.Parse(existing.UserId));
+            var user = await _db.Users.FindAsync(existing.UserId);
+
             if (user == null)
                 return Unauthorized(new { message = "Không tìm thấy user." });
 
-            // 🔑 Sinh access token mới
+            // Sinh access token mới
             var jwtSettings = _config.GetSection("Jwt");
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"]));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -199,7 +203,7 @@ namespace ThuVienDienTuApi.Controllers
 
             var accessTokenString = new JwtSecurityTokenHandler().WriteToken(newAccessToken);
 
-            //  Giữ refresh token cũ sống thêm 1-2 phút để tránh conflict
+            // Gia hạn token cũ 2 phút
             existing.ExpiresAt = DateTime.UtcNow.AddMinutes(2);
 
             var newRefresh = new RefreshToken
@@ -218,6 +222,7 @@ namespace ThuVienDienTuApi.Controllers
                 refreshToken = newRefresh.Token
             });
         }
+
 
     }
 

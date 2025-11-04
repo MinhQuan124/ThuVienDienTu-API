@@ -50,5 +50,15 @@ namespace ThuVienDienTuApi.Controllers
 
             return Json(new { id = publisher.Id, name = publisher.Name });
         }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateQuick([FromBody] Publisher publisher)
+        {
+            if (string.IsNullOrWhiteSpace(publisher.Name)) return BadRequest("Tên không hợp lệ.");
+            _context.Publishers.Add(publisher);
+            await _context.SaveChangesAsync();
+            return Json(new { id = publisher.Id, name = publisher.Name });
+        }
+
     }
 }

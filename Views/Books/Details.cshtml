@@ -90,9 +90,10 @@
                     <div id="collapse@page.PageNumber" class="accordion-collapse collapse"
                          aria-labelledby="heading@page.PageNumber"
                          data-bs-parent="#pagesAccordion">
-                        <div class="accordion-body bg-light" style="white-space: pre-line;">
-                            @(page.Content)
+                        <div class="accordion-body bg-light p-3" style="font-size: 1rem; line-height: 1.6;">
+                            @Html.Raw(page.Content)
                         </div>
+
                     </div>
                 </div>
             }

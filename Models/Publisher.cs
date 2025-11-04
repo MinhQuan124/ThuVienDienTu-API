@@ -1,4 +1,6 @@
-﻿namespace ThuVienDienTuApi.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace ThuVienDienTuApi.Models
 {
     public class Publisher
     {
@@ -8,5 +10,11 @@
 
         // Một nhà xuất bản có thể có nhiều sách
         public ICollection<Book> Books { get; set; } = new List<Book>();
+
+        [DataType(DataType.DateTime)]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [DataType(DataType.DateTime)]
+        public DateTime? UpdatedAt { get; set; }
     }
 }

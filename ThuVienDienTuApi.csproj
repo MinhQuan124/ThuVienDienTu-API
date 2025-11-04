@@ -22,7 +22,6 @@
   <ItemGroup>
     <Folder Include="Views\NewFolder\" />
     <Folder Include="wwwroot\files\pdfs\" />
-    <Folder Include="wwwroot\images\books\" />
     <Folder Include="wwwroot\images\deleted_books\" />
   </ItemGroup>
 

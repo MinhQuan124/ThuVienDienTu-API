@@ -18,13 +18,14 @@ namespace ThuVienDienTuApi.Controllers
         [HttpGet]
         public IActionResult Login()
         {
-            if (HttpContext.Session.GetString("UserEmail") != null)
+            if (HttpContext.Session.GetString("Email") != null)
                 return RedirectToAction("Index", "Admin");
 
-            if (Request.Cookies["UserEmail"] != null)
+            if (Request.Cookies["Email"] != null)
             {
-                HttpContext.Session.SetString("UserEmail", Request.Cookies["UserEmail"]);
-                HttpContext.Session.SetString("UserRole", Request.Cookies["UserRole"]);
+                HttpContext.Session.SetString("Email", Request.Cookies["Email"]);
+                HttpContext.Session.SetString("Role", Request.Cookies["Role"]);
+                HttpContext.Session.SetString("FullName", Request.Cookies["FullName"]);
                 return RedirectToAction("Index", "Admin");
             }
 
@@ -61,8 +62,10 @@ namespace ThuVienDienTuApi.Controllers
             }
 
             // => Nếu đăng nhập đúng
-            HttpContext.Session.SetString("UserEmail", user.Email);
-            HttpContext.Session.SetString("UserRole", user.Role);
+            HttpContext.Session.SetString("Email", user.Email);
+            HttpContext.Session.SetString("Role", user.Role);
+            HttpContext.Session.SetString("FullName", user.FullName);
+
 
             if (rememberMe)
             {
@@ -72,11 +75,12 @@ namespace ThuVienDienTuApi.Controllers
                     HttpOnly = true
                 };
 
-                Response.Cookies.Append("UserEmail", user.Email, option);
-                Response.Cookies.Append("UserRole", user.Role, option);
+                Response.Cookies.Append("Email", user.Email, option);
+                Response.Cookies.Append("Role", user.Role, option);
+                Response.Cookies.Append("FullName", user.FullName, option);
             }
 
-            return RedirectToAction("Index", "Admin");
+            return RedirectToAction("Index", "Books");
         }
 
 
@@ -84,8 +88,8 @@ namespace ThuVienDienTuApi.Controllers
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
-            Response.Cookies.Delete("UserEmail");
-            Response.Cookies.Delete("UserRole");
+            Response.Cookies.Delete("Email");
+            Response.Cookies.Delete("Role");
 
             TempData["Success"] = "Đã đăng xuất!";
             return RedirectToAction("Login", "Admin");
@@ -162,20 +166,20 @@ namespace ThuVienDienTuApi.Controllers
             var existing = _context.Users.FirstOrDefault(u => u.Id == model.Id && u.Role == "Admin");
             if (existing == null) return NotFound();
 
-            // ✅ Cập nhật thông tin cơ bản
+            // Cập nhật thông tin cơ bản
             existing.FullName = model.FullName;
             existing.Email = model.Email;
 
-            // ✅ Nếu có nhập mật khẩu mới thì cập nhật hash
+            //  Nếu có nhập mật khẩu mới thì cập nhật hash
             if (!string.IsNullOrWhiteSpace(model.Password))
             {
                 existing.PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.Password);
             }
 
-            // ✅ Dùng Update() thay vì Attach() để EF không validate lại [Required]
+            // Dùng Update() thay vì Attach() để EF không validate lại [Required]
             _context.Users.Update(existing);
 
-            // ✅ Báo EF chỉ cập nhật những trường cần thiết
+            //  Báo EF chỉ cập nhật những trường cần thiết
             _context.Entry(existing).Property(u => u.FullName).IsModified = true;
             _context.Entry(existing).Property(u => u.Email).IsModified = true;
 
@@ -190,7 +194,7 @@ namespace ThuVienDienTuApi.Controllers
                 _context.Entry(existing).Property(u => u.PasswordHash).IsModified = false;
             }
 
-            // ✅ Lưu thay đổi
+            //  Lưu thay đổi
             _context.SaveChanges();
 
             TempData["Success"] = "Cập nhật thông tin quản trị viên thành công!";

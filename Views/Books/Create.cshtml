@@ -4,183 +4,478 @@
     ViewData["Title"] = "Thêm sách mới";
 }
 
-<div class="container-fluid py-4">
-    <div class="bg-white shadow-sm p-4 rounded-3">
-        <h3 class="fw-bold mb-4">
-            <i class="bi bi-journal-plus text-primary"></i> Thêm sách mới
-        </h3>
-
-        <div asp-validation-summary="All" class="alert alert-danger"></div>
+<div class="container py-4">
+    <div class="bg-white p-4 shadow-lg rounded-4 border-0">
+        <div class="d-flex align-items-center mb-4">
+            <i class="bi bi-journal-plus text-primary fs-3 me-2"></i>
+            <h3 class="fw-bold text-primary m-0">Thêm sách mới</h3>
+        </div>
 
         <form asp-action="Create" method="post" enctype="multipart/form-data">
-            <div class="row">
+        @*     <div asp-validation-summary="All" class="text-danger small"></div> *@
+            @Html.AntiForgeryToken()
+            <div class="row g-4">
                 <!-- CỘT TRÁI -->
                 <div class="col-md-6">
-                    <div class="mb-3">
-                        <label asp-for="Title" class="form-label">Tiêu đề</label>
-                        <input asp-for="Title" class="form-control" />
-                        <span asp-validation-for="Title" class="text-danger"></span>
-                    </div>
+                    <div class="card border-0 shadow-sm p-3 rounded-3 mb-3">
+                        <h5 class="fw-semibold text-secondary mb-3 border-bottom pb-2">Thông tin cơ bản</h5>
 
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label">Mô tả</label>
-                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-                    </div>
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label fw-semibold">Tiêu đề</label>
+                            <input asp-for="Title" class="form-control rounded-3 shadow-sm-sm" placeholder="Nhập tên sách..." />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Isbn" class="form-label">ISBN</label>
-                        <input asp-for="Isbn" class="form-control" />
-                    </div>
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-semibold">Mô tả</label>
+                            <textarea asp-for="Description" class="form-control rounded-3" rows="3" placeholder="Mô tả ngắn gọn..."></textarea>
+                        </div>
 
-                    <div class="mb-3">
-                        <label asp-for="ReleaseDate" class="form-label">Ngày phát hành</label>
-                        <input asp-for="ReleaseDate" type="date" class="form-control" />
-                    </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Isbn" class="form-label fw-semibold">ISBN</label>
+                                <input asp-for="Isbn" class="form-control rounded-3" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ReleaseDate" class="form-label fw-semibold">Ngày phát hành</label>
+                                <input asp-for="ReleaseDate" type="date" class="form-control rounded-3" />
+                            </div>
+                        </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Language" class="form-label">Ngôn ngữ</label>
-                        <input asp-for="Language" class="form-control" value="Tiếng Việt" />
+                        <div class="mb-3">
+                            <label asp-for="Language" class="form-label fw-semibold">Ngôn ngữ</label>
+                            <input asp-for="Language" class="form-control rounded-3" value="Tiếng Việt" />
+                        </div>
                     </div>
                 </div>
 
                 <!-- CỘT PHẢI -->
                 <div class="col-md-6">
-                    <div class="mb-3">
-                        <label asp-for="Type" class="form-label">Loại sách</label>
-                        <select asp-for="Type" class="form-select">
-                            <option value="ebook">Ebook</option>
-                            <option value="audiobook">Audiobook</option>
-                            <option value="pdf">PDF</option>
-                        </select>
-                    </div>
+                    <div class="card border-0 shadow-sm p-3 rounded-3 mb-3">
+                        <h5 class="fw-semibold text-secondary mb-3 border-bottom pb-2">Phân loại & xuất bản</h5>
 
-                    <div class="mb-3">
-                        <label asp-for="Quantity" class="form-label">Số lượng</label>
-                        <input asp-for="Quantity" type="number" class="form-control" />
-                    </div>
-
-                    <div class="form-check mb-3">
-                        <input asp-for="Vip" class="form-check-input" type="checkbox" />
-                        <label asp-for="Vip" class="form-check-label">VIP</label>
-                    </div>
-
-                    <!-- Tác giả -->
-                    <div class="mb-3 d-flex align-items-end gap-2">
-                        <div class="flex-grow-1">
-                            <label asp-for="AuthorId" class="form-label">Tác giả</label>
-                            <select asp-for="AuthorId" asp-items="ViewBag.Authors" class="form-select">
-                                <option value="">-- Chọn tác giả --</option>
+                        <div class="mb-3">
+                            <label asp-for="Type" class="form-label fw-semibold">Loại sách</label>
+                            <select asp-for="Type" class="form-select rounded-3">
+                                <option value="ebook">Ebook</option>
+                                <option value="audiobook">Audiobook</option>
+                                <option value="pdf">PDF</option>
                             </select>
                         </div>
-                        <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addAuthorModal">Thêm</button>
-                    </div>
 
-                    <!-- Thể loại -->
-                    <div class="mb-3 d-flex align-items-end gap-2">
-                        <div class="flex-grow-1">
-                            <label asp-for="CategoryId" class="form-label">Thể loại</label>
-                            <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select">
-                                <option value="">-- Chọn thể loại --</option>
-                            </select>
+                        <div class="mb-3">
+                            <label asp-for="Quantity" class="form-label fw-semibold">Số lượng</label>
+                            <input asp-for="Quantity" type="number" value="1" class="form-control rounded-3" />
                         </div>
-                        <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addCategoryModal">Thêm</button>
-                    </div>
 
-                    <!-- Nhà xuất bản -->
-                    <div class="mb-3 d-flex align-items-end gap-2">
-                        <div class="flex-grow-1">
-                            <label asp-for="PublisherId" class="form-label">Nhà xuất bản</label>
-                            <select asp-for="PublisherId" asp-items="ViewBag.Publishers" class="form-select">
-                                <option value="">-- Chọn NXB --</option>
-                            </select>
+                        <div class="form-check form-switch mb-3">
+                            <input asp-for="Vip" class="form-check-input" type="checkbox" id="vipSwitch" />
+                            <label asp-for="Vip" class="form-check-label fw-semibold" for="vipSwitch">Dành cho VIP</label>
                         </div>
-                        <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addPublisherModal">Thêm</button>
+
+                        <!-- Tác giả / Thể loại / NXB -->
+                        <div class="mb-3 d-flex align-items-end gap-2">
+                            <div class="flex-grow-1">
+                                <label asp-for="AuthorId" class="form-label fw-semibold">Tác giả</label>
+                                <select asp-for="AuthorId" asp-items="ViewBag.Authors" class="form-select rounded-3">
+                                    <option value="">-- Chọn tác giả --</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addAuthorModal"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-end gap-2">
+                            <div class="flex-grow-1">
+                                <label asp-for="CategoryId" class="form-label fw-semibold">Thể loại</label>
+                                <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select rounded-3">
+                                    <option value="">-- Chọn thể loại --</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addCategoryModal"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-end gap-2">
+                            <div class="flex-grow-1">
+                                <label asp-for="PublisherId" class="form-label fw-semibold">Nhà xuất bản</label>
+                                <select asp-for="PublisherId" asp-items="ViewBag.Publishers" class="form-select rounded-3">
+                                    <option value="">-- Chọn NXB --</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-outline-success mb-1" data-bs-toggle="modal" data-bs-target="#addPublisherModal"><i class="bi bi-plus-lg"></i></button>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <hr />
 
             <!-- ẢNH BÌA -->
-            <div class="mb-3">
-                <label class="form-label">Ảnh bìa</label>
-                <input type="file" name="ImageFile" id="ImageFile" class="form-control" accept="image/*" onchange="previewImage(event)" />
-                <div class="mt-2">
-                    <img id="imagePreview" src="#" alt="Xem trước ảnh" class="border rounded shadow-sm" style="max-height: 200px; display: none;" />
+            <div class="card border-0 shadow-sm p-3 rounded-3 mb-4">
+                <h5 class="fw-semibold text-secondary mb-3 border-bottom pb-2">Ảnh bìa</h5>
+                <input type="file" name="ImageFile" id="ImageFile" class="form-control rounded-3" accept="image/*" onchange="previewImage(event)" />
+                <div class="text-center mt-3">
+                    <img id="imagePreview" src="#" alt="Xem trước ảnh" class="border rounded shadow-sm" style="max-height: 220px; display: none;" />
                 </div>
             </div>
 
-            <hr />
-
             <!-- TẠO NỘI DUNG TỰ ĐỘNG -->
-            <div class="border p-3 rounded bg-light mb-4">
-                <h5 class="fw-bold">Tạo nội dung tự động</h5>
-                <div class="mb-2">
-                    <label class="form-label">Chọn file TXT hoặc DOCX</label>
-                    <input type="file" id="fileInput" accept=".txt,.docx" class="form-control" />
+            <div class="card border-0 shadow-sm p-3 rounded-3 mb-4 bg-light">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-file-earmark-text me-2"></i>Tạo nội dung tự động</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Chọn file TXT hoặc DOCX</label>
+                        <input type="file" id="fileInput" accept=".txt,.docx" class="form-control rounded-3" />
+                        <small class="text-muted d-block mt-1">
+                            Tối đa <b>20MB</b>. 
+                        </small>
+
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số ký tự mỗi trang</label>
+                        <input type="number" id="charsPerPage" class="form-control rounded-3" value="2000" min="500" />
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Số ký tự mỗi trang</label>
-                    <input type="number" id="charsPerPage" class="form-control" value="2000" min="500" />
+                <div class="d-flex gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-primary flex-grow-1" onclick="loadFileContent()">
+                        <i class="bi bi-magic"></i> Đọc và chia trang
+                    </button>
+
+                    <!--  Nút lưu sách sau khi đọc file -->
+                    <button id="saveAfterLoadBtn" type="submit" class="btn btn-primary flex-grow-1 d-none">
+                        <i class="bi bi-save"></i> Lưu sách
+                    </button>
                 </div>
 
-                <button type="button" class="btn btn-outline-primary" onclick="loadFileContent()">Đọc và chia trang</button>
+                <!-- Hiệu ứng loading -->
+                <div id="loadingIndicator" class="mt-3 text-primary fw-semibold" style="display:none;">
+                    <div class="spinner-border text-primary me-2" role="status" style="width: 1.5rem; height: 1.5rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    Đang xử lý file, vui lòng chờ...
+                </div>
             </div>
 
             <!-- NỘI DUNG SÁCH -->
-            <h5 class="fw-bold">Nội dung sách</h5>
-            <div id="page-container">
-                <div class="mb-3 page-block border p-3 rounded position-relative bg-white shadow-sm">
-                    <label class="form-label fw-bold text-primary">Trang 1</label>
-                    <textarea name="BookPages[0].Content" class="form-control" rows="4" placeholder="Nhập nội dung..."></textarea>
-                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">X</button>
+            <div class="card border-0 shadow-sm p-3 rounded-3 mb-4">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-book me-2"></i>Nội dung sách</h5>
+                <div id="page-container">
+                    <div class="mb-3 page-block border p-3 rounded position-relative bg-white shadow-sm">
+                        <label class="form-label fw-bold text-primary">Trang 1</label>
+                        <textarea name="BookPages[0].Content" class="form-control rounded-3" rows="5" placeholder="Nhập nội dung..."></textarea>
+                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
                 </div>
+                <button id="addPageBtn" type="button" class="btn btn-outline-primary w-100 py-2 mt-2" onclick="addPage()">
+                    <i class="bi bi-plus-circle"></i> Thêm trang mới
+                </button>
+
             </div>
 
-            <button type="button" class="btn btn-outline-primary mb-3" onclick="addPage()">Thêm trang</button>
-
+            <!-- NÚT LƯU -->
             <div class="d-flex justify-content-between">
-                <a href="/Books" class="btn btn-secondary">Quay lại</a>
-                <button type="submit" class="btn btn-primary">Lưu</button>
+                <a href="/Books" class="btn btn-secondary px-4"><i class="bi bi-arrow-left"></i> Quay lại</a>
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Lưu sách</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- 🧩 Modal thêm Tác giả / Thể loại / NXB (giữ nguyên như trước) -->
-@* ... (phần modal như bản bạn gửi, không cần thay đổi gì) *@
+<!-- MODAL THÊM NHANH TÁC GIẢ -->
+<div class="modal fade" id="addAuthorModal" tabindex="-1" aria-labelledby="addAuthorLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="addAuthorLabel"><i class="bi bi-person-plus"></i> Thêm tác giả mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addAuthorForm">
+                    <div class="mb-3">
+                        <label class="form-label">Tên tác giả</label>
+                        <input type="text" class="form-control" id="authorName" required placeholder="Nhập tên tác giả...">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Lưu</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL THÊM NHANH THỂ LOẠI -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="addCategoryLabel"><i class="bi bi-tags"></i> Thêm thể loại mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addCategoryForm">
+                    <div class="mb-3">
+                        <label class="form-label">Tên thể loại</label>
+                        <input type="text" class="form-control" id="categoryName" required placeholder="Nhập tên thể loại...">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Lưu</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL THÊM NHANH NHÀ XUẤT BẢN -->
+<div class="modal fade" id="addPublisherModal" tabindex="-1" aria-labelledby="addPublisherLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title" id="addPublisherLabel"><i class="bi bi-building"></i> Thêm NXB mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addPublisherForm">
+                    <div class="mb-3">
+                        <label class="form-label">Tên nhà xuất bản</label>
+                        <input type="text" class="form-control" id="publisherName" required placeholder="Nhập tên NXB...">
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 text-white">Lưu</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Thông báo -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;">
+    <div id="toast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-message">Thao tác thành công!</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<!-- OVERLAY LOADING TOÀN TRANG -->
+<div id="globalOverlay"
+     class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-none justify-content-center align-items-center"
+     style="z-index: 2000;">
+    <div class="text-center text-white">
+        <div class="spinner-border text-light" style="width: 3rem; height: 3rem;" role="status"></div>
+        <div class="mt-3 fw-semibold fs-5">Đang xử lý file, vui lòng chờ...</div>
+    </div>
+</div>
+
+@*  Validate *@
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 2000">
+    <div id="validationToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span id="validationMessage"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    function showToast(message, isError = false) {
+        const toastEl = document.getElementById('toast');
+        const toastBody = document.getElementById('toast-message');
+        toastBody.textContent = message;
+        toastEl.classList.remove('bg-success', 'bg-danger');
+        toastEl.classList.add(isError ? 'bg-danger' : 'bg-success');
+        new bootstrap.Toast(toastEl).show();
+    }
+</script>
+
 
 @section Scripts {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-
+    <script src="https://cdn.ckeditor.com/4.25.1-lts/standard-all/ckeditor.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+    
     <style>
+        .image-hover { transition: transform 0.3s ease; }
+        .image-hover:hover { transform: scale(1.05); }
+
+        #globalOverlay {
+            backdrop-filter: blur(4px);
+            transition: opacity 0.3s ease;
+        }
+
+        body.loading {
+            overflow: hidden;
+            pointer-events: none; /* chặn mọi click */
+            user-select: none;
+        }
+
+        .page-block label {
+          font-weight: 600;
+          color: #1f2937;
+          display: block;
+          margin-bottom: 8px;
+        }
+
+        textarea.form-control {
+            width: 100%;
+            resize: vertical;
+            min-height: 180px;
+            font-size: 14px;
+            line-height: 1.6;
+            background-color: #f9fafb;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            padding: 10px 14px;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+
+            textarea.form-control:focus {
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+                background-color: #fff;
+            }
+
+
+        .preview {
+          border: 1px dashed #d1d5db;
+          background: #fefefe;
+          border-radius: 8px;
+          padding: 10px 14px;
+          color: #374151;
+          min-height: 100px;
+        }
+
+        .preview strong {
+          color: #111827;
+        }
+
+        .fade-in {
+          animation: fadeIn 0.5s ease;
+        }
+
+        @@keyframes fadeIn {
+          from {opacity: 0; transform: translateY(10px);}
+          to {opacity: 1; transform: translateY(0);}
+        }
+
+        /* ===== Giao diện từng trang ===== */
+        .page-block {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: 0.2s ease;
+        }
+
+            .page-block:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+            }
+
+        .preview-content,
+        .cke_chrome,
+        textarea.form-control {
+            width: 100% !important;
+        }
+
+        .preview-content {
+            background: #fafafa;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 14px;
+            min-height: 200px;
+            font-family: "Times New Roman", serif;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+
+        .preview-content:hover {
+            background: #f3f4f6;
+        }
+
+        /* Giới hạn chiều cao và scrollbar nhẹ */
+        .preview-content {
+            max-height: 500px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #9ca3af #f3f4f6;
+        }
+
+        .preview-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .preview-content::-webkit-scrollbar-thumb {
+            background-color: #9ca3af;
+            border-radius: 10px;
+        }
+
+        /* Fade in nhẹ khi load */
         .fade-in {
             animation: fadeIn 0.4s ease-in-out;
         }
 
-        @@keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        body.loading {
+            overflow: hidden;
+            pointer-events: none;
+            user-select: none;
         }
 
-        .image-hover {
-            transition: transform 0.3s ease;
-        }
-
-            .image-hover:hover {
-                transform: scale(1.05);
-            }
+      
     </style>
 
+        
     <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const errors = @Html.Raw(Json.Serialize(ViewData.ModelState.Values
+            .SelectMany(v => v.Errors)
+            .Select(e => e.ErrorMessage)));
+
+            if (errors.length > 0) {
+                const toastEl = document.getElementById('validationToast');
+                const msgEl = document.getElementById('validationMessage');
+
+                msgEl.innerHTML = errors.join('<br>');
+
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            }
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const errorContainer = document.getElementById("validationErrors");
+
+            if (errorContainer && errorContainer.innerText.trim() !== "") {
+                const errors = errorContainer.innerText
+                    .split("\n")
+                    .filter(e => e.trim().length > 0)
+                    .map(e => `<li>${e}</li>`)
+                    .join("");
+
+                // Hiển thị lỗi ở góc phải trên màn hình
+                Swal.fire({
+                    toast: true,
+                    position: "top-end",
+                    icon: "error",
+                    title: "Lỗi khi lưu sách!",
+                    html: `<ul style="margin:0; padding-left:20px; text-align:left; font-size:14px; color:#fff;">${errors}</ul>`,
+                    background: "#dc2626",
+                    showConfirmButton: false,
+                    timer: 6000,
+                    timerProgressBar: true,
+                });
+            }
+        });
+    </script>
+
+    <script>
+        // ==== XEM TRƯỚC ẢNH ====
         function previewImage(event) {
             const file = event.target.files[0];
             const preview = document.getElementById("imagePreview");
@@ -192,26 +487,51 @@
                     preview.style.display = "block";
                 };
                 reader.readAsDataURL(file);
-            } else {
-                preview.style.display = "none";
-            }
+            } else preview.style.display = "none";
         }
 
-        // === Thêm / Xóa trang ===
+        // ==== CKEDITOR ====
+        function activateEditors() {
+            document.querySelectorAll('textarea').forEach((textarea, i) => {
+                if (textarea.id && CKEDITOR.instances[textarea.id]) {
+                    CKEDITOR.instances[textarea.id].destroy(true);
+                }
+                if (!textarea.id) textarea.id = "editor_" + i + "_" + Date.now();
+
+                CKEDITOR.replace(textarea.id, {
+                    height: 200,
+                    removePlugins: 'image,uploadimage',
+                    toolbar: [['Bold', 'Italic', 'Underline', '-', 'NumberedList', 'BulletedList', '-', 'JustifyLeft', 'JustifyCenter', 'JustifyRight']]
+                });
+            });
+        }
+
+        // ==== THÊM / XÓA TRANG ====
         function addPage() {
             const container = document.getElementById("page-container");
-            const pageNumber = container.querySelectorAll(".page-block").length + 1;
+            const index = container.querySelectorAll(".page-block").length;
+
             const div = document.createElement("div");
             div.className = "mb-3 page-block border p-3 rounded position-relative fade-in bg-white shadow-sm";
             div.innerHTML = `
-                        <label class="form-label fw-bold text-primary">Trang ${pageNumber}</label>
-                        <textarea name="BookPages[${pageNumber - 1}].Content" class="form-control" rows="4"></textarea>
-                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">X</button>`;
+                        <label class="form-label fw-bold text-primary">Trang ${index + 1}</label>
+                        <textarea name="BookPages[${index}].Content" class="form-control w-100" rows="8" placeholder="Nhập nội dung..."></textarea>
+                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">
+                            <i class="bi bi-x-lg"></i>
+                        </button>`;
             container.appendChild(div);
+
+            activateEditors();
         }
 
+
         function removePage(btn) {
-            btn.closest(".page-block").remove();
+            const block = btn.closest(".page-block");
+            const textarea = block.querySelector('textarea');
+            if (textarea.id && CKEDITOR.instances[textarea.id]) {
+                CKEDITOR.instances[textarea.id].destroy(true);
+            }
+            block.remove();
             const blocks = document.querySelectorAll("#page-container .page-block");
             blocks.forEach((block, i) => {
                 block.querySelector("label").textContent = `Trang ${i + 1}`;
@@ -219,40 +539,484 @@
             });
         }
 
-        // === Xử lý file TXT/DOCX ===
         async function loadFileContent() {
             const fileInput = document.getElementById("fileInput");
-            const charsPerPage = parseInt(document.getElementById("charsPerPage").value);
+            const charsPerPage = parseInt(document.getElementById("charsPerPage").value) || 2000;
             const container = document.getElementById("page-container");
+            const loading = document.getElementById("loadingIndicator");
+            const overlay = document.getElementById("globalOverlay");
 
-            if (!fileInput.files.length) return alert("Vui lòng chọn file!");
+            if (!fileInput.files.length) {
+                showToast("⚠️ Vui lòng chọn file!", true);
+                return;
+            }
+
             const file = fileInput.files[0];
             const ext = file.name.split(".").pop().toLowerCase();
-            let text = "";
+            let html = "";
 
-            if (ext === "txt") text = await file.text();
-            else if (ext === "docx") {
-                const buffer = await file.arrayBuffer();
-                const result = await mammoth.extractRawText({ arrayBuffer: buffer });
-                text = result.value;
-            } else return alert("Chỉ hỗ trợ .txt và .docx!");
+            try {
+                //Hien thi overlay, khoa giao dien
+                overlay.classList.remove("d-none");
+                document.body.classList.add("loading");
+                loading.style.display = "block";
 
-            const pages = [];
-            for (let i = 0; i < text.length; i += charsPerPage)
-                pages.push(text.slice(i, i + charsPerPage));
+                if (ext === "txt") {
+                    const text = await file.text();
+                    // Convert plain text to paragraphs
+                    html = text.split(/\r?\n/).map(t => `<p>${escapeHtml(t)}</p>`).join("");
+                } else if (ext === "docx") {
+                    const buffer = await file.arrayBuffer();
+                    const options = {
+                        styleMap: [
+                            "p[style-name='Heading 1'] => h1:fresh",
+                            "p[style-name='Heading 2'] => h2:fresh",
+                            "p[style-name='Title'] => strong:fresh",
+                            "r[bold] => strong",
+                            "r[italic] => em",
+                            "table => table.table.table-bordered.table-striped.table-hover",
+                        ],
+                        includeDefaultStyleMap: true,
+                        convertImage: mammoth.images.inline(function (element) {
+                            return element.read("base64").then(function (imageBuffer) {
+                                return { src: "data:" + element.contentType + ";base64," + imageBuffer };
+                            });
+                        })
+                    };
+                    const result = await mammoth.convertToHtml({ arrayBuffer: buffer }, options);
+                    html = result.value || "";
+                    console.log("Mammoth HTML length:", html.length);
+                } else {
+                    showToast("❌ Chỉ hỗ trợ .txt và .docx!", true);
+                    return;
+                }
 
-            container.innerHTML = "";
-            pages.forEach((p, i) => {
-                const div = document.createElement("div");
-                div.className = "mb-3 page-block border p-3 rounded position-relative fade-in bg-white shadow-sm";
-                div.innerHTML = `
-                            <label class="form-label fw-bold text-primary">Trang ${i + 1}</label>
-                            <textarea name="BookPages[${i}].Content" class="form-control" rows="6">${p.trim()}</textarea>
-                            <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removePage(this)">X</button>`;
-                container.appendChild(div);
+                // Clean html
+                const cleanHtml = html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+                    .replace(/&nbsp;/g, " ")
+                    .trim();
+
+                // Create a temp container and iterate top-level nodes only
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = cleanHtml;
+
+                const pages = [];
+                let currentPage = "";
+
+                // Helper to get node HTML (for text nodes handle separately)
+                const nodeHtml = (node) => {
+                    if (node.nodeType === Node.TEXT_NODE) return escapeHtml(node.textContent || "");
+                    if (node.nodeType === Node.ELEMENT_NODE) return node.outerHTML;
+                    return "";
+                };
+
+                // Use childNodes (top-level), not querySelectorAll
+                const children = Array.from(tempDiv.childNodes).filter(n => {
+                    // keep element nodes or text nodes with actual content
+                    return (n.nodeType === Node.ELEMENT_NODE) || (n.nodeType === Node.TEXT_NODE && (n.textContent || "").trim());
+                });
+
+                for (const node of children) {
+                    const htmlPart = nodeHtml(node);
+                    const tag = (node.tagName || "").toLowerCase();
+
+                    // Nếu là TABLE nhưng dung lượng nhỏ → cho vào chung trang
+                    if (tag === "table") {
+                        // nếu bảng lớn (nhiều ký tự), tách riêng
+                        if (htmlPart.length > charsPerPage * 0.7) {
+                            if (currentPage.trim()) {
+                                pages.push(currentPage);
+                                currentPage = "";
+                            }
+                            pages.push(htmlPart);
+                            continue;
+                        }
+                        // bảng nhỏ thì cho nối chung
+                    }
+
+                    // Nếu trang hiện tại đã gần giới hạn, nhưng đoạn kế tiếp quá ngắn (dưới 300 ký tự) => gộp chung
+                    if (currentPage.length + htmlPart.length >= charsPerPage) {
+                        if (htmlPart.length < 200) {
+                            currentPage += htmlPart; // gộp luôn
+                        } else {
+                            pages.push(currentPage);
+                            currentPage = htmlPart;
+                        }
+                    } else {
+                        currentPage += htmlPart;
+                    }
+
+                }
+
+
+                if (currentPage.trim()) pages.push(currentPage);
+
+                // Destroy old CKEditors
+                Object.keys(CKEDITOR.instances).forEach(id => CKEDITOR.instances[id].destroy(true));
+
+                // Render preview blocks (static) + hidden textarea (for editing later)
+                container.innerHTML = "";
+                pages.forEach((pageHtml, i) => {
+                    const div = document.createElement("div");
+                    div.className = "mb-3 page-block border p-3 rounded position-relative fade-in bg-white shadow-sm";
+                    div.innerHTML = `
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-bold text-primary m-0">Trang ${i + 1}</label>
+                            <div>
+                                <button type="button" class="btn btn-outline-primary btn-sm me-2" onclick="enableEdit(${i})">
+                                    <i class="bi bi-pencil"></i> Sửa
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger" onclick="removePage(this)">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="pagePreview_${i}" class="preview-content">${pageHtml}</div>
+
+                                    <!-- Hidden textarea để Model Binder luôn có Content -->
+                           <textarea id="hidden_${i}" name="BookPages[${i}].Content" style="display:none;">${pageHtml.replace(/"/g, '&quot;')}</textarea>
+
+
+
+                        <div id="pageEdit_${i}" class="d-none">
+                            <textarea id="editor_${i}" name="BookPages[${i}].Content"
+                                class="form-control w-100" rows="10" style="width:100%; resize:vertical;"></textarea>
+                            <div class="text-end mt-2">
+                                <button type="button" class="btn btn-success btn-sm me-2" onclick="saveEdit(${i})">
+                                    <i class="bi bi-check-lg"></i> Lưu
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEdit(${i})">
+                                    <i class="bi bi-x-lg"></i> Hủy
+                                </button>
+                            </div>
+                        </div>`;
+                    container.appendChild(div);
+                });
+
+
+                showToast(`📖 Đã chia thành ${pages.length} trang thành công!`);
+                document.getElementById("saveAfterLoadBtn").classList.remove("d-none");
+
+            } catch (err) {
+                console.error(err);
+                showToast("❌ Lỗi khi xử lý file!", true);
+            } finally {
+                //  Mở lại giao diện
+                overlay.classList.add("d-none");
+                document.body.classList.remove("loading");
+                loading.style.display = "none";
+            }
+        }
+
+
+
+        function enableEdit(i) {
+            const preview = document.getElementById(`pagePreview_${i}`);
+            const editDiv = document.getElementById(`pageEdit_${i}`);
+            const textarea = document.getElementById(`editor_${i}`);
+
+            preview.classList.add("d-none");
+            editDiv.classList.remove("d-none");
+
+            // ⚙️ Nếu CKEditor chưa được tạo → tạo mới
+            if (!CKEDITOR.instances[`editor_${i}`]) {
+                const editor = CKEDITOR.replace(`editor_${i}`, {
+                    height: 350,
+                    width: "100%",
+                    allowedContent: true,
+                    extraAllowedContent: "table tr td th img[*]{*}(*);",
+                    toolbar: [
+                        ["Bold", "Italic", "Underline", "-", "NumberedList", "BulletedList", "-",
+                            "JustifyLeft", "JustifyCenter", "JustifyRight", "-", "Link", "Unlink"]
+                    ]
+                });
+
+                // ⚠️ Đặt lại nội dung hiện có từ preview
+                editor.setData(preview.innerHTML);
+            } else {
+                // Nếu CKEditor đã có rồi thì sync lại nội dung mới nhất
+                CKEDITOR.instances[`editor_${i}`].setData(preview.innerHTML);
+            }
+        }
+
+        // Lưu nội dung chỉnh sửa
+        function saveEdit(i) {
+            const editor = CKEDITOR.instances[`editor_${i}`];
+            if (!editor) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Chưa bật chế độ chỉnh sửa!',
+                    text: 'Hãy nhấn nút "Sửa" trước khi lưu nội dung.',
+                });
+                return;
+            }
+
+            const newContent = editor.getData();
+            const preview = document.getElementById(`pagePreview_${i}`);
+            const editDiv = document.getElementById(`pageEdit_${i}`);
+            const hidden = document.getElementById(`hidden_${i}`);
+
+            if (!hidden) {
+                console.error(`Không tìm thấy textarea ẩn hidden_${i}`);
+                return;
+            }
+
+            preview.innerHTML = newContent;
+            hidden.value = newContent;
+
+            editDiv.classList.add("d-none");
+            preview.classList.remove("d-none");
+
+            // Hủy editor sau khi lưu để tránh trùng instance
+            editor.destroy(true);
+        }
+
+
+        // Hủy chỉnh sửa
+        function cancelEdit(i) {
+            const editDiv = document.getElementById(`pageEdit_${i}`);
+            const preview = document.getElementById(`pagePreview_${i}`);
+
+            // Ẩn CKEditor và khôi phục lại phần xem
+            if (CKEDITOR.instances[`editor_${i}`]) {
+                CKEDITOR.instances[`editor_${i}`].destroy(true);
+            }
+
+            editDiv.classList.add("d-none");
+            preview.classList.remove("d-none");
+        }
+
+        // Xóa trang
+        function removePage(btn) {
+            const block = btn.closest(".page-block");
+            const textarea = block.querySelector("textarea");
+
+            // Hủy CKEditor nếu có
+            if (textarea.id && CKEDITOR.instances[textarea.id]) {
+                CKEDITOR.instances[textarea.id].destroy(true);
+            }
+
+            block.remove();
+
+            // Cập nhật lại chỉ số trang
+            document.querySelectorAll("#page-container .page-block").forEach((block, i) => {
+                block.querySelector("label").textContent = `Trang ${i + 1}`;
+                block.querySelector("textarea[name^='BookPages']").setAttribute("name", `BookPages[${i}].Content`);
             });
         }
+
+        // HTML escape to avoid injecting raw text into DOM when building from .txt
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
     </script>
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Hiển thị thông báo lỗi validation (server-side)
+        document.addEventListener("DOMContentLoaded", function () {
+            const validationSummary = document.querySelector("[asp-validation-summary='All']");
+            if (validationSummary && validationSummary.innerText.trim() !== "") {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Lưu sách thất bại!',
+                    html: `
+                                <ul style="text-align:left; margin-top:10px;">
+                                    ${Array.from(validationSummary.querySelectorAll("li"))
+                            .map(li => `<li>${li.innerText}</li>`)
+                            .join("")}
+                                </ul>
+                            `,
+                    confirmButtonText: 'Đã hiểu',
+                    confirmButtonColor: '#d33'
+                });
+            }
+        });
+    </script>
+
+   
+    <script>
+        async function postQuickAdd(url, name, selectId, modalId) {
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name })
+                });
+                if (!res.ok) throw new Error("Thêm thất bại!");
+
+                const data = await res.json();
+                // Thêm option mới vào select
+                const select = document.querySelector(selectId);
+                const option = document.createElement("option");
+                option.value = data.id;
+                option.textContent = data.name;
+                option.selected = true;
+                select.appendChild(option);
+
+                // Đóng modal
+                bootstrap.Modal.getInstance(document.querySelector(modalId)).hide();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        // === SỰ KIỆN SUBMIT ===
+        document.getElementById("addAuthorForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const name = document.getElementById("authorName").value.trim();
+            if (!name) return alert("Nhập tên tác giả!");
+            await postQuickAdd("/Authors/CreateQuick", name, "select[name='AuthorId']", "#addAuthorModal");
+            e.target.reset();
+        });
+
+        document.getElementById("addCategoryForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const name = document.getElementById("categoryName").value.trim();
+            if (!name) return alert("Nhập tên thể loại!");
+            await postQuickAdd("/Categories/CreateQuick", name, "select[name='CategoryId']", "#addCategoryModal");
+            e.target.reset();
+        });
+
+        document.getElementById("addPublisherForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const name = document.getElementById("publisherName").value.trim();
+            if (!name) return alert("Nhập tên NXB!");
+            await postQuickAdd("/Publishers/CreateQuick", name, "select[name='PublisherId']", "#addPublisherModal");
+            e.target.reset();
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const form = document.querySelector("form");
+            const overlay = document.getElementById("globalOverlay"); // overlay sẵn có
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+
+                // 🌀 Hiện overlay loading
+                overlay.classList.remove("d-none");
+                document.body.classList.add("loading");
+
+                const formData = new FormData(form);
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    // ✅ Ẩn overlay sau khi có phản hồi
+                    overlay.classList.add("d-none");
+                    document.body.classList.remove("loading");
+
+                    if (result.success) {
+                        Swal.fire({
+                            icon: "success",
+                            title: "Thành công!",
+                            text: result.message || "Đã thêm sách mới thành công!",
+                            confirmButtonText: "OK"
+                        }).then(() => {
+                            window.location.href = "/Books/Index";
+                        });
+                    }
+                    else if (result.errors) {
+                        const errorList = Object.values(result.errors)
+                            .flat()
+                            .map(e => `<li>${e}</li>`)
+                            .join("");
+                        Swal.fire({
+                            icon: "error",
+                            title: "Lỗi khi lưu!",
+                            html: `<ul style="text-align:left;">${errorList}</ul>`,
+                            confirmButtonText: "Đã hiểu",
+                            confirmButtonColor: "#d33"
+                        });
+                    }
+                    else {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Không xác định!",
+                            text: "Đã xảy ra lỗi không mong muốn."
+                        });
+                    }
+
+                } catch (err) {
+                    overlay.classList.add("d-none");
+                    document.body.classList.remove("loading");
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Lỗi mạng!",
+                        text: "Không thể gửi dữ liệu đến server.",
+                    });
+                }
+            });
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const fileInput = document.querySelector('input[type="file"][name="BookFile"]');
+            const form = document.querySelector("form");
+            const maxSize = 20 * 1024 * 1024; // 15MB
+
+            fileInput.addEventListener("change", function () {
+                if (fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    if (file.size > maxSize) {
+                        alert("⚠️ Kích thước file vượt quá 20MB. Vui lòng chọn file nhỏ hơn.");
+                        fileInput.value = ""; // reset input
+                    }
+                }
+            });
+
+            form.addEventListener("submit", function (e) {
+                if (fileInput.files.length > 0 && fileInput.files[0].size > maxSize) {
+                    e.preventDefault();
+                    alert("❌ Không thể tải lên file lớn hơn 20MB.");
+                }
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Danh sách input file cần kiểm tra
+            const fileInputs = [
+                document.getElementById("ImageFile"),   // Ảnh bìa
+                document.getElementById("fileInput")    // File txt/docx
+            ];
+
+            fileInputs.forEach(input => {
+                if (!input) return;
+                input.addEventListener("change", (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const maxSizeMB = 20;
+                    const maxSizeBytes = maxSizeMB * 1024 * 1024;
+
+                    if (file.size > maxSizeBytes) {
+                        event.target.value = ""; // Xóa file đã chọn
+
+                        Swal.fire({
+                            icon: "warning",
+                            title: "File quá lớn!",
+                            html: `Dung lượng tối đa cho phép là <b>${maxSizeMB}MB</b>.<br>File bạn chọn có kích thước <b>${(file.size / (1024 * 1024)).toFixed(2)}MB</b>.`,
+                            confirmButtonText: "Đã hiểu",
+                            confirmButtonColor: "#f59e0b"
+                        });
+                    }
+                });
+            });
+        });
+    </script>
 
 }

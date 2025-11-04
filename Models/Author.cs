@@ -12,5 +12,11 @@ namespace ThuVienDienTuApi.Models
         public string? Bio { get; set; }
 
         public ICollection<Book> Books { get; set; } = new List<Book>();
+
+        [DataType(DataType.DateTime)]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [DataType(DataType.DateTime)]
+        public DateTime? UpdatedAt { get; set; }
     }
 }

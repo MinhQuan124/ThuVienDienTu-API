@@ -1,0 +1,40 @@
+﻿@model ThuVienDienTuApi.Models.Author
+@{
+    var message = TempData["Message"] as string;
+    var messageType = TempData["MessageType"] as string ?? "info";
+}
+
+<h2>Cập nhật tác giả</h2>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <div class="mb-3">
+        <label>Tên tác giả</label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label>Tiểu sử</label>
+        <textarea asp-for="Bio" class="form-control"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Cập nhật</button>
+    <a href="/Authors" class="btn btn-secondary">Hủy</a>
+</form>
+
+<!-- Thêm SweetAlert -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <script>
+        Swal.fire({
+            icon: '@messageType',
+            text: @Html.Raw(Json.Serialize(message)),
+            showConfirmButton: false,
+            timer: 1500
+        });
+    </script>
+}

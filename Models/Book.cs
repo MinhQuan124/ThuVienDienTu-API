@@ -28,9 +28,12 @@ namespace ThuVienDienTuApi.Models
         public string? Language { get; set; } = "Tiếng Việt";
         public bool Vip { get; set; }
         public string Type { get; set; } = "ebook";
+
         public string? Image { get; set; }
+
         public int Views { get; set; }
         public int? Quantity { get; set; }
+
         public string? Description { get; set; }
         public string? Slug { get; set; }
 
@@ -44,6 +47,7 @@ namespace ThuVienDienTuApi.Models
 
         [NotMapped]
         [ValidateNever]
+        [MinLength(1, ErrorMessage = "Sách phải có ít nhất một trang nội dung")]
         public List<Page>? BookPages { get; set; }
 
         [NotMapped]

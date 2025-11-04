@@ -3,14 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//  JWT CONFIG
+// ====== JWT CONFIG ======
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
 
-// Cấu hình JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -30,16 +30,24 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-//  DATABASE
+// ====== DATABASE ======
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// MVC + Swagger
-builder.Services.AddControllersWithViews();
+// ====== MVC + Swagger ======
+builder.Services.AddControllersWithViews()
+    .AddJsonOptions(options =>
+    {
+        // Giữ nguyên tên property trong C# (PascalCase),
+        // không tự động đổi thành camelCase trong JSON
+        options.JsonSerializerOptions.PropertyNamingPolicy = null;
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-//  SESSION 
+
+// ====== SESSION ======
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
@@ -47,33 +55,54 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
-//  CORS 
-// Cho phép frontend (Next.js hoặc domain khác) truy cập API
+// ====== CORS ======
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy
-            .WithOrigins("http://localhost:3000")
-            .AllowAnyHeader()
-            .AllowAnyMethod(); // Không cần AllowCredentials vì bạn dùng JWT
+        policy.WithOrigins("http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
     });
 });
 
+// ====== UPLOAD FILE LIMIT ======
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = long.MaxValue; // Không giới hạn upload
+    options.ValueLengthLimit = int.MaxValue;
+    options.MemoryBufferThreshold = int.MaxValue;
+});
+
+
+// ====== Kestrel limit (áp dụng khi deploy hoặc chạy trực tiếp) ======
+builder.WebHost.ConfigureKestrel(serverOptions =>
+{
+    // Bỏ giới hạn kích thước request
+    serverOptions.Limits.MaxRequestBodySize = null;
+
+    // Nếu muốn có giới hạn cụ thể, để tầm 200MB:
+    // serverOptions.Limits.MaxRequestBodySize = 200 * 1024 * 1024;
+
+    serverOptions.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(10);
+    serverOptions.Limits.RequestHeadersTimeout = TimeSpan.FromMinutes(10);
+});
+
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
 
 builder.Services.AddAuthorization();
 builder.Services.AddHttpClient();
 
-//  BUILD APP 
 var app = builder.Build();
 
-//  AUTO MIGRATION + ADMIN SEED 
+// ====== AUTO MIGRATION + ADMIN SEED ======
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 
-    // Nếu chưa có admin thì tạo mặc định
     if (!db.Users.Any(u => u.Email == "admin@thuvienvinhphuc.com"))
     {
         var admin = new ThuVienDienTuApi.Models.User
@@ -89,41 +118,37 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-//  MIDDLEWARE PIPELINE 
+// ====== MIDDLEWARE ======
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
-app.UseCors("AllowFrontend"); // CORS phải nằm trước Auth
+app.UseCors("AllowFrontend");
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
-//ADMIN LOGIN CHECK 
-// Middleware riêng cho khu vực Admin MVC
+// ====== ADMIN LOGIN CHECK ======
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path.Value?.ToLower();
 
-    // Bỏ qua API, Swagger, và trang Login
-    if (path.Contains("/api/") || path.Contains("/swagger") || path.Contains("/admin/login"))
+    if (path.Contains("/api/") || path.Contains("/auth/") || path.Contains("/swagger") || path.Contains("/admin/login"))
+
     {
         await next();
         return;
     }
 
-    // Nếu có cookie mà chưa có session → khôi phục session
-    if (string.IsNullOrEmpty(context.Session.GetString("UserEmail")) &&
-        context.Request.Cookies.ContainsKey("UserEmail"))
+    if (string.IsNullOrEmpty(context.Session.GetString("Email")) &&
+        context.Request.Cookies.ContainsKey("Email"))
     {
-        context.Session.SetString("UserEmail", context.Request.Cookies["UserEmail"]);
-        context.Session.SetString("UserName", context.Request.Cookies["UserName"]);
-        context.Session.SetString("UserRole", context.Request.Cookies["UserRole"]);
+        context.Session.SetString("Email", context.Request.Cookies["Email"]);
+        context.Session.SetString("Fullname", context.Request.Cookies["Fullname"]);
+        context.Session.SetString("Role", context.Request.Cookies["Role"]);
     }
 
-    // Nếu chưa đăng nhập mà truy cập trang /Admin
-    if (path.StartsWith("/admin") &&
-        string.IsNullOrEmpty(context.Session.GetString("UserEmail")))
+    if (string.IsNullOrEmpty(context.Session.GetString("Email")))
     {
         context.Response.Redirect("/Admin/Login");
         return;
@@ -132,18 +157,33 @@ app.Use(async (context, next) =>
     await next();
 });
 
-//  ROUTING 
+// ====== ROUTING ======
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Books}/{action=Index}/{id?}");
 
-// SWAGGER DEV 
+// ====== SWAGGER ======
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-//  RUN 
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine("🔥 Lỗi: " + ex.Message);
+        throw;
+    }
+});
+
 app.Run();
+
+
 Console.WriteLine(BCrypt.Net.BCrypt.HashPassword("123456"));
+

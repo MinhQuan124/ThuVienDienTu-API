@@ -1,0 +1,23 @@
+﻿@model ThuVienDienTuApi.Models.Author
+
+<h2>Chi tiết tác giả</h2>
+
+<p><strong>Tên tác giả:</strong> @Model.Name</p>
+<p><strong>Tiểu sử:</strong> @Model.Bio</p>
+
+@if (Model.Books.Any())
+{
+    <h4>Sách của tác giả này:</h4>
+    <ul>
+        @foreach (var book in Model.Books)
+        {
+            <li>@book.Title</li>
+        }
+    </ul>
+}
+else
+{
+    <p><em>Chưa có sách nào.</em></p>
+}
+
+<a href="/Authors" class="btn btn-secondary">Quay lại</a>

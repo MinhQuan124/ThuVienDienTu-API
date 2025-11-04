@@ -37,7 +37,7 @@ namespace ThuVienDienTuApi.Controllers
             }
         }
 
-        // ✅ API cho modal
+        //  API cho modal
         [HttpPost]
         public IActionResult CreateAjax([FromBody] Category category)
         {
@@ -50,5 +50,15 @@ namespace ThuVienDienTuApi.Controllers
 
             return Json(new { id = category.Id, name = category.Name });
         }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateQuick([FromBody] Category category)
+        {
+            if (string.IsNullOrWhiteSpace(category.Name)) return BadRequest("Tên không hợp lệ.");
+            _context.Categories.Add(category);
+            await _context.SaveChangesAsync();
+            return Json(new { id = category.Id, name = category.Name });
+        }
+
     }
 }

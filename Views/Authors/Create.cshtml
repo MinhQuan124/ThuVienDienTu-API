@@ -1,27 +1,19 @@
 ﻿@model ThuVienDienTuApi.Models.Author
-@{
-    ViewData["Title"] = "Thêm tác giả";
-}
 
-<h2>👨‍💼 Thêm tác giả</h2>
+<h2>Thêm tác giả</h2>
 
-<form asp-controller="Authors" asp-action="Create" method="post">
-    @Html.AntiForgeryToken()
-
+<form asp-action="Create" method="post">
     <div class="mb-3">
-        <label asp-for="Name" class="form-label">Tên tác giả</label>
+        <label>Tên tác giả</label>
         <input asp-for="Name" class="form-control" />
         <span asp-validation-for="Name" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
-        <label asp-for="Bio" class="form-label">Tiểu sử</label>
-        <textarea asp-for="Bio" class="form-control" rows="4"></textarea>
-        <span asp-validation-for="Bio" class="text-danger"></span>
+        <label>Tiểu sử</label>
+        <textarea asp-for="Bio" class="form-control"></textarea>
     </div>
 
-
-    <button type="submit" class="btn btn-primary">Lưu</button>
-    <a href="/Authors" class="btn btn-secondary">Quay lại</a>
+    <button type="submit" class="btn btn-success">Lưu</button>
+    <a href="/Authors" class="btn btn-secondary">Hủy</a>
 </form>
-

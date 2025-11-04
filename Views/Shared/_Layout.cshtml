@@ -129,11 +129,11 @@
     <div class="main-container">
         <!-- Thanh top -->
         <div class="topbar">
-            @if (Context.Session.GetString("UserEmail") != null)
+            @if (Context.Session.GetString("Email") != null)
             {
                 <div class="d-flex align-items-center">
                     <span class="me-3 text-secondary">
-                        Xin chào, <b>@Context.Session.GetString("UserName")</b>
+                        Xin chào, <b>@Context.Session.GetString("FullName")</b>
                         
                     </span>
                     <a class="btn btn-outline-danger btn-sm" href="/Admin/Logout">
@@ -184,6 +184,13 @@
         function showLoading(show) {
             document.getElementById("loadingOverlay").style.display = show ? "flex" : "none";
         }
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && e.target.id === "searchBox") {
+                e.preventDefault();
+            }
+        });
+
     </script>
 </body>
 </html>

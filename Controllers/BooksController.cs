@@ -22,15 +22,25 @@ namespace ThuVienDienTuApi.Controllers
 
         // Trang danh sách sách
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = 10)
         {
-            var books = await _context.Books
+            var query = _context.Books
                 .Where(b => !b.IsDeleted)
                 .Include(b => b.Author)
                 .Include(b => b.Category)
                 .Include(b => b.Publisher)
-                .OrderByDescending(b => b.UpdatedAt ?? b.CreatedAt) // Ưu tiên sách mới cập nhật
+                .OrderByDescending(b => b.UpdatedAt ?? b.CreatedAt);
+
+            var totalBooks = await query.CountAsync();
+            var books = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalPages = (int)Math.Ceiling((double)totalBooks / pageSize);
+            ViewBag.TotalItems = totalBooks;
 
             return View(books);
         }
@@ -42,6 +52,8 @@ namespace ThuVienDienTuApi.Controllers
         public IActionResult Create()
         {
             ViewBag.Authors = _context.Authors
+                .OrderByDescending(a => a.UpdatedAt ?? a.CreatedAt)
+                .ThenBy(a => a.Name)
                 .Select(a => new SelectListItem
                 {
                     Value = a.Id,
@@ -49,6 +61,8 @@ namespace ThuVienDienTuApi.Controllers
                 }).ToList();
 
             ViewBag.Categories = _context.Categories
+                .OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt)
+                .ThenBy(c => c.Name)
                 .Select(c => new SelectListItem
                 {
                     Value = c.Id,
@@ -56,6 +70,8 @@ namespace ThuVienDienTuApi.Controllers
                 }).ToList();
 
             ViewBag.Publishers = _context.Publishers
+                .OrderByDescending(p => p.UpdatedAt ?? p.CreatedAt)
+                .ThenBy(p => p.Name)
                 .Select(p => new SelectListItem
                 {
                     Value = p.Id,
@@ -68,57 +84,81 @@ namespace ThuVienDienTuApi.Controllers
         // Xử lý form thêm sách
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Book book, IFormFile? ImageFile)
+        [RequestSizeLimit(200_000_000)] // 200MB
+        [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = long.MaxValue)]
+        public async Task<IActionResult> Create(Book book, IFormFile? ImageFile, IFormFile? BookFile)
         {
-            if (!ModelState.IsValid)
+            const long MAX_FILE_SIZE = 20 * 1024 * 1024;
+            // Kiểm tra file sách có vượt quá giới hạn không
+            if (BookFile != null && BookFile.Length > MAX_FILE_SIZE)
             {
-                ViewBag.Authors = _context.Authors.ToList();
-                ViewBag.Categories = _context.Categories.ToList();
-                ViewBag.Publishers = _context.Publishers.ToList();
-                return View(book);
+                ModelState.AddModelError("BookFile", "❌ Kích thước file vượt quá 20MB. Vui lòng chọn file nhỏ hơn.");
             }
 
-            //  Upload ảnh
-            if (ImageFile != null)
+            // Kiểm tra file ảnh có vượt quá giới hạn không
+            if (ImageFile != null && ImageFile.Length > MAX_FILE_SIZE)
+            {
+                ModelState.AddModelError("ImageFile", "❌ Kích thước ảnh vượt quá 20MB. Vui lòng chọn ảnh nhỏ hơn.");
+            }
+            // Kiểm tra hợp lệ
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState
+                    .Where(x => x.Value.Errors.Count > 0)
+                    .ToDictionary(
+                        kv => kv.Key,
+                        kv => kv.Value.Errors.Select(e => e.ErrorMessage).ToArray()
+                    );
+
+                return Json(new { success = false, errors });
+            }
+
+            // Upload ảnh
+            string uploadDir = Path.Combine(_env.WebRootPath, "uploads/books");
+            if (!Directory.Exists(uploadDir))
+                Directory.CreateDirectory(uploadDir);
+
+            if (ImageFile != null && ImageFile.Length > 0)
             {
                 string fileName = Guid.NewGuid() + Path.GetExtension(ImageFile.FileName);
-                string path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/books", fileName);
+                string path = Path.Combine(uploadDir, fileName);
                 using (var stream = new FileStream(path, FileMode.Create))
                 {
                     await ImageFile.CopyToAsync(stream);
                 }
-                book.Image = "/images/books/" + fileName;
+                book.Image = "/uploads/books/" + fileName;
             }
 
-            // Tạo slug duy nhất từ tiêu đề
+            // Thông tin sách
+            book.Id = Guid.NewGuid().ToString();
             book.Slug = GenerateUniqueSlug(book.Title);
+            book.CreatedAt = DateTime.UtcNow;
+            book.UpdatedAt = DateTime.UtcNow;
 
-            // Lưu sách
-            _context.Books.Add(book);
+            _context.Add(book);
             await _context.SaveChangesAsync();
 
-            // Lưu các trang (nếu có)
-            if (book.BookPages != null && book.BookPages.Count > 0)
+            // Lưu trang (nếu có)
+            if (book.BookPages?.Any() == true)
             {
-                int pageNum = 1;
-                foreach (var p in book.BookPages)
+                int i = 1;
+                foreach (var p in book.BookPages.Where(p => !string.IsNullOrWhiteSpace(p.Content)))
                 {
-                    var page = new Page
+                    _context.Pages.Add(new Page
                     {
                         Id = Guid.NewGuid().ToString(),
                         BookId = book.Id,
-                        PageNumber = pageNum++,
-                        Content = p.Content,
+                        PageNumber = i++,
+                        Content = p.Content.Trim(),
                         CreatedAt = DateTime.UtcNow
-                    };
-                    _context.Pages.Add(page);
+                    });
                 }
                 await _context.SaveChangesAsync();
             }
 
-            TempData["Success"] = "Thêm sách và nội dung thành công!";
-            return RedirectToAction(nameof(Index));
+            return Json(new { success = true, message = " Thêm sách mới thành công!" });
         }
+
 
         // Tạo slug duy nhất
         private string GenerateUniqueSlug(string title)
@@ -164,7 +204,7 @@ namespace ThuVienDienTuApi.Controllers
             return View(book);
         }
 
-        // ✏️ Sửa sách
+        //  Sửa sách
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
@@ -226,6 +266,7 @@ namespace ThuVienDienTuApi.Controllers
                 int pageNum = 1;
                 foreach (var p in book.BookPages)
                 {
+                    if (string.IsNullOrWhiteSpace(p.Content)) continue;
                     _context.Pages.Add(new Page
                     {
                         Id = Guid.NewGuid().ToString(),
@@ -251,7 +292,7 @@ namespace ThuVienDienTuApi.Controllers
             if (book == null)
                 return Json(new { success = false, message = "❌ Không tìm thấy sách!" });
 
-            // 🖼️ Di chuyển ảnh sang thư mục backup
+            //  Di chuyển ảnh sang thư mục backup
             if (!string.IsNullOrEmpty(book.Image))
             {
                 try
@@ -306,7 +347,7 @@ namespace ThuVienDienTuApi.Controllers
             if (book == null)
                 return Json(new { success = false, message = "❌ Không tìm thấy sách để khôi phục!" });
 
-            // 🖼️ Di chuyển lại ảnh về thư mục /books/
+            // Di chuyển lại ảnh về thư mục /books/
             if (!string.IsNullOrEmpty(book.Image) && book.Image.Contains("/images/deleted_books/"))
             {
                 try
@@ -338,7 +379,7 @@ namespace ThuVienDienTuApi.Controllers
             _context.Update(book);
             await _context.SaveChangesAsync();
 
-            return Json(new { success = true, message = $"✅ Đã khôi phục sách: {book.Title}" });
+            return Json(new { success = true, message = $" Đã khôi phục sách: {book.Title}" });
         }
 
 
@@ -354,7 +395,7 @@ namespace ThuVienDienTuApi.Controllers
             if (book == null)
                 return Json(new { success = false, message = "❌ Không tìm thấy sách để xóa vĩnh viễn!" });
 
-            // 🖼️ Xóa ảnh (bất kể đang ở đâu)
+            // Xóa ảnh (bất kể đang ở đâu)
             if (!string.IsNullOrEmpty(book.Image))
             {
                 var imagePath = Path.Combine(_env.WebRootPath, book.Image.TrimStart('/'));
@@ -368,7 +409,7 @@ namespace ThuVienDienTuApi.Controllers
                 }
             }
 
-            // 🗒️ Xóa toàn bộ trang
+            // Xóa toàn bộ trang
             if (book.Pages != null && book.Pages.Any())
             {
                 _context.Pages.RemoveRange(book.Pages);
@@ -378,6 +419,46 @@ namespace ThuVienDienTuApi.Controllers
             await _context.SaveChangesAsync();
 
             return Json(new { success = true, message = $"🗑️ Đã xóa vĩnh viễn sách: {book.Title}" });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> SearchAjax(string? keyword)
+        {
+            if (string.IsNullOrWhiteSpace(keyword))
+                return Json(new { success = true, data = new List<object>() });
+
+            string search = keyword.Trim().ToLower();
+
+            var books = await _context.Books
+                .Where(b => !b.IsDeleted &&
+                    (b.Title.ToLower().Contains(search) ||
+                     (b.Author != null && b.Author.Name.ToLower().Contains(search)) ||
+                     (b.Category != null && b.Category.Name.ToLower().Contains(search)) ||
+                     (b.Publisher != null && b.Publisher.Name.ToLower().Contains(search)) ||
+                     (b.Isbn != null && b.Isbn.ToLower().Contains(search))
+                    ))
+                .Include(b => b.Author)
+                .Include(b => b.Category)
+                .Include(b => b.Publisher)
+                .OrderByDescending(b => b.UpdatedAt ?? b.CreatedAt)
+                .Take(20)
+                .Select(b => new
+                {
+                    Id = b.Id,
+                    Title = b.Title,
+                    Author = b.Author != null ? b.Author.Name : "Đang cập nhật",
+                    Category = b.Category != null ? b.Category.Name : "Đang cập nhật",
+                    Publisher = b.Publisher != null ? b.Publisher.Name : "Đang cập nhật",
+                    Isbn = b.Isbn ?? "Đang cập nhật",
+                    Type = b.Type ?? "-",
+                    Quantity = b.Quantity ?? 0,
+                    ReleaseDate = b.ReleaseDate.HasValue ? b.ReleaseDate.Value.ToString("dd/MM/yyyy") : "-",
+                    Views = b.Views,
+                    Image = b.Image
+                })
+                .ToListAsync();
+
+            return Json(new { success = true, data = books });
         }
 
 

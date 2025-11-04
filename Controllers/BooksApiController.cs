@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using ThuVienDienTuApi.Data;
 using ThuVienDienTuApi.Models;
 using System.Security.Claims;
+using System.Globalization;
+using System.Text;
+
 
 namespace ThuVienDienTuApi.ApiControllers
 {
@@ -21,14 +24,26 @@ namespace ThuVienDienTuApi.ApiControllers
             _env = env;
         }
 
-        // 📚 Lấy tất cả sách
+        //  Lấy tất cả sách
         [HttpGet]
         [AllowAnonymous]
-        public IActionResult GetAll()
+        public IActionResult GetAll([FromQuery] int? limit = null, [FromQuery] string? type = null, [FromQuery] bool? vip = null)
         {
             var baseUrl = $"{Request.Scheme}://{Request.Host}";
 
-            var books = _context.Books.Select(b => new
+            var query = _context.Books
+                .AsNoTracking() 
+                .AsQueryable().Where(b => !b.IsDeleted);
+
+            if (!string.IsNullOrEmpty(type))
+                query = query.Where(b => b.Type == type);
+
+            if (vip.HasValue)
+                query = query.Where(b => b.Vip == vip.Value);
+
+            query = query.OrderByDescending(b => b.Views);
+
+            var projected = query.Select(b => new
             {
                 b.Id,
                 b.Title,
@@ -46,12 +61,17 @@ namespace ThuVienDienTuApi.ApiControllers
                 Category = b.Category != null ? b.Category.Name : null,
                 Publisher = b.Publisher != null ? b.Publisher.Name : null,
                 ImageUrl = b.Image != null ? baseUrl + b.Image : null
-            }).ToList();
+            });
 
+            if (limit.HasValue)
+                projected = projected.Take(limit.Value); // 👈 chuyển Take xuống sau Select
+
+            var books = projected.ToList();
             return Ok(books);
         }
 
-        // 🔍 Lấy chi tiết sách
+
+        //  Lấy chi tiết sách
         [HttpGet("{type}/{slug}")]
         [AllowAnonymous]
         public IActionResult GetByTypeAndSlug(string type, string slug)
@@ -59,7 +79,7 @@ namespace ThuVienDienTuApi.ApiControllers
             var baseUrl = $"{Request.Scheme}://{Request.Host}";
 
             var book = _context.Books
-                .Where(b => b.Type == type && b.Slug == slug)
+                .Where(b => b.Type == type && b.Slug == slug && !b.IsDeleted)
                 .Select(b => new
                 {
                     b.Id,
@@ -85,7 +105,7 @@ namespace ThuVienDienTuApi.ApiControllers
             return Ok(book);
         }
 
-        // 📄 Lấy nội dung các trang
+        //  Lấy nội dung các trang
         [HttpGet("{type}/{slug}/pages")]
         [AllowAnonymous]
         public IActionResult GetPagesByBook(string type, string slug)
@@ -120,8 +140,7 @@ namespace ThuVienDienTuApi.ApiControllers
             });
         }
 
-        // 🚀 Bắt đầu hoặc tiếp tục đọc sách
-        // 🚀 Bắt đầu hoặc tiếp tục đọc sách
+        //  Bắt đầu hoặc tiếp tục đọc sách
         [HttpPost("{id}/read")]
         public IActionResult ReadBook(string id)
         {
@@ -133,7 +152,11 @@ namespace ThuVienDienTuApi.ApiControllers
             if (book == null)
                 return NotFound(new { message = "Không tìm thấy sách." });
 
-            // ⚠️ Kiểm tra user đang đọc sách khác
+            //Tăng view
+            book.Views++;
+            _context.SaveChanges();
+
+            //  Kiểm tra user đang đọc sách khác
             var currentReading = _context.UserBookReads
                 .FirstOrDefault(r => r.UserId == userId && r.IsReading && r.BookId != id);
 
@@ -172,7 +195,6 @@ namespace ThuVienDienTuApi.ApiControllers
 
             // Bắt đầu đọc mới
             book.Quantity--;
-            book.Views++;
 
             _context.UserBookReads.Add(new UserBookRead
             {
@@ -188,7 +210,7 @@ namespace ThuVienDienTuApi.ApiControllers
             return Ok(new { message = "Bắt đầu đọc sách." });
         }
 
-        // ✅ Hoàn thành đọc sách
+        //  Hoàn thành đọc sách
         [HttpPost("{id}/finish")]
         public IActionResult FinishReading(string id)
         {
@@ -206,7 +228,7 @@ namespace ThuVienDienTuApi.ApiControllers
             if (record == null)
                 return BadRequest(new { message = "Người dùng chưa đọc hoặc đã hoàn thành/trả rồi." });
 
-            // ✅ Đánh dấu hoàn thành
+            // Đánh dấu hoàn thành
             record.IsFinished = true;
             record.IsReading = false;
             record.EndedAt = DateTime.Now;
@@ -241,12 +263,85 @@ namespace ThuVienDienTuApi.ApiControllers
             record.IsFinished = false;
             record.EndedAt = DateTime.Now;
 
-            // ✅ Trả lại 1 cuốn
+            //  Trả lại 1 cuốn
             book.Quantity++;
 
             _context.SaveChanges();
 
             return Ok(new { message = "Trả sách thành công!" });
+        }
+
+        // Tìm kiếm sách
+        [HttpGet("search")]
+        [AllowAnonymous]
+        public IActionResult Search([FromQuery] string query)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+                return BadRequest(new { message = "Thiếu từ khóa tìm kiếm." });
+
+            string normalizedQuery = RemoveDiacritics(query.ToLower());
+
+            var baseUrl = $"{Request.Scheme}://{Request.Host}";
+
+            var books = _context.Books
+                .Include(b => b.Author)
+                .Include(b => b.Category)
+                .Include(b => b.Publisher)
+                .Where(b => !b.IsDeleted) // lọc ở DB
+                .AsEnumerable()           // chuyển sang C# để xử lý bỏ dấu
+                .Where(b =>
+                {
+                    string title = RemoveDiacritics(b.Title?.ToLower() ?? "");
+                    string author = RemoveDiacritics(b.Author?.Name?.ToLower() ?? "");
+                    string category = RemoveDiacritics(b.Category?.Name?.ToLower() ?? "");
+                    string publisher = RemoveDiacritics(b.Publisher?.Name?.ToLower() ?? "");
+                    string description = RemoveDiacritics(b.Description?.ToLower() ?? "");
+
+                    return title.Contains(normalizedQuery)
+                        || author.Contains(normalizedQuery)
+                        || category.Contains(normalizedQuery)
+                        || publisher.Contains(normalizedQuery)
+                        || description.Contains(normalizedQuery);
+                })
+                .OrderByDescending(b => b.Views)
+                .Take(20)
+                .Select(b => new
+                {
+                    b.Id,
+                    b.Title,
+                    Author = b.Author?.Name,
+                    Category = b.Category?.Name,
+                    Publisher = b.Publisher?.Name,
+                    b.Slug,
+                    b.Type,
+                    b.Description,
+                    b.Views,
+                    ImageUrl = !string.IsNullOrEmpty(b.Image)
+                        ? $"{baseUrl}{b.Image}"
+                        : null
+                })
+                .ToList();
+
+            return Ok(books);
+        }
+
+
+        private static string RemoveDiacritics(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            var normalizedString = text.Normalize(NormalizationForm.FormD);
+            var stringBuilder = new StringBuilder();
+
+            foreach (var c in normalizedString)
+            {
+                var unicodeCategory = CharUnicodeInfo.GetUnicodeCategory(c);
+                if (unicodeCategory != UnicodeCategory.NonSpacingMark)
+                {
+                    stringBuilder.Append(c);
+                }
+            }
+
+            return stringBuilder.ToString().Normalize(NormalizationForm.FormC);
         }
 
     }

@@ -1,0 +1,13 @@
+﻿@model ThuVienDienTuApi.Models.Author
+
+<h2>Xóa tác giả</h2>
+
+<div class="alert alert-warning">
+    Bạn có chắc muốn xóa tác giả <b>@Model.Name</b> không?
+</div>
+
+<form asp-action="DeleteConfirmed" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Xóa</button>
+    <a href="/Authors" class="btn btn-secondary">Hủy</a>
+</form>

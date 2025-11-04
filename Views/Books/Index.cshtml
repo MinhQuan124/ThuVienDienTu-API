@@ -11,6 +11,44 @@
         transform: translateX(-10px);
         transition: all 0.4s ease-in-out;
     }
+
+    .pagination {
+        gap: 4px;
+    }
+
+        .pagination .page-link {
+            color: #007bff;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            min-width: 38px;
+            text-align: center;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+            .pagination .page-link:hover {
+                background-color: #e9ecef;
+                color: #0056b3;
+            }
+
+        .pagination .page-item.active .page-link {
+            background-color: #007bff;
+            border-color: #007bff;
+            color: white;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            color: #adb5bd;
+            background-color: #f8f9fa;
+        }
+
+    .badge.bg-info.text-dark {
+        font-size: 15px;
+        background-color: #e3f2fd !important;
+        color: #0d6efd !important;
+        border-radius: 8px;
+    }
+
 </style>
 
 <div class="content-wrapper mt-4">
@@ -23,12 +61,34 @@
         <a class="btn btn-primary" href="/Books/Create">
             <i class="bi bi-plus-circle"></i> Thêm sách mới
         </a>
+        <div class="position-relative" style="min-width: 280px;">
+            <input type="text"
+                   id="searchBox"
+                   class="form-control pe-5"
+                   placeholder="Tìm kiếm sách theo tiêu đề, tác giả...">
 
-        <div>
+            <!-- Nút ❌ để xóa -->
+            <button type="button"
+                    id="clearSearch"
+                    class="btn btn-sm btn-link text-muted position-absolute top-50 end-0 translate-middle-y me-4 p-0 d-none"
+                    style="font-size: 18px; line-height: 1; text-decoration: none">
+                &times;
+            </button>
+
+            <!-- Spinner loading -->
+            <div id="loadingSearch" class="position-absolute top-50 end-0 translate-middle-y me-3 d-none">
+                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            </div>
+        </div>
+
+        <div class="mb-3">
             <span class="badge bg-info text-dark p-2">
-                <i class="bi bi-collection"></i> Tổng số: @Model.Count()
+                <i class="bi bi-collection"></i>
+                Tổng số sách: <strong>@ViewBag.TotalItems</strong>
+               
             </span>
         </div>
+
     </div>
 
     <div class="table-responsive shadow-sm rounded-3">
@@ -90,6 +150,58 @@
             </tbody>
         </table>
     </div>
+
+    <!-- PHÂN TRANG -->
+    @if (ViewBag.TotalPages > 1)
+    {
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center flex-wrap">
+                <!-- Nút Trước -->
+                <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                    <a class="page-link" href="?page=@(ViewBag.CurrentPage - 1)">‹</a>
+                </li>
+
+                @{
+                    int totalPages = ViewBag.TotalPages;
+                    int currentPage = ViewBag.CurrentPage;
+                    int startPage = Math.Max(1, currentPage - 2);
+                    int endPage = Math.Min(totalPages, currentPage + 2);
+
+                    if (startPage > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="?page=1">1</a></li>
+                        if (startPage > 2)
+                        {
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        }
+                    }
+
+                    for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link" href="?page=@i">@i</a>
+                        </li>
+                    }
+
+                    if (endPage < totalPages)
+                    {
+                        if (endPage < totalPages - 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        }
+                        <li class="page-item"><a class="page-link" href="?page=@totalPages">@totalPages</a></li>
+                    }
+                }
+
+                <!-- Nút Sau -->
+                <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="?page=@(ViewBag.CurrentPage + 1)">›</a>
+                </li>
+            </ul>
+        </nav>
+    }
+
+
 </div>
 
 <!--  Modal xác nhận xóa -->
@@ -104,12 +216,13 @@
                 <p id="deleteModalText" class="mb-0 fs-6 text-center"></p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="bi bi-x-circle"></i> Hủy
-                </button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
                     <i class="bi bi-trash"></i> Xóa
                 </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Hủy
+                </button>
+               
             </div>
         </div>
     </div>
@@ -125,53 +238,330 @@
     </div>
 </div>
 
+
+
 @section Scripts {
+
+    @* --- Thông báo thành công / thất bại từ TempData --- *@
+    @if (TempData["Success"] != null)
+    {
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: '@TempData["Success"]',
+                showConfirmButton: false,
+                timer: 2000
+            });
+        </script>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Thất bại!',
+                text: '@TempData["Error"]',
+                confirmButtonText: 'OK'
+            });
+        </script>
+    }
+
     <script>
-        let selectedBookId = null;
+        document.addEventListener("DOMContentLoaded", function () {
 
-        // ✅ Mở modal xác nhận
-        function openDeleteModal(id, title) {
-            selectedBookId = id;
-            const modalText = document.getElementById('deleteModalText');
-            modalText.innerHTML = `Bạn có chắc chắn muốn xóa sách <strong>"${title}"</strong> không?<br><small>Sách sẽ bị ẩn khỏi hệ thống.</small>`;
-            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
-            modal.show();
-        }
+            let selectedBookId = null;
 
-        // ✅ Hiển thị Toast
-        function showToast(message, isError = false) {
-            const toastEl = document.getElementById('toastMessage');
-            const body = document.getElementById('toastBody');
-            toastEl.className = `toast align-items-center border-0 text-bg-${isError ? 'danger' : 'success'}`;
-            body.textContent = message;
-            const toast = new bootstrap.Toast(toastEl);
-            toast.show();
-        }
+            // -------------------------------
+            // 🗑️ Mở modal xác nhận xóa
+            // -------------------------------
+            function openDeleteModal(id, title) {
+                selectedBookId = id;
+                const modalText = document.getElementById('deleteModalText');
+                modalText.innerHTML = `Bạn có chắc chắn muốn xóa sách <strong>"${title}"</strong> không?<br><small>Sách sẽ bị ẩn khỏi hệ thống.</small>`;
+                const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+                modal.show();
+            }
+            window.openDeleteModal = openDeleteModal; // gắn ra global để HTML gọi được
 
-        // ✅ Xác nhận xóa (gọi API)
-        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
-            if (!selectedBookId) return;
-            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
-            modal.hide();
 
-            try {
-                const res = await fetch(`/Books/DeleteAjax/${selectedBookId}`, { method: "DELETE" });
-                const data = await res.json();
+            // -------------------------------
+            // ✅ Hiển thị Toast Bootstrap
+            // -------------------------------
+            function showToast(message, isError = false) {
+                const toastEl = document.getElementById('toastMessage');
+                const body = document.getElementById('toastBody');
+                toastEl.className = `toast align-items-center border-0 text-bg-${isError ? 'danger' : 'success'}`;
+                body.textContent = message;
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            }
 
-                if (data.success) {
-                    const row = document.getElementById(`row-${selectedBookId}`);
-                    if (row) {
-                        row.classList.add("fade-out");
-                        setTimeout(() => row.remove(), 400);
+            // -------------------------------
+            // ❌ Xác nhận xóa (AJAX)
+            // -------------------------------
+            document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+                if (!selectedBookId) return;
+                const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+                modal.hide();
+
+                try {
+                    const res = await fetch(`/Books/DeleteAjax/${selectedBookId}`, { method: "DELETE" });
+                    const data = await res.json();
+
+                    if (data.success) {
+                        const row = document.getElementById(`row-${selectedBookId}`);
+                        if (row) {
+                            row.classList.add("fade-out");
+                            setTimeout(() => row.remove(), 400);
+                        }
+                        showToast(data.message);
+                    } else {
+                        showToast(data.message, true);
                     }
-                    showToast(data.message);
-                } else {
-                    showToast(data.message, true);
+                } catch (err) {
+                    console.error(err);
+                    showToast("❌ Lỗi khi xóa sách!", true);
                 }
-            } catch (err) {
-                console.error(err);
-                showToast("❌ Lỗi khi xóa sách!", true);
+            });
+
+
+            // -------------------------------
+            // 🔍 Tìm kiếm AJAX (SearchBox)
+            // -------------------------------
+            const searchBox = document.getElementById("searchBox");
+            const loading = document.getElementById("loadingSearch");
+            const clearBtn = document.getElementById("clearSearch");
+            const tableBody = document.querySelector("tbody");
+
+            let typingTimer;
+
+            // ✅ Chặn Enter reload (cả Unikey)
+            searchBox.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            });
+
+            // Sự kiện nhập từ khóa
+            searchBox.addEventListener("input", function () {
+                clearTimeout(typingTimer);
+                const keyword = this.value.trim();
+
+                if (keyword.length === 0) {
+                    clearBtn.classList.add("d-none");
+                    location.href = '/Books';
+                    return;
+                }
+
+                if (loading.classList.contains("d-none")) {
+                    clearBtn.classList.remove("d-none");
+                }
+
+                typingTimer = setTimeout(async () => {
+                    loading.classList.remove("d-none");
+                    clearBtn.classList.add("d-none");
+
+                    try {
+                        const res = await fetch(`/Books/SearchAjax?keyword=${encodeURIComponent(keyword)}`);
+                        const data = await res.json();
+
+                        tableBody.innerHTML = "";
+
+                        if (data.success) {
+                            if (data.data.length === 0) {
+                                tableBody.innerHTML = `
+                                        <tr>
+                                            <td colspan="11" class="text-muted text-center">
+                                                Không tìm thấy sách nào phù hợp.
+                                            </td>
+                                        </tr>`;
+                            } else {
+                                data.data.forEach(book => {
+                                    tableBody.innerHTML += `
+                                            <tr id="row-${book.Id}">
+                                                <td>
+                                                    ${book.Image
+                                            ? `<img src="${book.Image}" class="rounded shadow-sm" style="width:50px;height:70px;object-fit:cover;">`
+                                            : `<i class="bi bi-image text-muted fs-4"></i>`}
+                                                </td>
+                                                <td>${book.Title}</td>
+                                                <td>${book.Author}</td>
+                                                <td>${book.Category}</td>
+                                                <td>${book.Publisher}</td>
+                                                <td>${book.Isbn}</td>
+                                                <td>${book.Type}</td>
+                                                <td>${book.Quantity}</td>
+                                                <td>${book.ReleaseDate}</td>
+                                                <td>${book.Views}</td>
+                                                <td>
+                                                    <div class="btn-group">
+                                                        <a class="btn btn-sm btn-info text-white" href="/Books/Details/${book.Id}" title="Xem chi tiết">
+                                                            <i class="bi bi-eye"></i>
+                                                        </a>
+                                                        <a class="btn btn-sm btn-warning text-white" href="/Books/Edit/${book.Id}" title="Chỉnh sửa">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </a>
+                                                        <button class="btn btn-sm btn-danger" title="Xóa" onclick="openDeleteModal('${book.Id}', '${book.Title}')">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>`;
+                                });
+                            }
+                        }
+                    } catch (error) {
+                        console.error("Lỗi khi tìm kiếm:", error);
+                    } finally {
+                        loading.classList.add("d-none");
+                        if (searchBox.value.trim() !== "") {
+                            clearBtn.classList.remove("d-none");
+                        }
+                    }
+                }, 400);
+            });
+
+            // ❌ Nút xóa từ khóa
+            clearBtn.addEventListener("click", () => {
+                searchBox.value = "";
+                clearBtn.classList.add("d-none");
+                searchBox.focus();
+                location.href = '/Books';
+            });
+
+            // -------------------------------
+            // 🧱 Phòng hờ reload toàn cục
+            // -------------------------------
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Enter" && e.target.tagName === "INPUT") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            });
+
+        }); // DOMContentLoaded end
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const searchBox = document.getElementById("searchBox");
+            const tableBody = document.querySelector("tbody");
+            const loading = document.getElementById("loadingSearch");
+            const clearBtn = document.getElementById("clearSearch");
+            let typingTimer;
+
+            // ✅ Chặn form auto submit khi IME (Unikey) gõ dấu
+            if (searchBox.form) {
+                searchBox.form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    return false;
+                });
+            }
+
+            // ✅ Chặn toàn bộ keydown Enter
+            searchBox.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            });
+
+            // ✅ Chặn IME (Unikey gõ dấu)
+            searchBox.addEventListener("compositionstart", () => {
+                clearTimeout(typingTimer);
+            });
+
+            searchBox.addEventListener("compositionend", () => {
+                triggerSearch();
+            });
+
+            // ✅ Xử lý khi nhập ký tự
+            searchBox.addEventListener("input", function () {
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(triggerSearch, 400);
+            });
+
+            // ✅ Nút xóa ❌
+            clearBtn.addEventListener("click", () => {
+                searchBox.value = "";
+                clearBtn.classList.add("d-none");
+                location.href = '/Books';
+            });
+
+            // ✅ Hàm tìm kiếm AJAX
+            async function triggerSearch() {
+                const keyword = searchBox.value.trim();
+                if (keyword === "") {
+                    clearBtn.classList.add("d-none");
+                    location.href = '/Books';
+                    return;
+                }
+
+                loading.classList.remove("d-none");
+                clearBtn.classList.add("d-none");
+
+                try {
+                    const res = await fetch(`/Books/SearchAjax?keyword=${encodeURIComponent(keyword)}`);
+                    const data = await res.json();
+                    tableBody.innerHTML = "";
+
+                    if (data.success) {
+                        if (data.data.length === 0) {
+                            tableBody.innerHTML = `
+                                <tr>
+                                    <td colspan="11" class="text-muted text-center">
+                                        Không tìm thấy sách nào phù hợp.
+                                    </td>
+                                </tr>`;
+                        } else {
+                            data.data.forEach(book => {
+                                tableBody.innerHTML += `
+                                    <tr id="row-${book.Id}">
+                                        <td>${book.Image
+                                        ? `<img src="${book.Image}" style="width:50px;height:70px;object-fit:cover;" class="rounded shadow-sm">`
+                                        : `<i class="bi bi-image text-muted fs-4"></i>`}
+                                        </td>
+                                        <td>${book.Title}</td>
+                                        <td>${book.Author}</td>
+                                        <td>${book.Category}</td>
+                                        <td>${book.Publisher}</td>
+                                        <td>${book.Isbn}</td>
+                                        <td>${book.Type}</td>
+                                        <td>${book.Quantity}</td>
+                                        <td>${book.ReleaseDate}</td>
+                                        <td>${book.Views}</td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a class="btn btn-sm btn-info text-white" href="/Books/Details/${book.Id}">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a class="btn btn-sm btn-warning text-white" href="/Books/Edit/${book.Id}">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <button class="btn btn-sm btn-danger" onclick="openDeleteModal('${book.Id}', '${book.Title}')">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>`;
+                            });
+                        }
+                    }
+                } catch (err) {
+                    console.error("Lỗi khi tìm kiếm:", err);
+                } finally {
+                    loading.classList.add("d-none");
+                    if (searchBox.value.trim() !== "") clearBtn.classList.remove("d-none");
+                }
             }
         });
     </script>
+
 }
+
