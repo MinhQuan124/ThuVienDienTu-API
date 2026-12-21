@@ -1,0 +1,664 @@
+﻿@model ThuVienDienTuApi.Models.Audit.ActivityLog
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Chi tiết nhật ký hoạt động";
+
+    var displayName = !string.IsNullOrWhiteSpace(Model.FullName)
+        ? Model.FullName
+        : Model.UserName ?? "Khách chưa xác định";
+
+    var vietnamTime = DateTime.SpecifyKind(Model.CreatedAt, DateTimeKind.Utc).AddHours(7);
+
+    string Humanize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "Chưa xác định";
+        var s = System.Text.RegularExpressions.Regex.Replace(value.Trim(), "([a-z0-9])([A-Z])", "$1 $2");
+        s = s.Replace("_", " ").Replace("-", " ");
+        return CultureInfo.GetCultureInfo("vi-VN").TextInfo.ToTitleCase(s.ToLowerInvariant());
+    }
+
+    string FormatUserType(string? value) => value switch
+    {
+        "Admin" => "Quản trị viên",
+        "Staff" => "Cán bộ",
+        "Reader" or "User" => "Bạn đọc",
+        "Anonymous" => "Khách chưa đăng nhập",
+        _ => Humanize(value)
+    };
+
+    string FormatRole(string? value) => value switch
+    {
+        "Admin" => "Quản trị viên",
+        "Staff" => "Cán bộ",
+        "Reader" or "User" => "Bạn đọc",
+        _ => Humanize(value)
+    };
+
+    string FormatModule(string? value) => value switch
+    {
+        "Authentication" => "Xác thực và đăng nhập",
+        "Books" => "Quản lý tài liệu",
+        "BookNotes" => "Ghi chú tài liệu",
+        "Favorites" => "Tài liệu yêu thích",
+        "Reading" => "Hoạt động đọc tài liệu",
+        "Readers" => "Bạn đọc",
+        "Users" => "Tài khoản người dùng",
+        "Staff" => "Quản lý cán bộ",
+        "Authors" => "Tác giả",
+        "Categories" => "Danh mục tài liệu",
+        "Publishers" => "Nhà xuất bản",
+        "Subjects" => "Chủ đề tài liệu",
+        "Marc21" => "Biên mục MARC21",
+        "News" => "Tin tức",
+        "NewsCategories" => "Danh mục tin tức",
+        "Forum" => "Diễn đàn",
+        "ForumTopics" => "Chủ đề diễn đàn",
+        "ForumPosts" => "Bài viết diễn đàn",
+        "Comments" => "Bình luận",
+        "Reports" => "Báo cáo vi phạm",
+        "Permissions" => "Phân quyền",
+        "Notifications" => "Thông báo",
+        "Settings" => "Cấu hình hệ thống",
+        "SitePages" => "Trang nội dung",
+        "Footer" => "Chân trang",
+        "Files" => "Quản lý tệp",
+        "Warehouses" or "Warehouse" => "Quản lý kho",
+        "System" => "Hệ thống",
+        _ => Humanize(value)
+    };
+
+    string FormatAction(string? value) => value switch
+    {
+        "Login" => "Đăng nhập",
+        "Logout" => "Đăng xuất",
+        "LoginFailed" => "Đăng nhập thất bại",
+        "LoginLocked" => "Tài khoản bị khóa",
+        "Create" or "CreateAjax" or "CreateQuick" => "Thêm mới",
+        "Update" => "Cập nhật",
+        "Edit" => "Chỉnh sửa",
+        "Delete" => "Xóa",
+        "PermanentDelete" => "Xóa vĩnh viễn",
+        "SoftDelete" => "Ẩn / xóa mềm",
+        "Restore" => "Khôi phục",
+        "View" => "Xem",
+        "Read" => "Đọc tài liệu",
+        "StartReading" => "Bắt đầu đọc tài liệu",
+        "ContinueReading" => "Tiếp tục đọc tài liệu",
+        "FinishReading" => "Hoàn thành đọc tài liệu",
+        "UpdateProgress" => "Lưu tiến độ đọc",
+        "Return" => "Trả tài liệu",
+        "Search" => "Tìm kiếm",
+        "Favorite" or "AddFavorite" => "Thêm vào yêu thích",
+        "Unfavorite" or "RemoveFavorite" => "Bỏ khỏi yêu thích",
+        "Like" => "Thích",
+        "Unlike" => "Bỏ thích",
+        "Comment" => "Bình luận",
+        "CreatePost" => "Đăng bài viết",
+        "UpdatePost" => "Cập nhật bài viết",
+        "DeletePost" => "Xóa bài viết",
+        "TogglePin" => "Ghim / bỏ ghim chủ đề",
+        "ToggleLock" => "Khóa / mở khóa chủ đề",
+        "ToggleHidden" => "Ẩn / hiện nội dung",
+        "Report" => "Gửi báo cáo",
+        "Review" => "Xem xét báo cáo",
+        "Resolve" => "Giải quyết báo cáo",
+        "Reject" => "Từ chối báo cáo",
+        "Reopen" => "Mở lại báo cáo",
+        "HidePost" => "Ẩn bài viết",
+        "RestorePost" => "Khôi phục bài viết",
+        "Approve" => "Phê duyệt",
+        "Publish" => "Xuất bản",
+        "Unpublish" => "Gỡ xuất bản",
+        "ChangePassword" or "ResetPassword" => "Đặt lại mật khẩu",
+        "ChangeRole" => "Thay đổi vai trò",
+        "ChangePermission" => "Thay đổi quyền",
+        "Export" or "ExportText" or "ExportMrk" => "Xuất dữ liệu",
+        "Upload" => "Tải tệp lên",
+        "UploadContentImage" => "Tải ảnh nội dung lên",
+        "Regenerate" => "Tạo lại dữ liệu",
+        "ToggleStatus" => "Thay đổi trạng thái",
+        "Send" => "Gửi thông báo",
+        "MarkAsRead" => "Đánh dấu đã đọc",
+        "Lock" => "Khóa tài khoản",
+        "Unlock" => "Mở khóa tài khoản",
+        _ => Humanize(value)
+    };
+
+    string FormatEntityType(string? value) => value switch
+    {
+        "Book" => "Tài liệu",
+        "User" => "Tài khoản",
+        "Reader" => "Bạn đọc",
+        "Staff" => "Cán bộ",
+        "Author" => "Tác giả",
+        "Category" => "Danh mục",
+        "Publisher" => "Nhà xuất bản",
+        "Subject" => "Chủ đề",
+        "News" => "Tin tức",
+        "NewsCategory" => "Danh mục tin tức",
+        "ForumTopic" => "Chủ đề diễn đàn",
+        "ForumPost" => "Bài viết diễn đàn",
+        "Comment" => "Bình luận",
+        "Report" => "Báo cáo",
+        "Notification" => "Thông báo",
+        "Permission" => "Quyền truy cập",
+        "SitePage" => "Trang nội dung",
+        "SiteConfiguration" => "Cấu hình website",
+        "Marc21Record" => "Biểu ghi MARC21",
+        "Marc21Subfield" => "Trường con MARC21",
+        "Warehouse" => "Kho",
+        _ => Humanize(value)
+    };
+
+    string FormatField(string key) => key switch
+    {
+        "Id" => "Mã bản ghi",
+        "Title" => "Nhan đề",
+        "Language" => "Ngôn ngữ",
+        "Isbn" => "ISBN",
+        "PublishYear" => "Năm xuất bản",
+        "ReleaseDate" => "Ngày phát hành",
+        "DocumentType" => "Loại tài liệu",
+        "Quantity" => "Số lượng",
+        "AccessionNumber" => "Số đăng ký cá biệt",
+        "PlaceOfPublication" => "Nơi xuất bản",
+        "SeriesTitle" => "Nhan đề bộ / tùng thư",
+        "VolumeNumber" => "Số tập",
+        "VolumeTitle" => "Nhan đề tập",
+        "OtherTitleInformation" => "Thông tin nhan đề khác",
+        "ShelfLocation" => "Vị trí giá sách",
+        "WarehouseId" => "Kho lưu trữ",
+        "WarehouseName" => "Tên kho",
+        "Edition" => "Lần xuất bản",
+        "CallNumber" => "Ký hiệu xếp giá",
+        "CutterNumber" => "Mã Cutter",
+        "PhysicalDescription" => "Mô tả vật lý",
+        "Summary" => "Tóm tắt",
+        "Keywords" => "Từ khóa",
+        "TotalPages" => "Tổng số trang",
+        "Image" => "Ảnh bìa",
+        "ImageUrl" => "Đường dẫn ảnh",
+        "SourceFilePath" => "Đường dẫn tệp nguồn",
+        "SourceFileType" => "Định dạng tệp nguồn",
+        "IsPageLimitEnabled" => "Bật giới hạn số trang đọc",
+        "MaxReadablePages" => "Số trang được phép đọc",
+        "IsConcurrentReadLimitEnabled" => "Bật giới hạn người đọc đồng thời",
+        "MaxConcurrentReaders" => "Số người đọc đồng thời tối đa",
+        "ReadingDurationDays" => "Thời hạn đọc (ngày)",
+        "AuthorIds" => "Danh sách mã tác giả",
+        "AuthorId" => "Mã tác giả",
+        "CategoryId" => "Mã danh mục",
+        "PublisherId" => "Mã nhà xuất bản",
+        "IsActive" => "Đang hoạt động",
+        "IsPublished" => "Đã xuất bản",
+        "IsDeleted" => "Đã xóa",
+        "CreatedAt" => "Ngày tạo",
+        "UpdatedAt" => "Ngày cập nhật",
+        "CreatedBy" => "Người tạo",
+        "UpdatedBy" => "Người cập nhật",
+        "CreatedByName" => "Tên người tạo",
+        "UpdatedByName" => "Tên người cập nhật",
+        "Email" => "Email",
+        "PhoneNumber" => "Số điện thoại",
+        "FullName" => "Họ và tên",
+        "UserName" => "Tên tài khoản",
+        "Role" or "UserRole" => "Vai trò",
+        "Password" or "PasswordHash" => "Mật khẩu",
+        "Description" => "Mô tả",
+        "Name" => "Tên",
+        "Code" => "Mã",
+        "Address" => "Địa chỉ",
+        "Location" => "Vị trí",
+        "ManagerName" => "Người phụ trách",
+        "IsSuccess" => "Trạng thái thành công",
+        _ => Humanize(key)
+    };
+
+    string FormatValue(JsonNode? node)
+    {
+        if (node == null) return "—";
+        if (node is JsonValue value)
+        {
+            if (value.TryGetValue<bool>(out var boolean)) return boolean ? "Có" : "Không";
+            if (value.TryGetValue<string>(out var text)) return string.IsNullOrWhiteSpace(text) ? "—" : text;
+        }
+        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    Dictionary<string, JsonNode?> ReadValues(string? raw)
+    {
+        var result = new Dictionary<string, JsonNode?>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(raw)) return result;
+
+        try
+        {
+            JsonNode? node = JsonNode.Parse(raw);
+
+            // Một số bản ghi cũ lưu JSON bị serialize hai lần:
+            // lớp ngoài là chuỗi, bên trong mới là JSON thật.
+            for (var i = 0; i < 3 && node is JsonValue; i++)
+            {
+                if (!((JsonValue)node).TryGetValue<string>(out var nested) ||
+                    string.IsNullOrWhiteSpace(nested))
+                    break;
+
+                try { node = JsonNode.Parse(nested); }
+                catch { break; }
+            }
+
+            if (node is JsonObject obj)
+            {
+                foreach (var pair in obj)
+                    result[pair.Key] = pair.Value?.DeepClone();
+            }
+            else if (node is JsonArray array)
+            {
+                result["Danh sách dữ liệu"] = array.DeepClone();
+            }
+            else if (node != null)
+            {
+                result["Giá trị"] = node.DeepClone();
+            }
+        }
+        catch
+        {
+            result["Dữ liệu gốc"] = JsonValue.Create(raw);
+        }
+
+        return result;
+    }
+
+    var oldData = ReadValues(Model.OldValues);
+    var newData = ReadValues(Model.NewValues);
+    var allKeys = oldData.Keys.Union(newData.Keys, StringComparer.OrdinalIgnoreCase).ToList();
+
+    bool SameValue(string key)
+    {
+        oldData.TryGetValue(key, out var oldNode);
+        newData.TryGetValue(key, out var newNode);
+        return string.Equals(
+            oldNode?.ToJsonString() ?? "null",
+            newNode?.ToJsonString() ?? "null",
+            StringComparison.Ordinal);
+    }
+
+    var changedKeys = allKeys.Where(k => !SameValue(k)).ToList();
+    var hasAnyData = oldData.Count > 0 || newData.Count > 0;
+    var isLoopback = Model.IpAddress is "::1" or "127.0.0.1";
+}
+
+<style>
+    .audit-detail {
+        color: #1e293b
+    }
+
+        .audit-detail .panel {
+            background: #fff;
+            border: 1px solid #e8edf4;
+            border-radius: 14px;
+            box-shadow: 0 3px 14px rgba(15,23,42,.035);
+            margin-bottom: 18px;
+            overflow: hidden
+        }
+
+        .audit-detail .panel-head {
+            padding: 15px 19px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 14px;
+            font-weight: 750;
+            display: flex;
+            align-items: center;
+            gap: 9px
+        }
+
+        .audit-detail .panel-body {
+            padding: 19px
+        }
+
+        .audit-detail .page-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 22px
+        }
+
+        .audit-detail h1 {
+            font-size: 24px;
+            font-weight: 750;
+            margin: 0
+        }
+
+        .audit-detail .muted {
+            color: #64748b;
+            font-size: 12px
+        }
+
+        .audit-detail .summary {
+            padding: 22px
+        }
+
+            .audit-detail .summary h2 {
+                font-size: 23px;
+                font-weight: 750;
+                margin: 0 0 8px
+            }
+
+        .audit-detail .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 30px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700
+        }
+
+        .audit-detail .ok {
+            background: #ecfdf5;
+            color: #047857
+        }
+
+        .audit-detail .bad {
+            background: #fef2f2;
+            color: #b91c1c
+        }
+
+        .audit-detail .info {
+            padding: 11px 0;
+            border-bottom: 1px solid #f1f4f8
+        }
+
+            .audit-detail .info:last-child {
+                border: 0
+            }
+
+        .audit-detail .info-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            margin-bottom: 5px
+        }
+
+        .audit-detail .info-value {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+            color: #334155
+        }
+
+        .audit-detail .mono {
+            font-family: Consolas,monospace;
+            font-size: 12px;
+            font-weight: 500;
+            word-break: break-all
+        }
+
+        .audit-detail .description {
+            background: #f8fafc;
+            border: 1px solid #e8edf4;
+            border-radius: 10px;
+            padding: 14px;
+            line-height: 1.7;
+            font-size: 13px;
+            overflow-wrap: anywhere
+        }
+
+        .audit-detail .change-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px
+        }
+
+            .audit-detail .change-table th {
+                background: #f8fafc;
+                color: #64748b;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: .3px
+            }
+
+            .audit-detail .change-table th, .audit-detail .change-table td {
+                padding: 12px 14px;
+                border-bottom: 1px solid #edf0f5;
+                vertical-align: top;
+                text-align: left
+            }
+
+        .audit-detail .field-name {
+            font-weight: 700;
+            color: #334155;
+            min-width: 150px
+        }
+
+        .audit-detail .before {
+            color: #b45309;
+            background: #fffbeb
+        }
+
+        .audit-detail .after {
+            color: #047857;
+            background: #ecfdf5
+        }
+
+        .audit-detail .value {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            line-height: 1.6
+        }
+
+        .audit-detail .unchanged {
+            color: #94a3b8
+        }
+
+        .audit-detail details summary {
+            cursor: pointer;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 650;
+            padding: 12px 0
+        }
+
+        .audit-detail pre {
+            background: #0f172a;
+            color: #dbeafe;
+            border-radius: 9px;
+            padding: 15px;
+            max-height: 360px;
+            overflow: auto;
+            font: 12px/1.7 Consolas,monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin: 8px 0 0
+        }
+
+        .audit-detail .notice {
+            padding: 12px 14px;
+            border-radius: 9px;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            color: #1e40af;
+            font-size: 12px;
+            line-height: 1.65
+        }
+
+        .audit-detail .readonly {
+            font-size: 12px;
+            color: #64748b;
+            margin: 15px 0
+        }
+
+    @@media(max-width:767px) {
+        .audit-detail h1 {
+            font-size: 20px
+        }
+
+        .audit-detail .panel-body {
+            padding: 14px
+        }
+
+        .audit-detail .summary {
+            padding: 16px
+        }
+
+            .audit-detail .summary h2 {
+                font-size: 20px
+            }
+
+        .audit-detail .table-wrap {
+            overflow-x: auto
+        }
+
+        .audit-detail .change-table {
+            min-width: 650px
+        }
+    }
+</style>
+
+<div class="audit-detail">
+    <div class="page-head">
+        <div>
+            <div class="muted fw-semibold mb-2"><i class="fas fa-shield-alt text-primary me-1"></i> GIÁM SÁT HOẠT ĐỘNG / CHI TIẾT</div>
+            <h1>Chi tiết nhật ký #@Model.Id</h1>
+            <div class="muted mt-1">Thông tin kiểm toán và nội dung thay đổi được ghi nhận.</div>
+        </div>
+        <a asp-controller="ActivityLogs" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <div class="panel">
+        <div class="summary">
+            <div class="row align-items-center g-3">
+                <div class="col-12 col-lg-8">
+                    <div class="muted fw-semibold mb-2">HOẠT ĐỘNG</div>
+                    <h2>@FormatAction(Model.Action)</h2>
+                    <div class="muted"><i class="fas fa-layer-group me-1"></i> Phân hệ: @FormatModule(Model.Module)</div>
+                </div>
+                <div class="col-12 col-lg-4 text-lg-end">
+                    @if (Model.IsSuccess)
+                    {
+                        <span class="status ok"><i class="fas fa-check-circle"></i> Thực hiện thành công</span>
+                    }
+                    else
+                    {
+
+                        <span class="status bad"><i class="fas fa-times-circle"></i> Thực hiện thất bại</span>
+                    }
+                    <div class="muted mt-3"><i class="far fa-clock me-1"></i> @vietnamTime.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="panel h-100">
+                <div class="panel-head"><i class="fas fa-user text-primary"></i> Người thực hiện</div>
+                <div class="panel-body">
+                    <div class="info"><div class="info-label">Họ và tên</div><div class="info-value">@displayName</div></div>
+                    <div class="info"><div class="info-label">Email / Tài khoản</div><div class="info-value">@(Model.UserName ?? "Không xác định")</div></div>
+                    <div class="info"><div class="info-label">Mã người dùng</div><div class="info-value mono">@(Model.UserId ?? "Không xác định")</div></div>
+                    <div class="info"><div class="info-label">Nhóm người dùng</div><div class="info-value">@FormatUserType(Model.UserType)</div></div>
+                    @if (!string.IsNullOrWhiteSpace(Model.UserRole))
+                    {
+                        <div class="info"><div class="info-label">Vai trò tài khoản</div><div class="info-value">@FormatRole(Model.UserRole)</div></div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="panel h-100">
+                <div class="panel-head"><i class="fas fa-network-wired text-primary"></i> Thông tin truy cập</div>
+                <div class="panel-body">
+                    <div class="info"><div class="info-label">Địa chỉ IP</div><div class="info-value mono">@(string.IsNullOrWhiteSpace(Model.IpAddress) ? "Không ghi nhận" : Model.IpAddress) @(isLoopback ? "(Địa chỉ máy chủ nội bộ)" : "")</div></div>
+                    <div class="info"><div class="info-label">Phương thức truy cập</div><div class="info-value">@(Model.HttpMethod switch { "GET" => "GET – Truy vấn dữ liệu", "POST" => "POST – Gửi dữ liệu", "PUT" => "PUT – Cập nhật dữ liệu", "PATCH" => "PATCH – Cập nhật một phần", "DELETE" => "DELETE – Xóa dữ liệu", _ => Model.HttpMethod ?? "Không xác định" })</div></div>
+                    <div class="info"><div class="info-label">Đường dẫn truy cập</div><div class="info-value mono">@(Model.RequestPath ?? "Không ghi nhận")</div></div>
+                    <div class="info"><div class="info-label">Mã định danh yêu cầu</div><div class="info-value mono">@(Model.CorrelationId ?? "Không ghi nhận")</div></div>
+                    <div class="info"><div class="info-label">Trình duyệt và thiết bị</div><div class="info-value mono">@(Model.UserAgent ?? "Không ghi nhận")</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head"><i class="fas fa-align-left text-primary"></i> Nội dung hoạt động</div>
+        <div class="panel-body">
+            <div class="info-label">Mô tả</div>
+            <div class="description">@(Model.Description ?? "Không có mô tả.")</div>
+            <div class="row g-3 mt-2">
+                <div class="col-12 col-md-4"><div class="info-label">Loại đối tượng</div><div class="info-value">@FormatEntityType(Model.EntityType)</div></div>
+                <div class="col-12 col-md-4"><div class="info-label">Mã đối tượng</div><div class="info-value mono">@(Model.EntityId ?? "—")</div></div>
+                <div class="col-12 col-md-4"><div class="info-label">Tên đối tượng</div><div class="info-value">@(Model.EntityName ?? "—")</div></div>
+            </div>
+            @if (!Model.IsSuccess && !string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="notice mt-3" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">
+                    <strong><i class="fas fa-exclamation-circle me-1"></i> Thông tin lỗi</strong>
+                    <div class="mt-1">@Model.ErrorMessage</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head"><i class="fas fa-exchange-alt text-primary"></i> So sánh dữ liệu thay đổi</div>
+        <div class="panel-body">
+            @if (!hasAnyData)
+            {
+                <div class="notice"><i class="fas fa-info-circle me-1"></i> Hoạt động này không ghi nhận dữ liệu trước và sau thay đổi. Đây là điều bình thường với thao tác đăng nhập, đăng xuất hoặc xem dữ liệu.</div>
+            }
+            else if (changedKeys.Count == 0)
+            {
+                <div class="notice">Có dữ liệu kiểm toán nhưng không phát hiện trường thay đổi giữa hai trạng thái.</div>
+            }
+            else
+            {
+                <div class="muted mb-3">Phát hiện <strong>@changedKeys.Count</strong> trường có thay đổi. Dữ liệu được trình bày theo tên tiếng Việt.</div>
+                <div class="table-wrap">
+                    <table class="change-table">
+                        <thead><tr><th style="width:22%">Thông tin</th><th style="width:39%">Trước khi thay đổi</th><th style="width:39%">Sau khi thay đổi</th></tr></thead>
+                        <tbody>
+                            @foreach (var key in changedKeys)
+                            {
+                                oldData.TryGetValue(key, out var oldNode);
+                                newData.TryGetValue(key, out var newNode);
+                                <tr>
+                                    <td class="field-name">@FormatField(key)<div class="muted mt-1">@key</div></td>
+                                    <td class="value before">@FormatValue(oldNode)</td>
+                                    <td class="value after">@FormatValue(newNode)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head"><i class="fas fa-code text-secondary"></i> Dữ liệu kiểm toán gốc</div>
+        <div class="panel-body">
+            <div class="notice mb-2">Phần trên là bản trình bày thân thiện để tra cứu. Dữ liệu gốc bên dưới được giữ nguyên nhằm phục vụ đối chiếu và kiểm toán.</div>
+            <details>
+                <summary><i class="fas fa-chevron-down me-1"></i> Xem dữ liệu gốc trước khi thay đổi</summary>
+                <pre>@(string.IsNullOrWhiteSpace(Model.OldValues) ? "Không có dữ liệu" : Model.OldValues)</pre>
+            </details>
+            <details>
+                <summary><i class="fas fa-chevron-down me-1"></i> Xem dữ liệu gốc sau khi thay đổi</summary>
+                <pre>@(string.IsNullOrWhiteSpace(Model.NewValues) ? "Không có dữ liệu" : Model.NewValues)</pre>
+            </details>
+        </div>
+    </div>
+
+    <div class="readonly"><i class="fas fa-lock me-1"></i> Nhật ký kiểm toán ở chế độ chỉ đọc. Không chỉnh sửa hoặc xóa dữ liệu nhật ký tại giao diện này.</div>
+</div>

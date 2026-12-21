@@ -1,0 +1,232 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Cart.Cart>
+
+@{
+    ViewData["Title"] = "Quản lý giỏ sách";
+}
+
+<h3 class="mb-4">
+    <i class="fas fa-shopping-cart me-2"></i>
+    Quản lý giỏ sách
+</h3>
+
+
+<div class="card shadow-sm">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-light">
+
+                <tr>
+
+                    <th width="80">ID</th>
+
+                    <th>Người dùng</th>
+
+                    <th class="text-center">Số sách</th>
+
+                    <th class="text-center">Trạng thái</th>
+
+                    <th>Ngày tạo</th>
+
+                    <th>Ngày cập nhật</th>
+
+                    <th width="150" class="text-center">Thao tác</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+
+                            <i class="fas fa-inbox fa-2x mb-2"></i><br />
+                            Không có giỏ sách
+
+                        </td>
+                    </tr>
+                }
+
+                @foreach (var cart in Model)
+                {
+
+                    <tr>
+
+                        <td>#@cart.Id</td>
+
+                        <td>
+
+                            <i class="fas fa-user-circle text-secondary me-1"></i>
+                            @cart.User?.FullName
+
+                            <div class="text-muted small">
+                                @cart.UserId
+                            </div>
+
+                        </td>
+
+                        <td class="text-center">
+
+                            <span class="badge bg-primary">
+                                @cart.Items.Count
+                            </span>
+
+                        </td>
+
+                        <td class="text-center">
+
+                            @if (cart.IsCheckedOut)
+                            {
+                                <span class="badge bg-success">
+                                    Đã checkout
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    Đang hoạt động
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+                            @cart.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        </td>
+
+                        <td>
+                            @cart.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        </td>
+
+                        <td class="text-center">
+
+                            <a href="/Cart/Details/@cart.Id"
+                               class="btn btn-sm btn-outline-secondary"
+                               data-bs-toggle="tooltip"
+                               data-bs-title="Xem chi tiết">
+
+                                <i class="fas fa-eye"></i>
+
+                            </a>
+
+                            <button class="btn btn-sm btn-outline-danger"
+                                    onclick="openClear(@cart.Id)"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-title="Xóa toàn bộ giỏ">
+
+                                <i class="fas fa-trash"></i>
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+
+@Html.AntiForgeryToken()
+
+
+
+<!-- CLEAR CART MODAL -->
+
+<div class="modal fade" id="clearModal">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">
+                    Xóa giỏ sách
+                </h5>
+            </div>
+
+            <div class="modal-body">
+                Bạn có chắc chắn muốn xóa toàn bộ giỏ sách này?
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Hủy
+                </button>
+
+                <button class="btn btn-danger"
+                        onclick="confirmClear()">
+                    Xóa
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+@section Scripts {
+
+    <script>
+
+        let selectedCart = null
+
+        function postAction(url){
+
+        fetch(url,{
+        method:"POST",
+        headers:{
+        "RequestVerificationToken":
+        document.querySelector('input[name="__RequestVerificationToken"]').value
+        }
+        })
+        .then(()=>location.reload())
+
+        }
+
+        function openClear(id){
+
+        selectedCart=id
+        new bootstrap.Modal(document.getElementById("clearModal")).show()
+
+        }
+
+        function confirmClear(){
+
+        postAction(`/Cart/Clear/${selectedCart}`)
+
+        }
+
+        document.addEventListener("DOMContentLoaded",function(){
+
+        const tooltipTriggerList =
+        [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+
+        tooltipTriggerList.map(function(el){
+        return new bootstrap.Tooltip(el)
+        })
+
+        })
+
+    </script>
+
+}

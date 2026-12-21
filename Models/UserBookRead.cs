@@ -1,31 +1,32 @@
 ﻿using System;
+using System.ComponentModel.DataAnnotations.Schema;
 using ThuVienDienTuApi.Models;
 
 public class UserBookRead
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    // Người dùng đang đọc (string vì bạn lưu userId dạng chuỗi từ JWT)
     public string UserId { get; set; }
 
-    // Sách được đọc
     public string BookId { get; set; }
 
-    // Trang cuối cùng đã đọc
     public int LastPage { get; set; } = 1;
 
-    // Cờ trạng thái đọc
     public bool IsReading { get; set; } = true;
 
-    // Cờ đánh dấu hoàn thành sách
     public bool IsFinished { get; set; } = false;
 
-    // Thời điểm bắt đầu đọc
-    public DateTime StartedAt { get; set; } = DateTime.Now;
+    public int ScrollOffset { get; set; } = 0;
 
-    // Thời điểm kết thúc đọc (nếu có)
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
     public DateTime? EndedAt { get; set; }
 
-    // Khóa ngoại (liên kết đến bảng Book)
+    // Định dạng nội dung đang đọc: "text" hoặc "pdf"
+    public string ReadingFormat { get; set; } = "text";
+
+    [ForeignKey("BookId")]
     public Book Book { get; set; }
 }

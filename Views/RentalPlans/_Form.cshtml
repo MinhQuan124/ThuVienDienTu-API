@@ -1,0 +1,44 @@
+﻿@model ThuVienDienTuApi.Models.RentalPlan
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label">Tên gói</label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="row">
+
+    <div class="col-md-4 mb-3">
+        <label asp-for="Coins" class="form-label">Coin</label>
+        <input asp-for="Coins" type="number" class="form-control" />
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <label asp-for="Days" class="form-label">Ngày</label>
+        <input asp-for="Days" type="number" class="form-control" />
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <label asp-for="BonusDays" class="form-label">Bonus</label>
+        <input asp-for="BonusDays" type="number" class="form-control" />
+    </div>
+
+</div>
+
+<div class="row">
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="SortOrder" class="form-label">Thứ tự hiển thị</label>
+        <input asp-for="SortOrder" type="number" class="form-control" />
+    </div>
+
+    <div class="col-md-6 mb-3 d-flex align-items-center">
+        <div class="form-check mt-4">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">
+                Hoạt động
+            </label>
+        </div>
+    </div>
+
+</div>

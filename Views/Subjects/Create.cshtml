@@ -1,0 +1,372 @@
+﻿@model ThuVienDienTuApi.Models.Subject
+
+@{
+    ViewData["Title"] = "Thêm chủ đề";
+}
+
+<style>
+    .subject-form-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    .subject-form-card {
+        max-width: 850px;
+        margin: 20px auto 0;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, .06);
+        overflow: hidden;
+    }
+
+    .subject-form-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 22px 26px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .subject-form-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .subject-form-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .subject-form-subtitle {
+        margin: 4px 0 0;
+        color: #64748b;
+        font-size: .82rem;
+    }
+
+    .subject-form-body {
+        padding: 26px;
+    }
+
+    .subject-form-group {
+        margin-bottom: 20px;
+    }
+
+    .subject-form-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: .8rem;
+        font-weight: 650;
+    }
+
+    .subject-required {
+        color: #dc2626;
+    }
+
+    .subject-form-control {
+        min-height: 42px;
+        border-color: #dbe2ea;
+        border-radius: 8px;
+        font-size: .82rem;
+    }
+
+    textarea.subject-form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .subject-form-control:focus {
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .08);
+    }
+
+    .subject-form-help {
+        margin-top: 5px;
+        color: #94a3b8;
+        font-size: .72rem;
+    }
+
+    .subject-validation {
+        margin-bottom: 20px;
+        border-radius: 9px;
+        font-size: .8rem;
+    }
+
+    .subject-field-validation {
+        display: block;
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .72rem;
+    }
+
+    .subject-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 26px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+    .subject-form-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .82rem;
+        font-weight: 600;
+    }
+
+    @@media (max-width: 768px) {
+        .subject-form-page {
+            padding-top: 18px;
+        }
+
+        .subject-form-card {
+            margin-top: 10px;
+        }
+
+        .subject-form-header,
+        .subject-form-body {
+            padding: 20px;
+        }
+
+        .subject-form-footer {
+            padding: 16px 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .subject-form-footer {
+            flex-direction: column-reverse;
+        }
+
+        .subject-form-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+
+<div class="container-fluid subject-form-page">
+
+    <div class="subject-form-card">
+
+        <!-- HEADER -->
+
+        <div class="subject-form-header">
+
+            <div class="subject-form-icon">
+                <i class="bi bi-collection"></i>
+            </div>
+
+            <div>
+                <h1 class="subject-form-title">
+                    Thêm chủ đề
+                </h1>
+
+                <p class="subject-form-subtitle">
+                    Tạo chủ đề mới để sử dụng khi phân loại tài liệu.
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- FORM -->
+
+        <form asp-controller="Subjects"
+              asp-action="Create"
+              method="post"
+              id="subjectCreateForm">
+
+            @Html.AntiForgeryToken()
+
+            <div class="subject-form-body">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger subject-validation"
+                     role="alert">
+                </div>
+
+
+                <!-- TÊN -->
+
+                <div class="subject-form-group">
+
+                    <label asp-for="Name"
+                           class="subject-form-label">
+
+                        Tên chủ đề
+                        <span class="subject-required">*</span>
+
+                    </label>
+
+                    <input asp-for="Name"
+                           class="form-control subject-form-control"
+                           placeholder="Nhập tên chủ đề..."
+                           maxlength="255"
+                           autocomplete="off"
+                           autofocus />
+
+                    <span asp-validation-for="Name"
+                          class="subject-field-validation">
+                    </span>
+
+                    <div class="subject-form-help">
+                        Tối đa 255 ký tự.
+                    </div>
+
+                </div>
+
+
+                <!-- MÃ -->
+
+                <div class="subject-form-group">
+
+                    <label asp-for="Code"
+                           class="subject-form-label">
+
+                        Mã chủ đề
+
+                    </label>
+
+                    <input asp-for="Code"
+                           class="form-control subject-form-control"
+                           placeholder="Ví dụ: VH01, KH01..."
+                           maxlength="50"
+                           autocomplete="off" />
+
+                    <span asp-validation-for="Code"
+                          class="subject-field-validation">
+                    </span>
+
+                    <div class="subject-form-help">
+                        Có thể để trống nếu hệ thống chưa sử dụng mã chủ đề.
+                    </div>
+
+                </div>
+
+
+                <!-- MÔ TẢ -->
+
+                <div class="subject-form-group mb-0">
+
+                    <label asp-for="Description"
+                           class="subject-form-label">
+
+                        Mô tả
+
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control subject-form-control"
+                              rows="5"
+                              maxlength="1000"
+                              placeholder="Nhập mô tả cho chủ đề..."></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="subject-field-validation">
+                    </span>
+
+                    <div class="subject-form-help">
+                        Tối đa 1000 ký tự.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- FOOTER -->
+
+            <div class="subject-form-footer">
+
+                <a asp-controller="Subjects"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary subject-form-btn">
+
+                    <i class="bi bi-arrow-left"></i>
+
+                    Quay lại
+
+                </a>
+
+                <button type="submit"
+                        class="btn btn-primary subject-form-btn"
+                        id="subjectCreateButton">
+
+                    <i class="bi bi-check-lg"></i>
+
+                    Lưu chủ đề
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+
+            "use strict";
+
+            const form =
+                document.getElementById("subjectCreateForm");
+
+            const button =
+                document.getElementById("subjectCreateButton");
+
+            if (!form || !button) {
+                return;
+            }
+
+            form.addEventListener("submit", function () {
+
+                if (!$(form).valid()) {
+                    return;
+                }
+
+                button.disabled = true;
+
+                button.setAttribute(
+                    "aria-busy",
+                    "true"
+                );
+
+                button.innerHTML = `
+                    <span class="spinner-border spinner-border-sm"
+                          role="status"
+                          aria-hidden="true"></span>
+                    <span>Đang lưu...</span>
+                `;
+
+            });
+
+        })();
+    </script>
+}

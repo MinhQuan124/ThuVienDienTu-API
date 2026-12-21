@@ -1,0 +1,77 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.BookRental>
+
+@{
+    ViewData["Title"] = "Sách quá hạn";
+    var now = DateTime.UtcNow;
+}
+
+<h2 class="mb-4 text-danger">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    Sách quá hạn
+</h2>
+
+<table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+
+    <thead class="table-light">
+        <tr>
+            <th>Người thuê</th>
+            <th>Sách</th>
+            <th class="text-center">Hết hạn</th>
+            <th class="text-center">Quá hạn</th>
+            <th width="140" class="text-center">Thao tác</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                    Không có sách quá hạn
+                </td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var r in Model)
+            {
+                var overdueDays = (now - r.ExpireDate).Days;
+
+                <tr class="table-danger">
+
+                    <td>@r.User?.FullName</td>
+
+                    <td>@r.Book?.Title</td>
+
+                    <td class="text-center">
+                        @r.ExpireDate.ToLocalTime().ToString("dd/MM/yyyy")
+                    </td>
+
+                    <td class="text-center fw-bold text-danger">
+                        @overdueDays ngày
+                    </td>
+
+                    <td class="text-center">
+
+                        <form asp-action="Return"
+                              asp-route-id="@r.Id"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <button class="btn btn-sm btn-danger">
+                                <i class="fas fa-undo"></i> Trả sách
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+            }
+        }
+
+    </tbody>
+
+</table>

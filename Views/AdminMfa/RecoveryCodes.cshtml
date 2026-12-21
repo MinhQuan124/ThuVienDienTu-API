@@ -1,0 +1,441 @@
+﻿@model ThuVienDienTuApi.Controllers.Admin.AdminMfaRecoveryCodesViewModel
+
+@{
+    ViewData["Title"] = "Mã khôi phục MFA";
+    var hasGeneratedCodes = Model.CodesGenerated &&
+                            Model.GeneratedCodes != null &&
+                            Model.GeneratedCodes.Count > 0;
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 p-lg-5">
+
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="rounded-3 bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="bi bi-key fs-3 text-primary"></i>
+                        </div>
+                        <div>
+                            <h4 class="fw-bold mb-1">Mã khôi phục MFA</h4>
+                            <p class="text-muted mb-0">
+                                Dự phòng khi bạn không thể sử dụng Authenticator
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Hướng dẫn sử dụng mã khôi phục MFA -->
+                    <div class="alert alert-info rounded-3 mb-4" role="note">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-info-circle-fill me-2 mt-1"></i>
+                            <div>
+                                <div class="fw-semibold mb-2">Mã khôi phục MFA dùng để làm gì?</div>
+                                <p class="mb-2">
+                                    Đây là mã dự phòng để xác minh danh tính khi bạn không thể sử dụng ứng dụng
+                                    Authenticator, ví dụ: bị mất điện thoại, đổi thiết bị hoặc ứng dụng Authenticator
+                                    gặp sự cố.
+                                </p>
+
+                                <div class="fw-semibold mb-1">Cách sử dụng</div>
+                                <ol class="mb-2 ps-3">
+                                    <li>Đăng nhập bằng tài khoản và mật khẩu như bình thường.</li>
+                                    <li>
+                                        Tại bước xác thực MFA, chọn <strong>Sử dụng mã khôi phục</strong>
+                                        (nếu màn hình đăng nhập có lựa chọn này).
+                                    </li>
+                                    <li>Nhập một mã khôi phục chưa sử dụng để xác minh.</li>
+                                </ol>
+
+                                <div class="fw-semibold mb-1">Những điều cần lưu ý</div>
+                                <ul class="mb-0 ps-3">
+                                    <li>Mỗi mã chỉ sử dụng được <strong>một lần</strong>; sau khi dùng, mã đó sẽ mất hiệu lực.</li>
+                                    <li>Bộ mã gồm 10 mã dự phòng. Hãy lưu ở nơi an toàn và không chia sẻ cho người khác.</li>
+                                    <li>Khi tạo bộ mã mới, <strong>toàn bộ mã của bộ cũ sẽ bị vô hiệu hóa</strong>, kể cả mã chưa dùng.</li>
+                                    <li>Mã khôi phục chỉ dùng thay cho bước xác thực MFA, không thay thế mật khẩu đăng nhập.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger rounded-3" role="alert">
+                            <i class="bi bi-exclamation-circle me-2"></i>
+                            @TempData["Error"]
+                        </div>
+                    }
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success rounded-3" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>
+                            @TempData["Success"]
+                        </div>
+                    }
+
+                    @if (hasGeneratedCodes)
+                    {
+                        <div class="alert alert-success rounded-3">
+                            <i class="bi bi-check-circle me-2"></i>
+                            Đã tạo bộ mã khôi phục mới. Hãy lưu lại ngay; các mã này chỉ được hiển thị trong lần tạo này.
+                        </div>
+
+                        <div class="alert alert-danger rounded-3 small">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Không tải lại trang hoặc rời khỏi trang trước khi lưu mã. Hệ thống không thể hiển thị lại mã cũ.
+                            Mọi mã khôi phục trước đó đã bị vô hiệu hóa.
+                        </div>
+
+                        <div class="border rounded-3 p-3 p-md-4 mb-3">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                                <h5 class="fw-bold mb-0">10 mã khôi phục của bạn</h5>
+                                <button type="button"
+                                        class="btn btn-outline-primary btn-sm"
+                                        id="copyAllCodes">
+                                    <i class="bi bi-copy me-1"></i>
+                                    Sao chép tất cả
+                                </button>
+                            </div>
+
+                            <div class="row g-2" id="recoveryCodes">
+                                @foreach (var recoveryCode in Model.GeneratedCodes)
+                                {
+                                    <div class="col-sm-6">
+                                        <div class="bg-light border rounded-3 p-3 text-center font-monospace fw-semibold recovery-code">
+                                            @recoveryCode
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div id="copyCodesMessage"
+                                 class="small text-success mt-3"
+                                 role="status"
+                                 aria-live="polite"></div>
+                        </div>
+
+                        <button type="button"
+                                class="btn btn-outline-primary"
+                                id="downloadRecoveryCodes">
+                            <i class="bi bi-download me-2"></i>
+                            Tải mã khôi phục (.txt)
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="border rounded-3 p-3 mb-4">
+                            <div class="text-muted small mb-1">Số mã còn sử dụng</div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fs-3 fw-bold">@Model.RemainingCount</span>
+                                <span class="text-muted">/ 10 mã</span>
+                            </div>
+                            @if (Model.RemainingCount == 0)
+                            {
+                                <div class="text-danger small mt-2">
+                                    Bạn không còn mã khôi phục khả dụng.
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mt-2">
+                                    Tạo bộ mã mới sẽ vô hiệu hóa toàn bộ mã còn lại của bộ hiện tại.
+                                </div>
+                            }
+                        </div>
+
+                        <form asp-controller="AdminMfa"
+                              asp-action="GenerateRecoveryCodes"
+                              method="post"
+                              id="generateRecoveryCodesForm">
+                            @Html.AntiForgeryToken()
+
+                            <div asp-validation-summary="ModelOnly"
+                                 class="text-danger small mb-3"></div>
+
+                            <div class="mb-3">
+                                <label for="password" class="form-label fw-semibold">
+                                    Mật khẩu hiện tại
+                                </label>
+                                <div class="input-group">
+                                    <input type="password"
+                                           id="password"
+                                           name="password"
+                                           class="form-control form-control-lg @(ViewData.ModelState.ContainsKey("Password") && ViewData.ModelState["Password"]!.Errors.Count > 0 ? "is-invalid" : "")"
+                                           autocomplete="current-password"
+                                           maxlength="256"
+                                           required
+                                           aria-describedby="passwordError"
+                                           placeholder="Nhập mật khẩu hiện tại" />
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            onclick="togglePasswordVisibility('password', this)"
+                                            aria-label="Hiện mật khẩu"
+                                            title="Hiện mật khẩu">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <span id="passwordError" class="text-danger small d-block mt-1">
+                                    @Html.ValidationMessage("Password")
+                                </span>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="code" class="form-label fw-semibold">
+                                    Mã OTP Authenticator hiện tại
+                                </label>
+                                <input type="text"
+                                       id="code"
+                                       name="code"
+                                       class="form-control form-control-lg text-center font-monospace @(ViewData.ModelState.ContainsKey("Code") && ViewData.ModelState["Code"]!.Errors.Count > 0 ? "is-invalid" : "")"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       pattern="[0-9]{6}"
+                                       minlength="6"
+                                       maxlength="6"
+                                       placeholder="000000"
+                                       required
+                                       aria-describedby="codeError"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
+                                       style="letter-spacing: 10px; font-size: 24px;" />
+                                <span id="codeError" class="text-danger small d-block mt-1">
+                                    @Html.ValidationMessage("Code")
+                                </span>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-primary px-4"
+                                    id="generateRecoveryCodesButton">
+                                <i class="bi bi-arrow-repeat me-2"></i>
+                                Tạo bộ mã khôi phục mới
+                            </button>
+                        </form>
+                    }
+
+                    <hr class="my-4" />
+
+                    <a asp-controller="AdminMfa"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Quay lại bảo mật tài khoản
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+
+            button.innerHTML = isHidden
+                ? '<i class="bi bi-eye-slash"></i>'
+                : '<i class="bi bi-eye"></i>';
+
+            const label = isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+            button.setAttribute("aria-label", label);
+            button.setAttribute("title", label);
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("generateRecoveryCodesForm");
+            const generateButton = document.getElementById("generateRecoveryCodesButton");
+            const copyButton = document.getElementById("copyAllCodes");
+            const message = document.getElementById("copyCodesMessage");
+
+            // Xác nhận bằng SweetAlert2, không dùng alert/confirm mặc định của trình duyệt.
+            if (form && generateButton) {
+                form.addEventListener("submit", async function (event) {
+                    event.preventDefault();
+
+                    const passwordInput = document.getElementById("password");
+                    const codeInput = document.getElementById("code");
+                    const passwordError = document.getElementById("passwordError");
+                    const codeError = document.getElementById("codeError");
+
+                    // Xóa lỗi phía client từ lần kiểm tra trước.
+                    [passwordInput, codeInput].forEach(input => {
+                        input.classList.remove("is-invalid");
+                    });
+                    if (passwordError) passwordError.textContent = "";
+                    if (codeError) codeError.textContent = "";
+
+                    let firstInvalid = null;
+
+                    if (!passwordInput || !passwordInput.value) {
+                        if (passwordError) passwordError.textContent = "Vui lòng nhập mật khẩu hiện tại.";
+                        passwordInput?.classList.add("is-invalid");
+                        firstInvalid = passwordInput;
+                    } else if (passwordInput.value.length > 256) {
+                        if (passwordError) passwordError.textContent = "Mật khẩu không được vượt quá 256 ký tự.";
+                        passwordInput.classList.add("is-invalid");
+                        firstInvalid = passwordInput;
+                    }
+
+                    if (!codeInput || !/^[0-9]{6}$/.test(codeInput.value)) {
+                        if (codeError) codeError.textContent = "Vui lòng nhập mã OTP gồm đúng 6 chữ số.";
+                        codeInput?.classList.add("is-invalid");
+                        firstInvalid ??= codeInput;
+                    }
+
+                    if (firstInvalid) {
+                        firstInvalid.focus();
+                        if (typeof Swal !== "undefined") {
+                            await Swal.fire({
+                                title: "Thông tin chưa hợp lệ",
+                                text: "Vui lòng kiểm tra các trường được đánh dấu.",
+                                icon: "warning",
+                                confirmButtonText: "Đã hiểu",
+                                confirmButtonColor: "#0d6efd"
+                            });
+                        }
+                        return;
+                    }
+
+                    if (typeof Swal === "undefined") {
+                        console.error("SweetAlert2 chưa được tải. Không gửi form khi chưa xác nhận.");
+                        return;
+                    }
+
+                    const result = await Swal.fire({
+                        title: "Tạo bộ mã khôi phục mới?",
+                        text: "Toàn bộ mã khôi phục hiện tại, kể cả mã chưa sử dụng, sẽ bị vô hiệu hóa.",
+                        icon: "warning",
+                        showCancelButton: true,
+                        confirmButtonText: "Tạo bộ mã mới",
+                        cancelButtonText: "Hủy",
+                        reverseButtons: true,
+                        focusCancel: true,
+                        confirmButtonColor: "#0d6efd",
+                        cancelButtonColor: "#6c757d"
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    generateButton.disabled = true;
+                    generateButton.innerHTML =
+                        '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang tạo mã...';
+
+                    // Gửi form trực tiếp, không kích hoạt lại submit listener.
+                    form.submit();
+                });
+            }
+
+            // Tạo file TXT ngay trên trình duyệt, không gửi mã khôi phục lên server.
+            const downloadButton = document.getElementById("downloadRecoveryCodes");
+
+            if (downloadButton) {
+                downloadButton.addEventListener("click", function () {
+                    const codes = Array.from(
+                        document.querySelectorAll(".recovery-code")
+                    ).map(element => element.textContent.trim());
+
+                    if (codes.length === 0) return;
+
+                    const content = [
+                        "MA KHOI PHUC MFA",
+                        "Luu tai noi an toan. Moi ma chi su dung duoc mot lan.",
+                        "",
+                        ...codes
+                    ].join("\r\n");
+
+                    const blob = new Blob(["\\uFEFF", content], {
+                        type: "text/plain;charset=utf-8"
+                    });
+
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "MFA-Recovery-Codes.txt";
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(url);
+
+                    if (typeof Swal !== "undefined") {
+                        Swal.fire({
+                            title: "Đã tải file",
+                            text: "File mã khôi phục đã được tải xuống. Hãy lưu ở nơi an toàn và không chia sẻ file này.",
+                            icon: "success",
+                            confirmButtonText: "Đóng",
+                            confirmButtonColor: "#0d6efd"
+                        });
+                    }
+                });
+            }
+
+            if (copyButton) {
+                copyButton.addEventListener("click", async function () {
+                    const codes = Array.from(
+                        document.querySelectorAll(".recovery-code")
+                    ).map(element => element.textContent.trim());
+
+                    if (codes.length === 0) return;
+
+                    try {
+                        await navigator.clipboard.writeText(codes.join("\\n"));
+
+                        if (typeof Swal !== "undefined") {
+                            await Swal.fire({
+                                title: "Đã sao chép",
+                                text: "Các mã khôi phục đã được sao chép. Hãy lưu chúng ở nơi an toàn.",
+                                icon: "success",
+                                confirmButtonText: "Đóng",
+                                confirmButtonColor: "#0d6efd"
+                            });
+                        } else if (message) {
+                            message.textContent = "Đã sao chép các mã khôi phục.";
+                        }
+                    } catch {
+                        if (typeof Swal !== "undefined") {
+                            await Swal.fire({
+                                title: "Không thể sao chép",
+                                text: "Vui lòng chọn và sao chép mã thủ công.",
+                                icon: "error",
+                                confirmButtonText: "Đóng"
+                            });
+                        } else if (message) {
+                            message.textContent =
+                                "Không thể sao chép tự động. Vui lòng chọn và sao chép mã thủ công.";
+                        }
+                    }
+                });
+            }
+        });
+
+    </script>
+}
+
+<style>
+    @@media print {
+        body * {
+            visibility: hidden !important;
+        }
+
+        #recoveryCodes,
+        #recoveryCodes * {
+            visibility: visible !important;
+        }
+
+        #recoveryCodes {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+
+        .recovery-code {
+            break-inside: avoid;
+            color: #000 !important;
+            background: #fff !important;
+            border: 1px solid #777 !important;
+        }
+    }
+</style>

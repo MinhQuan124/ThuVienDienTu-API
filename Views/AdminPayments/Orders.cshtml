@@ -1,0 +1,428 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Payments.TopupOrder>
+
+@{
+    ViewData["Title"] = "Danh sách đơn nạp xu";
+
+    string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            "Pending" => "warning",
+            "Paid" => "success",
+            "Failed" => "danger",
+            "Expired" => "warning",
+            "Credited" => "primary",
+            "Cancelled" => "dark",
+            _ => "dark"
+        };
+    }
+
+    string GetStatusText(string status)
+    {
+        return status switch
+        {
+            "Pending" => "Chờ thanh toán",
+            "Paid" => "Đã thanh toán",
+            "Failed" => "Thanh toán thất bại",
+            "Expired" => "Đã hết hạn",
+            "Credited" => "Đã cộng xu",
+            "Cancelled" => "Đã hủy",
+            _ => status
+        };
+    }
+}
+
+<style>
+
+    .table-card {
+        border: none;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background: #f9fafb;
+        font-weight: 600;
+        border-bottom: 1px solid #e5e7eb;
+        white-space: nowrap;
+    }
+
+    .table tbody tr:hover {
+        background: #fafafa;
+    }
+
+    .order-code {
+        font-weight: 700;
+        color: #2563eb;
+    }
+
+    .sub-text {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .action-btn {
+        min-width: 110px;
+    }
+
+    .status-box {
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 13px;
+    }
+
+    .amount-text {
+        font-weight: 700;
+        color: #16a34a;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="mb-1">
+
+            <i class="fas fa-wallet me-2 text-primary"></i>
+            Danh sách đơn nạp xu
+
+        </h2>
+
+        <div class="text-muted">
+
+            Theo dõi và quản lý các giao dịch nạp xu của người dùng
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= TABLE ================= -->
+
+<div class="card shadow-sm table-card">
+
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Mã giao dịch</th>
+
+                        <th>Người dùng</th>
+
+                        <th>Số tiền</th>
+
+                        <th>Số xu</th>
+
+                        <th>Trạng thái</th>
+
+                        <th>Thời gian tạo</th>
+
+                        <th width="240"></th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+
+                            <td colspan="7"
+                                class="text-center text-muted py-5">
+
+                                Chưa có giao dịch nạp xu nào
+
+                            </td>
+
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+
+                                <!-- MÃ ĐƠN -->
+
+                                <td>
+
+                                    <div class="order-code">
+
+                                        @item.OrderCode
+
+                                    </div>
+
+                                    <div class="sub-text">
+
+                                        @item.Id
+
+                                    </div>
+
+                                </td>
+
+                                <!-- USER -->
+                                <td>
+                                    <div class="fw-semibold">
+
+                                        @(item.User?.FullName
+                                                                        ?? item.User?.Email
+                                                                        ?? item.User?.PhoneNumber
+                                                                        ?? "Không xác định")
+
+                            </div>
+
+                                    <div class="sub-text">
+
+                                        @item.UserId
+
+                                    </div>
+                                </td>
+
+                                <!-- SỐ TIỀN -->
+
+                                <td>
+
+                                    <div class="amount-text">
+
+                                        @item.Amount.ToString("N0") VNĐ
+
+                                    </div>
+
+                                </td>
+
+                                <!-- XU -->
+
+                                <td>
+
+                                    <span class="badge bg-primary status-box">
+
+                                        @item.CoinAmount xu
+
+                                @if (item.BonusCoin > 0)
+                                        {
+                                            <div class="small text-success">
+
+                                                +@item.BonusCoin xu KM
+
+                                            </div>
+                                        }
+
+                                    </span>
+
+                                </td>
+
+                                <!-- TRẠNG THÁI -->
+
+                                <td>
+
+                                    <span class="badge bg-@GetStatusClass(item.Status) status-box">
+
+                                        @GetStatusText(item.Status)
+
+                                    </span>
+
+                                </td>
+
+                                <!-- CREATED -->
+
+                                <td>
+
+                                    <div>
+
+                                        @(item.CreatedAt
+                                                                        .ToLocalTime()
+                                                                        .ToString("dd/MM/yyyy"))
+
+                                    </div>
+
+                                    <div class="sub-text">
+
+                                        @(item.CreatedAt
+                                                                        .ToLocalTime()
+                                                                        .ToString("HH:mm:ss"))
+
+                            </div>
+
+                                </td>
+
+                                <!-- ACTION -->
+
+                                <td>
+
+                                    <div class="d-flex gap-2 flex-wrap">
+
+                                        <!-- DETAIL -->
+
+                                        <a asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-primary action-btn">
+
+                                            <i class="fas fa-eye me-1"></i>
+                                            Xem chi tiết
+
+                                        </a>
+
+                                        <!-- CREDIT -->
+                                        @if (item.Status == "Paid")
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success action-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#creditModal-@item.Id">
+
+                                                <i class="fas fa-coins me-1"></i>
+                                                Cộng xu
+
+                                            </button>
+
+                                            <!-- MODAL -->
+
+                                            <div class="modal fade"
+                                                 id="creditModal-@item.Id"
+                                                 tabindex="-1">
+
+                                                <div class="modal-dialog">
+
+                                                    <div class="modal-content">
+
+                                                        <div class="modal-header">
+
+                                                            <h5 class="modal-title">
+
+                                                                Xác nhận cộng xu
+
+                                                            </h5>
+
+                                                            <button type="button"
+                                                                    class="btn-close"
+                                                                    data-bs-dismiss="modal">
+                                                            </button>
+
+                                                        </div>
+
+                                                        <div class="modal-body">
+
+                                                            <p>
+
+                                                                Bạn có chắc muốn cộng:
+
+                                                                <strong>
+                                                                    @item.CoinAmount xu
+                                                                </strong>
+
+                                                                cho giao dịch này không?
+
+                                                            </p>
+
+                                                            <div class="text-muted small">
+
+                                                                Mã giao dịch:
+                                                                @item.OrderCode
+
+                                                            </div>
+
+                                                        </div>
+
+                                                        <div class="modal-footer">
+
+                                                            <button type="button"
+                                                                    class="btn btn-secondary"
+                                                                    data-bs-dismiss="modal">
+
+                                                                Hủy
+
+                                                            </button>
+
+                                                            <form asp-action="ManualCredit"
+                                                                  method="post">
+
+                                                                @Html.AntiForgeryToken()
+
+                                                                <input type="hidden"
+                                                                       name="orderCode"
+                                                                       value="@item.OrderCode" />
+
+                                                                <button type="submit"
+                                                                        class="btn btn-success"
+                                                                        onclick="this.disabled=true;this.form.submit();">
+
+                                                                    <i class="fas fa-check me-1"></i>
+                                                                    Xác nhận cộng xu
+
+                                                                </button>
+
+                                                            </form>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= GHI CHÚ ================= -->
+
+<div class="card border-0 shadow-sm mt-4">
+
+    <div class="card-body">
+
+        <h5 class="mb-3">
+
+            <i class="fas fa-circle-info me-2 text-primary"></i>
+            Lưu ý vận hành
+
+        </h5>
+
+        <ul class="mb-0 text-muted">
+
+            <li class="mb-2">
+                Chỉ cộng xu thủ công khi đã xác minh giao dịch chuyển khoản hợp lệ
+            </li>
+
+            <li class="mb-2">
+                Không xử lý cộng xu nhiều lần cho cùng một giao dịch
+            </li>
+
+            <li class="mb-2">
+                Theo dõi các giao dịch chờ thanh toán quá lâu để kiểm tra
+            </li>
+
+            <li>
+                Định kỳ kiểm tra webhook và hệ thống trung gian thanh toán
+            </li>
+
+        </ul>
+
+    </div>
+
+</div>

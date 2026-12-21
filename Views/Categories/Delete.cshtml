@@ -1,0 +1,615 @@
+﻿@model ThuVienDienTuApi.Models.Category
+
+@{
+    ViewData["Title"] = "Xóa thể loại";
+
+    var message = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+
+    var bookCount = Model.Books?.Count ?? 0;
+}
+
+<style>
+    /* =========================================================
+           CATEGORY DELETE
+           ========================================================= */
+
+    .category-delete-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    .category-delete-card {
+        max-width: 720px;
+        margin: 20px auto 0;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, .06);
+        overflow: hidden;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .category-delete-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 22px 26px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+    .category-delete-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 21px;
+    }
+
+    .category-delete-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .category-delete-subtitle {
+        margin: 4px 0 0;
+        color: #64748b;
+        font-size: .82rem;
+    }
+
+    /* =========================================================
+           BODY
+           ========================================================= */
+
+    .category-delete-body {
+        padding: 26px;
+    }
+
+    /* =========================================================
+           ALERT
+           ========================================================= */
+
+    .category-alert {
+        margin-bottom: 18px;
+        border-radius: 9px;
+        font-size: .83rem;
+    }
+
+    .category-delete-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        margin-bottom: 22px;
+        padding: 15px 16px;
+        border: 1px solid #fde68a;
+        border-radius: 10px;
+        background: #fffbeb;
+        color: #92400e;
+    }
+
+    .category-delete-warning-icon {
+        margin-top: 1px;
+        color: #d97706;
+        font-size: 20px;
+    }
+
+    .category-delete-warning-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .category-delete-warning-title {
+        margin: 0 0 4px;
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .category-delete-warning-text {
+        margin: 0;
+        font-size: .82rem;
+        line-height: 1.55;
+    }
+
+    /* =========================================================
+           CATEGORY SUMMARY
+           ========================================================= */
+
+    .category-summary {
+        margin-bottom: 22px;
+        padding: 17px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+
+    .category-summary-name {
+        margin: 0 0 6px;
+        color: #1f2937;
+        font-size: 1rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .category-summary-description {
+        margin: 0;
+        color: #64748b;
+        font-size: .8rem;
+        line-height: 1.55;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+        .category-summary-description.empty {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+    .category-book-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 12px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: .75rem;
+        font-weight: 600;
+    }
+
+        .category-book-count.has-books {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+    /* =========================================================
+           DANGER NOTICE
+           ========================================================= */
+
+    .category-danger-notice {
+        margin-bottom: 22px;
+        padding: 13px 15px;
+        border-left: 3px solid #dc2626;
+        background: #fef2f2;
+        color: #991b1b;
+        font-size: .8rem;
+        line-height: 1.55;
+    }
+
+        .category-danger-notice.safe {
+            border-left-color: #16a34a;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .category-danger-notice strong {
+            font-weight: 700;
+        }
+
+    /* =========================================================
+           FOOTER
+           ========================================================= */
+
+    .category-delete-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 26px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+    .category-delete-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .83rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    .category-delete-confirm {
+        border: 1px solid #dc2626;
+        background: #dc2626;
+        color: #fff;
+    }
+
+        .category-delete-confirm:hover:not(:disabled) {
+            background: #b91c1c;
+            border-color: #b91c1c;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(220, 38, 38, .18);
+        }
+
+    .category-delete-cancel {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .category-delete-cancel:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+    .category-delete-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .category-delete-btn:focus-visible {
+        outline: 3px solid rgba(37, 99, 235, .18);
+        outline-offset: 2px;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .category-delete-page {
+            padding-top: 18px;
+        }
+
+        .category-delete-card {
+            margin-top: 10px;
+        }
+
+        .category-delete-header {
+            padding: 20px;
+        }
+
+        .category-delete-body {
+            padding: 20px;
+        }
+
+        .category-delete-footer {
+            padding: 16px 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .category-delete-footer {
+            flex-direction: column-reverse;
+        }
+
+        .category-delete-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+
+<div class="container-fluid category-delete-page">
+
+    <div class="category-delete-card">
+
+        <!-- =====================================================
+             HEADER
+             ===================================================== -->
+
+        <div class="category-delete-header">
+
+            <div class="category-delete-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-trash3"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="category-delete-title">
+                    Xóa thể loại
+                </h1>
+
+                <p class="category-delete-subtitle">
+                    Xác nhận thao tác xóa thể loại khỏi hệ thống.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- =====================================================
+             BODY
+             ===================================================== -->
+
+        <div class="category-delete-body">
+
+            <!-- SERVER MESSAGE -->
+            @if (!string.IsNullOrWhiteSpace(message))
+            {
+                <div class="alert alert-success category-alert"
+                     role="alert">
+
+                    <i class="bi bi-check-circle me-1"
+                       aria-hidden="true"></i>
+
+                    @message
+
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="alert alert-danger category-alert"
+                     role="alert">
+
+                    <i class="bi bi-exclamation-triangle me-1"
+                       aria-hidden="true"></i>
+
+                    @error
+
+                </div>
+            }
+
+
+            <!-- =================================================
+                 WARNING
+                 ================================================= -->
+
+            <div class="category-delete-warning">
+
+                <div class="category-delete-warning-icon"
+                     aria-hidden="true">
+
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+
+                </div>
+
+                <div class="category-delete-warning-content">
+
+                    <p class="category-delete-warning-title">
+                        Bạn có chắc chắn muốn xóa thể loại này?
+                    </p>
+
+                    <p class="category-delete-warning-text">
+                        Hãy kiểm tra lại thông tin trước khi xác nhận.
+                        Nếu thể loại đang được sử dụng bởi tài liệu,
+                        hệ thống sẽ không cho phép xóa.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 CATEGORY SUMMARY
+                 ================================================= -->
+
+            <div class="category-summary">
+
+                <h2 class="category-summary-name">
+                    @Model.Name
+                </h2>
+
+
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="category-summary-description">
+                        @Model.Description
+                    </p>
+                }
+                else
+                {
+                    <p class="category-summary-description empty">
+                        Chưa có mô tả cho thể loại này.
+                    </p>
+                }
+
+
+                @if (bookCount > 0)
+                {
+                    <div class="category-book-count has-books">
+
+                        <i class="bi bi-book"
+                           aria-hidden="true"></i>
+
+                        Đang có
+                        <strong>
+                            @bookCount
+                        </strong>
+                        tài liệu sử dụng
+
+                    </div>
+                }
+                else
+                {
+                    <div class="category-book-count">
+
+                        <i class="bi bi-book"
+                           aria-hidden="true"></i>
+
+                        Chưa có tài liệu sử dụng
+
+                    </div>
+                }
+
+            </div>
+
+
+            <!-- =================================================
+                 BUSINESS RULE NOTICE
+                 ================================================= -->
+            @if (bookCount > 0)
+            {
+                <div class="category-danger-notice">
+
+                    <strong>
+                        Không thể xóa thể loại này.
+                    </strong>
+
+                    Hiện có
+                    <strong>@bookCount</strong>
+                    tài liệu đang sử dụng thể loại
+                    <strong>@Model.Name</strong>.
+
+                    Bạn cần xử lý các tài liệu liên quan trước
+                    khi có thể xóa thể loại.
+
+                </div>
+            }
+            else
+            {
+                <div class="category-danger-notice safe">
+
+                    <strong>
+                        Có thể xóa.
+                    </strong>
+
+                    Hiện chưa có tài liệu nào sử dụng thể loại này.
+                    Bạn có thể xác nhận để xóa bản ghi.
+
+                </div>
+            }
+
+        </div>
+
+
+        <!-- =====================================================
+             FORM
+             ===================================================== -->
+
+        <form asp-controller="Categories"
+              asp-action="Delete"
+              method="post"
+              id="deleteCategoryForm">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   asp-for="Id" />
+
+
+            <div class="category-delete-footer">
+
+                <a asp-controller="Categories"
+                   asp-action="Index"
+                   class="category-delete-btn category-delete-cancel">
+
+                    <i class="bi bi-arrow-left"
+                       aria-hidden="true"></i>
+
+                    Hủy
+
+                </a>
+
+
+                @if (bookCount > 0)
+                {
+                    <button type="button"
+                            class="category-delete-btn category-delete-confirm"
+                            disabled
+                            title="Không thể xóa thể loại đang được sử dụng">
+
+                        <i class="bi bi-lock"
+                           aria-hidden="true"></i>
+
+                        Không thể xóa
+
+                    </button>
+                }
+                else
+                {
+                    <button type="submit"
+                            class="category-delete-btn category-delete-confirm"
+                            id="deleteCategoryButton">
+
+                        <i class="bi bi-trash3"
+                           aria-hidden="true"></i>
+
+                        Xác nhận xóa
+
+                    </button>
+                }
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<script>
+    (() => {
+
+        "use strict";
+
+        const form =
+            document.getElementById(
+                "deleteCategoryForm"
+            );
+
+        const deleteButton =
+            document.getElementById(
+                "deleteCategoryButton"
+            );
+
+        if (!form || !deleteButton) {
+            return;
+        }
+
+
+        form.addEventListener(
+            "submit",
+            function (event) {
+
+                const confirmed =
+                    window.confirm(
+                        "Bạn có chắc chắn muốn xóa thể loại này không?"
+                    );
+
+                if (!confirmed) {
+
+                    event.preventDefault();
+
+                    return;
+                }
+
+
+                deleteButton.disabled =
+                    true;
+
+                deleteButton.setAttribute(
+                    "aria-busy",
+                    "true"
+                );
+
+                deleteButton.innerHTML = `
+                    <span class="spinner-border spinner-border-sm"
+                          role="status"
+                          aria-hidden="true"></span>
+                    <span>Đang xóa...</span>
+                `;
+
+            }
+        );
+
+    })();
+</script>

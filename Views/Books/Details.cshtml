@@ -1,108 +1,2099 @@
 ﻿@model ThuVienDienTuApi.Models.Book
+
 @{
-    ViewData["Title"] = "Chi tiết sách";
+    ViewData["Title"] = "Chi tiết tài liệu";
+
+    // ============================================================
+    // TRẠNG THÁI NỘI DUNG
+    // ============================================================
+
+    var hasTextContent =
+        Model.Pages?.Any() == true;
+
+    var hasPdf =
+        !string.IsNullOrWhiteSpace(Model.SourceFilePath) &&
+        string.Equals(
+            Model.SourceFileType,
+            "pdf",
+            StringComparison.OrdinalIgnoreCase);
+
+    var totalTextPages =
+        Model.Pages?.Count ?? 0;
+
+    // ============================================================
+    // LOẠI FILE NGUỒN
+    // ============================================================
+
+    var sourceType =
+        Model.SourceFileType?.ToLowerInvariant() switch
+        {
+            "pdf" => "PDF",
+            "docx" => "Microsoft Word",
+            "epub" => "EPUB",
+            _ => "Không xác định"
+        };
 }
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<div class="container-fluid book-detail-page">
 
-<div class="container mt-4">
-    <h3 class="mb-3">
-        <i class="bi bi-book"></i> Chi tiết sách: <span class="text-primary">@Model.Title</span>
-    </h3>
-    <hr />
+    @Html.AntiForgeryToken()
 
-    <div class="row">
-        <div class="col-md-4">
-            <img src="@Model.Image" class="img-fluid rounded shadow-sm border" alt="@Model.Title" />
-        </div>
-        <div class="col-md-8">
-            <p>
-                <i class="bi bi-person-circle text-secondary"></i>
-                <strong>Tác giả:</strong> @(Model.Author?.Name ?? "Đang cập nhật...")
-            </p>
-            <p>
-                <i class="bi bi-bookmarks text-secondary"></i>
-                <strong>Thể loại:</strong> @(Model.Category?.Name ?? "Đang cập nhật...")
-            </p>
-            <p>
-                <i class="bi bi-building text-secondary"></i>
-                <strong>Nhà xuất bản:</strong> @(Model.Publisher?.Name ?? "Đang cập nhật...")
-            </p>
-            <p>
-                <i class="bi bi-translate text-secondary"></i>
-                <strong>Ngôn ngữ:</strong> @(Model.Language ?? "Đang cập nhật...")
-            </p>
-            <p>
-                <i class="bi bi-upc text-secondary"></i>
-                <strong>ISBN:</strong> @(string.IsNullOrWhiteSpace(Model.Isbn) ? "Đang cập nhật..." : Model.Isbn)
-            </p>
-            <p>
-                <i class="bi bi-calendar-event text-secondary"></i>
-                <strong>Ngày xuất bản:</strong>
-                @(Model.ReleaseDate.HasValue ? Model.ReleaseDate.Value.ToString("dd/MM/yyyy") : "Đang cập nhật...")
-            </p>
-            <p>
-                <i class="bi bi-bar-chart text-secondary"></i>
-                <strong>Lượt xem:</strong> @(Model.Views > 0 ? Model.Views.ToString("N0") : "Chưa có lượt xem")
-            </p>
-            <p>
-                <i class="bi bi-info-circle text-secondary"></i>
-                <strong>Mô tả:</strong> @(string.IsNullOrWhiteSpace(Model.Description) ? "Đang cập nhật..." : Model.Description)
-            </p>
-            <p>
-                <i class="bi bi-file-earmark-text text-secondary"></i>
-                <strong>Số trang:</strong> @(Model.Pages?.Count() ?? 0)
-            </p>
+    <!-- ============================================================
+         HEADER
+         ============================================================ -->
 
-            <div class="mt-3">
-                <a href="/Books/Edit/@Model.Id" class="btn btn-warning me-2">
-                    <i class="bi bi-pencil-square"></i> Sửa
-                </a>
-                <a href="/Books/Delete/@Model.Id" class="btn btn-danger me-2"
-                   onclick="return confirm('Bạn có chắc chắn muốn xóa sách này không?')">
-                    <i class="bi bi-trash"></i> Xóa
-                </a>
-                <a href="/Books/Index" class="btn btn-secondary">
-                    <i class="bi bi-arrow-left-circle"></i> Quay lại
-                </a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h2 class="mb-1">
+
+                <i class="bi bi-book"></i>
+
+                @Model.Title
+
+            </h2>
+
+            <div class="text-muted">
+
+                @{
+                    var authorNames = Model.BookAuthors?
+                    .Where(x => x.Author != null && !string.IsNullOrWhiteSpace(x.Author.Name))
+                    .Select(x => x.Author!.Name!)
+                    .Distinct()
+                    .ToList() ?? new List<string>();
+
+                    if (authorNames.Count == 0 && Model.Author != null && !string.IsNullOrWhiteSpace(Model.Author.Name))
+                    {
+                        authorNames.Add(Model.Author.Name);
+                    }
+
+                    var publisherNames = Model.BookPublishers?
+                    .Where(x => x.Publisher != null && !string.IsNullOrWhiteSpace(x.Publisher.Name))
+                    .Select(x => x.Publisher!.Name!)
+                    .Distinct()
+                    .ToList() ?? new List<string>();
+
+                    if (publisherNames.Count == 0 && Model.Publisher != null && !string.IsNullOrWhiteSpace(Model.Publisher.Name))
+                    {
+                        publisherNames.Add(Model.Publisher.Name);
+                    }
+                }
+
+                @if (authorNames.Count > 0)
+                {
+                    <span>@string.Join(", ", authorNames)</span>
+                }
+                else
+                {
+                    <span>Chưa cập nhật tác giả</span>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.AccessionNumber))
+                {
+                    <text> | ĐKCB: @Model.AccessionNumber</text>
+                }
+
+                @if (publisherNames.Count > 0)
+                {
+                    <text> | </text>
+                    <span>@string.Join(", ", publisherNames)</span>
+                }
+
             </div>
+
         </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-warning">
+
+                <i class="bi bi-pencil-square"></i>
+                Chỉnh sửa
+
+            </a>
+
+            <button type="button"
+                    class="btn btn-danger"
+                    onclick="deleteBook('@Model.Id')">
+
+                <i class="bi bi-trash"></i>
+                Xóa
+
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+
+                <i class="bi bi-arrow-left"></i>
+                Quay lại
+
+            </a>
+
+        </div>
+
     </div>
 
-    <hr />
-    <h5 class="mt-4"><i class="bi bi-journal-text"></i> Danh sách trang</h5>
 
-    @if (Model.Pages != null && Model.Pages.Any())
-    {
-        <div class="accordion mt-3" id="pagesAccordion">
-            @foreach (var page in Model.Pages.OrderBy(p => p.PageNumber))
-            {
-                <div class="accordion-item mb-2 shadow-sm rounded-3 border-0">
-                    <h2 class="accordion-header" id="heading@page.PageNumber">
-                        <button class="accordion-button collapsed fw-bold" type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#collapse@page.PageNumber"
-                                aria-expanded="false"
-                                aria-controls="collapse@page.PageNumber">
-                            <i class="bi bi-file-earmark-text me-2"></i> Trang @(page.PageNumber)
-                        </button>
-                    </h2>
-                    <div id="collapse@page.PageNumber" class="accordion-collapse collapse"
-                         aria-labelledby="heading@page.PageNumber"
-                         data-bs-parent="#pagesAccordion">
-                        <div class="accordion-body bg-light p-3" style="font-size: 1rem; line-height: 1.6;">
-                            @Html.Raw(page.Content)
-                        </div>
+    <!-- ============================================================
+         THÔNG TIN CHÍNH
+         ============================================================ -->
+
+    <div class="row">
+
+        <!-- ========================================================
+             ẢNH BÌA
+             ======================================================== -->
+
+        <div class="col-lg-3">
+
+            <div class="card shadow-sm border-0 sticky-top"
+                 style="top:20px;">
+
+                <div class="card-body text-center">
+
+                    <img src="@(string.IsNullOrWhiteSpace(Model.Image)
+                                                                                                         ? "/images/no-cover.png"
+                                                                                                         : Model.Image)"
+                         class="img-fluid rounded border book-cover"
+                         alt="@Model.Title"
+                         loading="lazy" />
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ========================================================
+             THÔNG TIN THƯ MỤC
+             ======================================================== -->
+
+        <div class="col-lg-9">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-light fw-bold">
+
+                    <i class="bi bi-info-circle"></i>
+                    Thông tin thư mục
+
+                </div>
+
+                <div class="card-body p-0">
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered table-hover mb-0">
+
+                            <tbody>
+
+                                <tr>
+
+                                    <th width="260">
+                                        <i class="bi bi-person-circle me-1"></i>
+                                        Tác giả
+                                    </th>
+
+                                    <td>
+                                        @{
+                                            var detailAuthorNames = Model.BookAuthors?
+                                            .Where(x => x.Author != null && !string.IsNullOrWhiteSpace(x.Author.Name))
+                                            .Select(x => x.Author!.Name!)
+                                            .Distinct()
+                                            .OrderBy(x => x)
+                                            .ToList() ?? new List<string>();
+
+                                            if (detailAuthorNames.Count == 0 &&
+                                            Model.Author != null &&
+                                            !string.IsNullOrWhiteSpace(Model.Author.Name))
+                                            {
+                                                detailAuthorNames.Add(Model.Author.Name);
+                                            }
+                                        }
+
+                                        @if (detailAuthorNames.Count > 0)
+                                        {
+                                            <div class="relation-list">
+                                                @foreach (var name in detailAuthorNames)
+                                                {
+                                                    <span class="badge relation-badge relation-author">
+                                                        @name
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa cập nhật</span>
+                                        }
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        <i class="bi bi-bookmarks me-1"></i>
+                                        Thể loại
+                                    </th>
+
+                                    <td>
+                                        @{
+                                            var detailCategoryNames = Model.BookCategories?
+                                            .Where(x => x.Category != null && !string.IsNullOrWhiteSpace(x.Category.Name))
+                                            .Select(x => x.Category!.Name!)
+                                            .Distinct()
+                                            .OrderBy(x => x)
+                                            .ToList() ?? new List<string>();
+
+                                            if (detailCategoryNames.Count == 0 &&
+                                            Model.Category != null &&
+                                            !string.IsNullOrWhiteSpace(Model.Category.Name))
+                                            {
+                                                detailCategoryNames.Add(Model.Category.Name);
+                                            }
+                                        }
+
+                                        @if (detailCategoryNames.Count > 0)
+                                        {
+                                            <div class="relation-list">
+                                                @foreach (var name in detailCategoryNames)
+                                                {
+                                                    <span class="badge relation-badge relation-category">
+                                                        @name
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa cập nhật</span>
+                                        }
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        <i class="bi bi-building me-1"></i>
+                                        Nhà xuất bản
+                                    </th>
+
+                                    <td>
+                                        @{
+                                            var detailPublisherNames = Model.BookPublishers?
+                                            .Where(x => x.Publisher != null && !string.IsNullOrWhiteSpace(x.Publisher.Name))
+                                            .Select(x => x.Publisher!.Name!)
+                                            .Distinct()
+                                            .OrderBy(x => x)
+                                            .ToList() ?? new List<string>();
+
+                                            if (detailPublisherNames.Count == 0 &&
+                                            Model.Publisher != null &&
+                                            !string.IsNullOrWhiteSpace(Model.Publisher.Name))
+                                            {
+                                                detailPublisherNames.Add(Model.Publisher.Name);
+                                            }
+                                        }
+
+                                        @if (detailPublisherNames.Count > 0)
+                                        {
+                                            <div class="relation-list">
+                                                @foreach (var name in detailPublisherNames)
+                                                {
+                                                    <span class="badge relation-badge relation-publisher">
+                                                        @name
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa cập nhật</span>
+                                        }
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Ngôn ngữ
+                                    </th>
+
+                                    <td>
+                                        @(Model.Language ?? "Tiếng Việt")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        ISBN
+                                    </th>
+
+                                    <td>
+                                        @(Model.Isbn ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Phân loại Dewey (DDC)
+                                    </th>
+
+                                    <td>
+                                        @(Model.DeweyCode ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Ký hiệu xếp giá
+                                    </th>
+
+                                    <td>
+                                        @(Model.CallNumber ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Mã Cutter
+                                    </th>
+
+                                    <td>
+                                        @(Model.CutterNumber ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Số đăng ký cá biệt
+                                    </th>
+
+                                    <td>
+                                        @(Model.AccessionNumber ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Loại tài liệu
+                                    </th>
+
+                                    <td>
+
+                                        <span class="badge bg-primary">
+
+                                            @(Model.DocumentType switch
+                                            {
+                                                "Sach" => "Sách",
+                                                "TapChi" => "Tạp chí",
+                                                "Bao" => "Báo",
+                                                "TaiLieuDiaChi" => "Tài liệu địa chí",
+                                                "TaiLieuSo" => "Tài liệu số",
+                                                _ => Model.DocumentType ?? "Chưa cập nhật"
+                                            })
+
+                                        </span>
+
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Nơi xuất bản
+                                    </th>
+
+                                    <td>
+                                        @(Model.PlaceOfPublication ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Lần xuất bản
+                                    </th>
+
+                                    <td>
+                                        @(Model.Edition ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+                                    <th>Thông tin bổ sung tên sách</th>
+                                    <td>@(Model.OtherTitleInformation ?? "Chưa cập nhật")</td>
+                                </tr>
+
+                                <tr>
+                                    <th>Tùng thư</th>
+                                    <td>@(Model.SeriesTitle ?? "Chưa cập nhật")</td>
+                                </tr>
+
+                                <tr>
+                                    <th>Số tập</th>
+                                    <td>@(Model.VolumeNumber ?? "Chưa cập nhật")</td>
+                                </tr>
+
+                                <tr>
+                                    <th>Tên tập</th>
+                                    <td>@(Model.VolumeTitle ?? "Chưa cập nhật")</td>
+                                </tr>
+
+                                <tr>
+
+                                    <th>
+                                        Năm xuất bản
+                                    </th>
+
+                                    <td>
+                                        @(Model.PublishYear?.ToString()
+                                                                                ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Ngày xuất bản
+                                    </th>
+
+                                    <td>
+                                        @(Model.ReleaseDate?.ToString("dd/MM/yyyy")
+                                                                                ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Số trang
+                                    </th>
+
+                                    <td>
+                                        @(Model.TotalPages
+                                                                                ?? Model.Pages?.Count
+                                                                                ?? 0)
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Mô tả vật lý
+                                    </th>
+
+                                    <td>
+                                        @(Model.PhysicalDescription
+                                                                                ?? "Chưa cập nhật")
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+                                    <th>Giới hạn số trang đọc</th>
+                                    <td>
+                                        @if (Model.IsPageLimitEnabled)
+                                        {
+                                            <span class="badge bg-warning text-dark">Đang bật</span>
+                                            <span class="ms-2">Tối đa @(Model.MaxReadablePages?.ToString("N0") ?? "Chưa cấu hình") trang</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Không giới hạn</span>
+                                        }
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <th>Giới hạn lượt đọc đồng thời</th>
+                                    <td>
+                                        @if (Model.IsConcurrentReadLimitEnabled)
+                                        {
+                                            <span class="badge bg-warning text-dark">Đang bật</span>
+                                            <span class="ms-2">
+                                                Tối đa @(Model.MaxConcurrentReaders?.ToString("N0") ?? "Chưa cấu hình") phiên đọc
+                                            </span>
+                                            <div class="small text-muted mt-1">
+                                                Thời hạn giữ lượt đọc:
+                                                @(Model.ReadingDurationDays?.ToString("N0") ?? "Chưa cấu hình") ngày
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Không giới hạn</span>
+                                        }
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <th>Kho lưu trữ</th>
+                                    <td>
+                                        @if (Model.Warehouse != null)
+                                        {
+                                            <div class="fw-semibold">
+                                                <i class="bi bi-building me-1 text-primary"></i>
+                                                @Model.Warehouse.Name
+                                            </div>
+
+                                            <div class="small text-muted">
+                                                Mã kho: @Model.Warehouse.Code
+                                            </div>
+
+                                            @if (!Model.Warehouse.IsActive)
+                                            {
+                                                <span class="badge bg-warning text-dark mt-1">
+                                                    Kho đã ngừng hoạt động
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success mt-1">
+                                                    Đang hoạt động
+                                                </span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa phân kho</span>
+                                        }
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <th>Giá kệ sách</th>
+                                    <td>@(Model.ShelfLocation ?? "Chưa cập nhật")</td>
+                                </tr>
+
+                                <tr>
+
+                                    <th>
+                                        Số lượng lưu trữ
+                                    </th>
+
+                                    <td>
+                                        @Model.Quantity
+                                    </td>
+
+                                </tr>
+
+
+                                <tr>
+
+                                    <th>
+                                        Lượt xem
+                                    </th>
+
+                                    <td>
+                                        @Model.Views.ToString("N0")
+                                    </td>
+
+                                </tr>
+
+                                <tr>
+                                    <th>Lượt yêu thích</th>
+                                    <td>@Model.FavoriteCount.ToString("N0")</td>
+                                </tr>
+
+                                <tr>
+                                    <th>Đánh giá trung bình</th>
+                                    <td>
+                                        <span class="text-warning">
+                                            <i class="bi bi-star-fill me-1"></i>
+                                            @Model.AverageRating.ToString("0.00")
+                                        </span>
+                                        <span class="text-muted ms-2">
+                                            (@Model.RatingCount.ToString("N0") lượt đánh giá)
+                                        </span>
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
 
                     </div>
+
+                </div>
+
+
+                <!-- ====================================================
+                     MÔ TẢ / TỪ KHÓA / CHỦ ĐỀ
+                     ==================================================== -->
+
+                <div class="card-body">
+
+                    <hr />
+
+                   
+
+                    <h6 class="fw-bold mb-3">
+                        Từ khóa
+                    </h6>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Keywords))
+                    {
+                        foreach (var keyword in Model.Keywords
+                        .Split(
+                        new[] { ';', ',', '|' },
+                        StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <span class="badge bg-secondary me-1 mb-1">
+                                @keyword.Trim()
+                            </span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">
+                            Chưa cập nhật
+                        </span>
+                    }
+
+
+                    <hr />
+
+                    <h6 class="fw-bold mb-3">
+                        Chủ đề thư viện
+                    </h6>
+
+                    @if (Model.BookSubjects?.Any() == true)
+                    {
+                        foreach (var item in Model.BookSubjects)
+                        {
+                            <span class="badge bg-info text-dark me-1 mb-1">
+
+                                @(item.Subject?.Name ?? "Không xác định")
+
+                            </span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">
+                            Chưa cập nhật
+                        </span>
+                    }
+
+                </div>
+
+            </div>
+
+
+            <!-- ========================================================
+                 TÓM TẮT
+                 ======================================================== -->
+            @if (!string.IsNullOrWhiteSpace(Model.Summary))
+            {
+                <div class="card shadow-sm border-0 mt-4">
+
+                    <div class="card-header text-white fw-bold"
+                         style="background:#006699;">
+
+                        <i class="bi bi-file-text"></i>
+                        Tóm tắt tài liệu
+
+                    </div>
+
+                    <div class="card-body">
+
+                        @Model.Summary
+
+                    </div>
+
                 </div>
             }
+
         </div>
-    }
-    else
-    {
-        <p class="text-muted mt-3">
-            <i class="bi bi-exclamation-circle"></i> Chưa có nội dung trang nào.
-        </p>
-    }
+
+    </div>
+
+
+    <!-- ============================================================
+         NỘI DUNG TÀI LIỆU
+         ============================================================ -->
+
+    <div class="card shadow-sm border-0 mt-4">
+
+        <div class="card-header bg-secondary text-white">
+
+            <i class="bi bi-file-earmark-text"></i>
+            Nội dung tài liệu
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <!-- ====================================================
+                     TEXT
+                     ==================================================== -->
+
+                <div class="col-md-6">
+
+                    <div class="border rounded p-3 h-100">
+
+                        <div class="d-flex align-items-center mb-3">
+
+                            <i class="bi bi-file-text fs-3 text-primary me-3"></i>
+
+                            <div>
+
+                                <div class="fw-bold">
+                                    Nội dung đọc trực tiếp
+                                </div>
+
+                                @if (hasTextContent)
+                                {
+                                    <div class="text-muted small">
+                                        @totalTextPages trang
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-muted small">
+                                        Chưa có nội dung Text
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        @if (hasTextContent)
+                        {
+                            <a asp-controller="PagesManagement"
+                               asp-action="Index"
+                               asp-route-bookId="@Model.Id"
+                               class="btn btn-primary">
+
+                                <i class="bi bi-pencil-square"></i>
+                                Quản lý nội dung
+
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="PagesManagement"
+                               asp-action="Index"
+                               asp-route-bookId="@Model.Id"
+                               class="btn btn-outline-primary">
+
+                                <i class="bi bi-plus-circle"></i>
+                                Thêm nội dung
+
+                            </a>
+                        }
+
+                    </div>
+
+                </div>
+
+
+                <!-- ====================================================
+                     PDF
+                     ==================================================== -->
+
+                <div class="col-md-6">
+
+                    <div class="border rounded p-3 h-100">
+
+                        <div class="d-flex align-items-center mb-3">
+
+                            <i class="bi bi-file-earmark-pdf fs-3 text-danger me-3"></i>
+
+                            <div>
+
+                                <div class="fw-bold">
+                                    File PDF gốc
+                                </div>
+
+                                @if (hasPdf)
+                                {
+                                    <div class="text-muted small">
+                                        Đã lưu trên hệ thống
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-muted small">
+                                        Chưa có file PDF
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        @if (hasPdf)
+                        {
+                            <a href="@Url.Action("ViewPdf", "Books", new { id = Model.Id })"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-danger">
+
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                Xem PDF
+
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-action="Edit"
+                               asp-route-id="@Model.Id"
+                               class="btn btn-outline-danger">
+
+                                <i class="bi bi-upload"></i>
+                                Thêm file PDF
+
+                            </a>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         MARC21
+         ============================================================ -->
+
+    <div class="card shadow-sm border-0 mt-4">
+
+        <div class="card-header text-white d-flex justify-content-between align-items-center"
+             style="background:#006699;">
+
+            <div>
+
+                <i class="bi bi-card-list"></i>
+                Biên mục MARC21
+
+                <span class="badge bg-light text-dark ms-2">
+
+                    @(Model.MarcRecords?.Count ?? 0) trường
+
+                </span>
+
+            </div>
+
+            <div class="d-flex gap-2">
+
+                <button type="button"
+                        class="btn btn-sm btn-light"
+                        onclick="exportMarc()">
+
+                    <i class="bi bi-download"></i>
+                    Xuất MARC
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-light"
+                        onclick="showMarcText()">
+
+                    <i class="bi bi-file-text"></i>
+                    MARC Text
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="card-body p-0">
+
+            @if (Model.MarcRecords?.Any() == true)
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+
+                                <th width="90">
+                                    Tag
+                                </th>
+
+                                <th width="90">
+                                    Chỉ thị
+                                </th>
+
+                                <th>
+                                    Trường dữ liệu
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            @foreach (var record in Model.MarcRecords
+                                                    .OrderBy(x => x.SortOrder))
+                            {
+                                <tr>
+
+                                    <td class="fw-bold">
+                                        @record.Tag
+                                    </td>
+
+                                    <td>
+                                        @(record.Indicator1 ?? "#")
+                                        @(record.Indicator2 ?? "#")
+                                    </td>
+
+                                    <td>
+
+                                        @if (record.Subfields?.Any() == true)
+                                        {
+                                            foreach (var subfield in record.Subfields
+                                            .OrderBy(x => x.SortOrder))
+                                            {
+                                                <div class="mb-1">
+
+                                                    <span class="fw-bold text-primary">
+                                                        $@subfield.Code
+                                                    </span>
+
+                                                    @subfield.Value
+
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">
+                                                Không có subfield
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning m-3">
+                    Chưa có dữ liệu MARC21
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         THÔNG TIN HỆ THỐNG
+         ============================================================ -->
+
+    <details class="card shadow-sm border-0 mt-4">
+
+        <summary class="card-header bg-dark text-white fw-bold"
+                 style="cursor:pointer;">
+
+            <i class="bi bi-gear"></i>
+            Thông tin hệ thống
+
+        </summary>
+
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <!-- ====================================================
+                     THÔNG TIN CƠ BẢN
+                     ==================================================== -->
+
+                <div class="col-lg-6">
+
+                    <table class="table table-bordered table-sm mb-0">
+
+                        <tbody>
+
+                            <tr>
+
+                                <th>
+                                    Mã tài liệu
+                                </th>
+
+                                <td>
+
+                                    @(Model.AccessionNumber
+                                                                        ?? (Model.Id?.Length >= 8
+                                                                        ? Model.Id[..8]
+                                                                        : Model.Id))
+
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+                                <th>Dạng tài liệu hệ thống</th>
+                                <td>@(string.IsNullOrWhiteSpace(Model.Type) ? "Chưa xác định" : Model.Type)</td>
+                            </tr>
+
+                            <tr>
+                                <th>Slug</th>
+                                <td class="text-break">@(string.IsNullOrWhiteSpace(Model.Slug) ? "Chưa tạo" : Model.Slug)</td>
+                            </tr>
+
+                            <tr>
+                                <th>ID tác giả chính</th>
+                                <td class="text-break">@(Model.AuthorId ?? "-")</td>
+                            </tr>
+
+                            <tr>
+                                <th>ID thể loại chính</th>
+                                <td class="text-break">@(Model.CategoryId ?? "-")</td>
+                            </tr>
+
+                            <tr>
+                                <th>ID nhà xuất bản chính</th>
+                                <td class="text-break">@(Model.PublisherId ?? "-")</td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    Ngày tạo
+                                </th>
+
+                                <td>
+                                    @(Model.CreatedAt
+                                                                        .ToLocalTime()
+                                                                        .ToString("dd/MM/yyyy HH:mm"))
+                                </td>
+                            </tr>
+
+
+                            <tr>
+
+                                <th>
+                                    Ngày cập nhật
+                                </th>
+
+                                <td>
+
+                                    @(Model.UpdatedAt?
+                                                                        .ToLocalTime()
+                                                                        .ToString("dd/MM/yyyy HH:mm")
+                                                                        ?? "-")
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- ====================================================
+                     FILE / MARC
+                     ==================================================== -->
+
+                <div class="col-lg-6">
+
+                    <table class="table table-bordered table-sm mb-0">
+
+                        <tbody>
+
+                            <tr>
+                                <th>Trạng thái xóa</th>
+                                <td>
+                                    @if (Model.IsDeleted)
+                                    {
+                                        <span class="badge bg-danger">Đã chuyển vào thùng rác</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Đang hoạt động</span>
+                                    }
+                                </td>
+                            </tr>
+
+                            @if (Model.DeletedAt.HasValue)
+                            {
+                                <tr>
+                                    <th>Thời điểm xóa</th>
+                                    <td>@Model.DeletedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                </tr>
+                            }
+
+                            <tr>
+
+                                <th width="180">
+                                    Định dạng nguồn
+                                </th>
+
+                                <td>
+
+                                    @if (hasPdf)
+                                    {
+                                        <span class="badge bg-danger">
+
+                                            <i class="bi bi-file-earmark-pdf"></i>
+                                            PDF
+
+                                        </span>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(
+                                    Model.SourceFileType))
+                                    {
+                                        <span class="badge bg-secondary">
+                                            @sourceType
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            Không có file nguồn
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <th>
+                                    Nguồn nhập
+                                </th>
+
+                                <td>
+
+                                    @if (hasPdf)
+                                    {
+                                        <span>
+                                            Có file nguồn PDF
+                                        </span>
+                                    }
+                                    else if (hasTextContent)
+                                    {
+                                        <span>
+                                            Nội dung đọc trực tiếp
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>
+                                            Nhập thủ công
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <th>
+                                    Nội dung Text
+                                </th>
+
+                                <td>
+
+                                    @if (hasTextContent)
+                                    {
+                                        <span class="badge bg-success">
+                                            Có
+                                        </span>
+
+                                        <span class="text-muted ms-1">
+                                            (@totalTextPages trang)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Không
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <th>
+                                    File PDF
+                                </th>
+
+                                <td>
+
+                                    @if (hasPdf)
+                                    {
+                                        <span class="badge bg-success">
+                                            Có
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Không
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <th>
+                                    Trạng thái MARC21
+                                </th>
+
+                                <td>
+
+                                    @if (Model.MarcRecords?.Any() == true)
+                                    {
+                                        <span class="badge bg-success">
+                                            Đã biên mục
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            Chưa biên mục
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <th>
+                                    Số trường MARC
+                                </th>
+
+                                <td>
+                                    @(Model.MarcRecords?.Count ?? 0)
+                                </td>
+
+                            </tr>
+
+
+                            <!-- ==================================================
+                                 FILE PDF
+                                 KHÔNG HIỂN THỊ SourceFilePath
+                                 ================================================== -->
+                            @if (hasPdf)
+                            {
+                                <tr>
+
+                                    <th>
+                                        File PDF gốc
+                                    </th>
+
+                                    <td>
+
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                                            <span class="badge bg-danger">
+
+                                                <i class="bi bi-file-earmark-pdf"></i>
+                                                PDF
+
+                                            </span>
+
+                                            <a href="@Url.Action("ViewPdf", "Books", new { id = Model.Id })"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               class="btn btn-sm btn-outline-danger">
+
+                                                <i class="bi bi-eye"></i>
+                                                Xem PDF
+
+                                            </a>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </details>
+
 </div>
+
+
+<!-- ================================================================
+     MARC TEXT MODAL
+     ================================================================ -->
+
+<div class="modal fade"
+     id="marcTextModal"
+     tabindex="-1"
+     aria-labelledby="marcTextModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="marcTextModalLabel">
+
+                    MARC Text
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <pre id="marcTextContent"
+                     class="mb-0"
+                     style="white-space:pre-wrap;word-break:break-word;"></pre>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+
+<script>
+
+    // ============================================================
+    // XÓA SÁCH - SOFT DELETE
+    // ============================================================
+
+    async function deleteBook(id) {
+        if (!id) {
+            Swal.fire({
+                icon: "error",
+                title: "Không thể xóa",
+                text: "Không xác định được mã tài liệu."
+            });
+
+            return;
+        }
+
+        // =========================
+        // XÁC NHẬN XÓA
+        // =========================
+        const confirmResult = await Swal.fire({
+            icon: "warning",
+            title: "Đưa tài liệu vào thùng rác?",
+            html: `
+                        <div style="font-size:14px; line-height:1.6;">
+                            Tài liệu sẽ được chuyển vào
+                            <strong>Thùng rác</strong>.<br>
+                            Bạn vẫn có thể khôi phục tài liệu sau.
+                        </div>
+                    `,
+            showCancelButton: true,
+            confirmButtonText: "Đưa vào thùng rác",
+            cancelButtonText: "Hủy",
+            reverseButtons: true,
+            focusCancel: true
+        });
+
+        if (!confirmResult.isConfirmed) {
+            return;
+        }
+
+        // =========================
+        // LẤY ANTI FORGERY TOKEN
+        // =========================
+        const token = document.querySelector(
+            'input[name="__RequestVerificationToken"]'
+        )?.value;
+
+        if (!token) {
+            await Swal.fire({
+                icon: "error",
+                title: "Không thể thực hiện",
+                text: "Không tìm thấy mã xác thực. Vui lòng tải lại trang."
+            });
+
+            return;
+        }
+
+        try {
+            // =========================
+            // HIỂN THỊ LOADING
+            // =========================
+            Swal.fire({
+                title: "Đang xử lý...",
+                text: "Đang chuyển tài liệu vào thùng rác.",
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // =========================
+            // DELETE
+            // =========================
+            const response = await fetch(
+                `/Books/DeleteAjax?id=${encodeURIComponent(id)}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                }
+            );
+
+            // =========================
+            // ĐỌC RESPONSE
+            // =========================
+            const contentType =
+                response.headers.get("content-type") || "";
+
+            let result;
+
+            if (contentType.includes("application/json")) {
+                result = await response.json();
+            } else {
+                const text = await response.text();
+
+                console.error(
+                    "DELETE BOOK RESPONSE:",
+                    response.status,
+                    text
+                );
+
+                throw new Error(
+                    `Máy chủ trả về lỗi ${response.status}.`
+                );
+            }
+
+            // =========================
+            // KIỂM TRA KẾT QUẢ
+            // =========================
+            if (!response.ok || !result?.success) {
+                throw new Error(
+                    result?.message ||
+                    `Không thể xóa tài liệu. Mã lỗi: ${response.status}`
+                );
+            }
+
+            // =========================
+            // THÀNH CÔNG
+            // =========================
+            await Swal.fire({
+                icon: "success",
+                title: "Đã chuyển vào thùng rác",
+                text:
+                    result.message ||
+                    "Tài liệu đã được chuyển vào thùng rác.",
+                confirmButtonText: "Đồng ý"
+            });
+
+            // =========================
+            // QUAY VỀ DANH SÁCH
+            // =========================
+            window.location.href = "/Books";
+
+        } catch (error) {
+            console.error("DELETE BOOK ERROR:", error);
+
+            Swal.fire({
+                icon: "error",
+                title: "Xóa tài liệu thất bại",
+                text:
+                    error?.message ||
+                    "Có lỗi xảy ra khi xóa tài liệu. Vui lòng thử lại."
+            });
+        }
+    }
+
+    // ============================================================
+    // XUẤT MARC
+    // ============================================================
+
+    function exportMarc() {
+        window.location =
+            '@Url.Action("ExportMrk", "Marc21")' +
+            '?bookId=@Model.Id';
+    }
+
+
+    // ============================================================
+    // HIỂN THỊ MARC TEXT
+    // ============================================================
+
+    async function showMarcText() {
+        const contentElement =
+            document.getElementById(
+                "marcTextContent"
+            );
+
+        if (!contentElement)
+            return;
+
+        contentElement.textContent =
+            "Đang tải dữ liệu MARC...";
+
+        try {
+            const response =
+                await fetch(
+                    '@Url.Action("GetMarcText", "Marc21")' +
+                    '?bookId=@Model.Id'
+                );
+
+            if (!response.ok) {
+                throw new Error(
+                    `HTTP ${response.status}`
+                );
+            }
+
+            const text =
+                await response.text();
+
+            contentElement.textContent =
+                text || "Không có dữ liệu MARC.";
+        }
+        catch (error) {
+            console.error(
+                "GetMarcText error:",
+                error
+            );
+
+            contentElement.textContent =
+                "Không thể tải dữ liệu MARC.";
+        }
+
+        const modalElement =
+            document.getElementById(
+                "marcTextModal"
+            );
+
+        if (!modalElement)
+            return;
+
+        const modal =
+            bootstrap.Modal.getOrCreateInstance(
+                modalElement
+            );
+
+        modal.show();
+    }
+
+</script>
+
+
+<!-- ================================================================
+     CSS
+     ================================================================ -->
+
+<style>
+
+    .book-cover {
+        width: 100%;
+        height: auto;
+        max-height: 650px;
+        object-fit: contain;
+        background: #fff;
+    }
+
+    /* ============================================================
+                   QUAN HỆ THƯ MỤC - TÁC GIẢ / THỂ LOẠI / NXB
+                   ============================================================ */
+
+    .relation-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .relation-badge {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        padding: .45rem .7rem;
+        border-radius: 6px;
+        font-size: .875rem;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .relation-author {
+        background: #0d6efd;
+        color: #fff;
+    }
+
+    .relation-category {
+        background: #0dcaf0;
+        color: #212529;
+    }
+
+    .relation-publisher {
+        background: #6f42c1;
+        color: #fff;
+    }
+
+    @@media (max-width: 767.98px) {
+        .relation-badge {
+            font-size: .82rem;
+            padding: .4rem .6rem;
+        }
+    }
+
+
+    .table th {
+        background: #f8f9fa;
+        font-weight: 600;
+    }
+
+
+    details summary {
+        list-style: none;
+    }
+
+
+        details summary::-webkit-details-marker {
+            display: none;
+        }
+
+
+    .card {
+        border-radius: 10px;
+    }
+
+
+    .book-cover {
+        transition: transform .2s ease;
+    }
+
+
+        .book-cover:hover {
+            transform: scale(1.01);
+        }
+
+
+    @@media (max-width: 767.98px) {
+        .sticky-top {
+            position: static !important;
+        }
+
+        .d-flex.justify-content-between {
+            gap: 1rem;
+            align-items: flex-start !important;
+            flex-direction: column;
+        }
+
+        .table th {
+            width: 40% !important;
+        }
+    }
+
+
+    /* ============================================================
+               BOOK DETAIL - PREMIUM ADMIN UI
+               Giữ nguyên Bootstrap, route và các chức năng hiện có.
+               ============================================================ */
+
+    .book-detail-page {
+        --detail-primary: #1769aa;
+        --detail-primary-dark: #124d7d;
+        --detail-ink: #1f2937;
+        --detail-muted: #64748b;
+        --detail-border: #e5eaf0;
+        --detail-surface: #ffffff;
+        --detail-soft: #f5f8fc;
+        max-width: 1680px;
+        margin-inline: auto;
+        padding: 8px 18px 36px;
+        color: var(--detail-ink);
+    }
+
+        .book-detail-page > .d-flex.justify-content-between.align-items-center.mb-4 {
+            position: relative;
+            padding: 22px 24px;
+            margin-bottom: 22px !important;
+            gap: 18px;
+            flex-wrap: wrap;
+            background: linear-gradient(120deg, #f7fbff 0%, #edf5fc 100%);
+            border: 1px solid #dce9f5;
+            border-radius: 16px;
+        }
+
+        .book-detail-page h2 {
+            color: #173b5d;
+            font-size: clamp(1.25rem, 2vw, 1.8rem);
+            font-weight: 750;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .book-detail-page .text-muted {
+            color: var(--detail-muted) !important;
+        }
+
+        .book-detail-page .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+        }
+
+            .book-detail-page .btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(15, 45, 75, .12);
+            }
+
+        .book-detail-page .card {
+            overflow: hidden;
+            border: 1px solid var(--detail-border) !important;
+            border-radius: 14px !important;
+            background: var(--detail-surface);
+            box-shadow: 0 3px 14px rgba(20, 45, 75, .045) !important;
+        }
+
+        .book-detail-page .card-header {
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 13px 18px;
+            font-size: .96rem;
+            font-weight: 700;
+            border-bottom: 1px solid var(--detail-border);
+        }
+
+            .book-detail-page .card-header.bg-light {
+                color: #24445f;
+                background: #f7f9fc !important;
+            }
+
+        .book-detail-page .card-body {
+            padding: 18px;
+        }
+
+        .book-detail-page .book-description {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: #425466;
+            line-height: 1.8;
+            padding: 14px 16px;
+            border: 1px solid var(--detail-border);
+            border-radius: 10px;
+            background: #fbfdff;
+        }
+
+        .book-detail-page .book-cover {
+            max-height: min(620px, 68vh);
+            width: 100%;
+            object-fit: contain;
+            border: 0 !important;
+            border-radius: 8px !important;
+            background: linear-gradient(145deg, #f8fafc, #eef2f7);
+            box-shadow: 0 8px 24px rgba(15, 35, 60, .08);
+        }
+
+        .book-detail-page .col-lg-3 > .card {
+            top: 16px !important;
+        }
+
+        .book-detail-page .col-lg-3 .card-body {
+            padding: 14px;
+        }
+
+        .book-detail-page .table {
+            --bs-table-hover-bg: #f7fbff;
+            color: #334155;
+            margin-bottom: 0;
+        }
+
+            .book-detail-page .table th,
+            .book-detail-page .table td {
+                padding: 11px 15px;
+                vertical-align: middle;
+                border-color: #e8edf3;
+                line-height: 1.55;
+            }
+
+            .book-detail-page .table th {
+                width: 235px;
+                min-width: 180px;
+                color: #42566b;
+                font-weight: 650;
+                background: #f8fafc;
+            }
+
+            .book-detail-page .table td {
+                overflow-wrap: anywhere;
+            }
+
+            .book-detail-page .table tbody tr:last-child > * {
+                border-bottom: 0;
+            }
+
+        .book-detail-page .relation-badge {
+            border: 1px solid rgba(20, 50, 80, .08);
+            border-radius: 7px;
+            padding: 6px 10px;
+            font-size: .82rem;
+        }
+
+        .book-detail-page .badge {
+            letter-spacing: .01em;
+        }
+
+        .book-detail-page .border.rounded.p-3.h-100 {
+            padding: 18px !important;
+            border-color: var(--detail-border) !important;
+            border-radius: 12px !important;
+            background: #fbfdff;
+            transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+        }
+
+            .book-detail-page .border.rounded.p-3.h-100:hover {
+                border-color: #bfd5e8 !important;
+                box-shadow: 0 7px 20px rgba(25, 65, 100, .07);
+                transform: translateY(-2px);
+            }
+
+            .book-detail-page .border.rounded.p-3.h-100 .btn {
+                min-width: 150px;
+            }
+
+        .book-detail-page .card-header[style*="background:#006699"] {
+            background: linear-gradient(100deg, #145b88, #1976a8) !important;
+            border-bottom: 0;
+        }
+
+        .book-detail-page .card-header.bg-secondary {
+            background: #40566d !important;
+            border-bottom: 0;
+        }
+
+        .book-detail-page details > summary {
+            padding: 14px 18px;
+            user-select: none;
+        }
+
+            .book-detail-page details > summary::after {
+                content: "Mở / thu gọn";
+                margin-left: auto;
+                font-size: .75rem;
+                font-weight: 500;
+                opacity: .75;
+            }
+
+        .book-detail-page details[open] > summary {
+            border-bottom: 1px solid rgba(255,255,255,.15);
+        }
+
+        .book-detail-page pre {
+            max-height: 65vh;
+            overflow: auto;
+            padding: 16px;
+            border: 1px solid var(--detail-border);
+            border-radius: 9px;
+            background: #f7f9fc;
+            color: #24364a;
+            font-size: .86rem;
+        }
+
+        .book-detail-page .alert {
+            border-radius: 10px;
+        }
+
+        .book-detail-page .modal-content {
+            overflow: hidden;
+            border: 0;
+            border-radius: 14px;
+            box-shadow: 0 18px 55px rgba(10, 30, 55, .2);
+        }
+
+        .book-detail-page .modal-header {
+            background: #f7f9fc;
+            border-bottom-color: var(--detail-border);
+        }
+
+    @@media (min-width: 1200px) {
+        .book-detail-page > .row {
+            --bs-gutter-x: 1.25rem;
+        }
+    }
+
+    @@media (max-width: 991.98px) {
+        .book-detail-page .col-lg-3 > .card {
+            position: static !important;
+            margin-bottom: 18px;
+        }
+
+        .book-detail-page .book-cover {
+            max-height: 420px;
+            max-width: 300px;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .book-detail-page {
+            padding: 4px 10px 24px;
+        }
+
+            .book-detail-page > .d-flex.justify-content-between.align-items-center.mb-4 {
+                padding: 17px;
+                border-radius: 12px;
+            }
+
+                .book-detail-page > .d-flex.justify-content-between.align-items-center.mb-4 > .d-flex {
+                    width: 100%;
+                }
+
+                    .book-detail-page > .d-flex.justify-content-between.align-items-center.mb-4 > .d-flex .btn {
+                        flex: 1 1 auto;
+                    }
+
+            .book-detail-page .card-body {
+                padding: 14px;
+            }
+
+            .book-detail-page .table th,
+            .book-detail-page .table td {
+                padding: 9px 10px;
+                font-size: .88rem;
+            }
+
+            .book-detail-page .table th {
+                width: 38% !important;
+                min-width: 125px;
+            }
+
+            .book-detail-page .card-header {
+                padding: 12px 14px;
+            }
+
+                .book-detail-page .card-header .btn {
+                    padding: 5px 8px;
+                    font-size: .78rem;
+                }
+
+            .book-detail-page .relation-badge {
+                font-size: .78rem;
+            }
+
+            .book-detail-page details > summary::after {
+                content: "";
+            }
+    }
+
+    @@media (max-width: 420px) {
+        .book-detail-page > .d-flex.justify-content-between.align-items-center.mb-4 > .d-flex {
+            gap: 6px !important;
+        }
+
+            .book-detail-page > .d-flex.justify-content-between.align-items-center.mb-4 > .d-flex .btn {
+                padding: 7px 9px;
+                font-size: .82rem;
+            }
+
+        .book-detail-page .table th {
+            min-width: 112px;
+        }
+    }
+
+</style>

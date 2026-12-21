@@ -1,23 +1,819 @@
 ﻿@model ThuVienDienTuApi.Models.Publisher
+
 @{
     ViewData["Title"] = "Thêm nhà xuất bản";
+
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
 }
 
-<h2>🏢 Thêm nhà xuất bản</h2>
+<style>
+    /* =========================================================
+           PUBLISHER CREATE
+           ========================================================= */
 
-<form asp-action="Create" method="post">
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label">Tên NXB</label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger"></span>
+    .publisher-create-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .publisher-form-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .publisher-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .publisher-title-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .publisher-form-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .publisher-form-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .84rem;
+    }
+
+    /* =========================================================
+           ALERT
+           ========================================================= */
+
+    .publisher-alert {
+        margin-bottom: 18px;
+        border-radius: 9px;
+        font-size: .83rem;
+    }
+
+    /* =========================================================
+           FORM CARD
+           ========================================================= */
+
+    .publisher-form-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 6px 25px rgba(15, 23, 42, .04);
+        overflow: hidden;
+    }
+
+    .publisher-form-body {
+        padding: 28px;
+    }
+
+    /* =========================================================
+           SECTION
+           ========================================================= */
+
+    .publisher-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 18px;
+        color: #334155;
+        font-size: .98rem;
+        font-weight: 700;
+    }
+
+        .publisher-section-title i {
+            color: #2563eb;
+        }
+
+    .publisher-section-divider {
+        height: 1px;
+        margin: 26px 0;
+        background: #eef2f7;
+    }
+
+    /* =========================================================
+           FORM
+           ========================================================= */
+
+    .publisher-form-group {
+        margin-bottom: 20px;
+    }
+
+    .publisher-form-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+
+    .required-mark {
+        margin-left: 2px;
+        color: #dc2626;
+    }
+
+    .publisher-form-control {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: #fff;
+        color: #1f2937;
+        font-size: .88rem;
+        outline: none;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .publisher-form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
+        }
+
+        .publisher-form-control.input-validation-error {
+            border-color: #dc2626;
+        }
+
+    textarea.publisher-form-control {
+        min-height: 110px;
+        resize: vertical;
+        line-height: 1.6;
+    }
+
+    .publisher-form-help {
+        display: block;
+        margin-top: 6px;
+        color: #94a3b8;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+    .field-validation-error {
+        display: block;
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .76rem;
+    }
+
+    .validation-summary-errors {
+        margin-bottom: 20px;
+        padding: 12px 14px;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: .84rem;
+    }
+
+        .validation-summary-errors ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+    /* =========================================================
+           FORM GRID
+           ========================================================= */
+
+    .publisher-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 20px;
+    }
+
+        .publisher-form-grid .publisher-form-group {
+            min-width: 0;
+        }
+
+    .publisher-full-width {
+        grid-column: 1 / -1;
+    }
+
+    /* =========================================================
+           WEBSITE
+           ========================================================= */
+
+    .publisher-website-wrap {
+        position: relative;
+    }
+
+        .publisher-website-wrap .publisher-form-control {
+            padding-left: 39px;
+        }
+
+    .publisher-website-icon {
+        position: absolute;
+        top: 50%;
+        left: 13px;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        pointer-events: none;
+    }
+
+    /* =========================================================
+           INFO
+           ========================================================= */
+
+    .publisher-info-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 3px;
+        padding: 12px 14px;
+        border: 1px solid #dbeafe;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: #1e40af;
+        font-size: .78rem;
+        line-height: 1.55;
+    }
+
+        .publisher-info-box i {
+            margin-top: 1px;
+            font-size: 16px;
+        }
+
+        .publisher-info-box p {
+            margin: 0;
+        }
+
+    /* =========================================================
+           FOOTER
+           ========================================================= */
+
+    .publisher-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 28px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+    .publisher-form-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .84rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    .publisher-save-btn {
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+        .publisher-save-btn:hover:not(:disabled) {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
+        }
+
+    .publisher-cancel-btn {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .publisher-cancel-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+    .publisher-form-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .publisher-form-btn:focus-visible {
+        outline: 3px solid rgba(37, 99, 235, .18);
+        outline-offset: 2px;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .publisher-create-page {
+            padding-top: 18px;
+        }
+
+        .publisher-form-body {
+            padding: 20px;
+        }
+
+        .publisher-form-footer {
+            padding: 16px 20px;
+        }
+
+        .publisher-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .publisher-full-width {
+            grid-column: auto;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .publisher-form-title {
+            font-size: 1.25rem;
+        }
+
+        .publisher-title-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+        }
+
+        .publisher-form-footer {
+            flex-direction: column-reverse;
+        }
+
+        .publisher-form-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+
+<div class="container-fluid publisher-create-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="publisher-form-header">
+
+        <div class="publisher-title-wrap">
+
+            <div class="publisher-title-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-building-add"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="publisher-form-title">
+                    Thêm nhà xuất bản
+                </h1>
+
+                <p class="publisher-form-subtitle">
+                    Thêm thông tin nhà xuất bản vào hệ thống thư viện.
+                </p>
+
+            </div>
+
+        </div>
+
     </div>
-    <div class="mb-3">
-        <label asp-for="Address" class="form-label">Địa chỉ</label>
-        <textarea asp-for="Address" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Address" class="text-danger"></span>
+
+
+    <!-- =====================================================
+         ALERT
+         ===================================================== -->
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success publisher-alert"
+             role="alert">
+
+            <i class="bi bi-check-circle me-1"
+               aria-hidden="true"></i>
+
+            @successMessage
+
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger publisher-alert"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle me-1"
+               aria-hidden="true"></i>
+
+            @errorMessage
+
+        </div>
+    }
+
+
+    <!-- =====================================================
+         FORM CARD
+         ===================================================== -->
+
+    <div class="publisher-form-card">
+
+        <form asp-controller="Publishers"
+              asp-action="Create"
+              method="post"
+              id="createPublisherForm">
+
+            @Html.AntiForgeryToken()
+
+
+            <div class="publisher-form-body">
+
+                <!-- =================================================
+                     VALIDATION
+                     ================================================= -->
+
+                <div asp-validation-summary="ModelOnly"
+                     class="validation-summary-errors"
+                     role="alert">
+                </div>
+
+
+                <!-- =================================================
+                     THÔNG TIN CƠ BẢN
+                     ================================================= -->
+
+                <h2 class="publisher-section-title">
+
+                    <i class="bi bi-building"
+                       aria-hidden="true"></i>
+
+                    Thông tin nhà xuất bản
+
+                </h2>
+
+
+                <div class="publisher-form-grid">
+
+                    <!-- TÊN -->
+
+                    <div class="publisher-form-group">
+
+                        <label asp-for="Name"
+                               class="publisher-form-label">
+
+                            Tên nhà xuất bản
+
+                            <span class="required-mark"
+                                  aria-hidden="true">
+                                *
+                            </span>
+
+                        </label>
+
+                        <input asp-for="Name"
+                               class="publisher-form-control"
+                               maxlength="255"
+                               autocomplete="organization"
+                               placeholder="Nhập tên nhà xuất bản"
+                               autofocus />
+
+                        <span asp-validation-for="Name"
+                              class="field-validation-error">
+                        </span>
+
+                        <small class="publisher-form-help">
+                            Tên nhà xuất bản là thông tin bắt buộc
+                            và không được trùng với nhà xuất bản khác.
+                        </small>
+
+                    </div>
+
+
+                    <!-- MÃ -->
+
+                    <div class="publisher-form-group">
+
+                        <label asp-for="Code"
+                               class="publisher-form-label">
+
+                            Mã nhà xuất bản
+
+                        </label>
+
+                        <input asp-for="Code"
+                               class="publisher-form-control"
+                               maxlength="50"
+                               autocomplete="off"
+                               placeholder="Ví dụ: NXB001" />
+
+                        <span asp-validation-for="Code"
+                              class="field-validation-error">
+                        </span>
+
+                        <small class="publisher-form-help">
+                            Có thể để trống nếu chưa có mã nhà xuất bản.
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     THÔNG TIN ĐỊA CHỈ
+                     ================================================= -->
+
+                <div class="publisher-section-divider"></div>
+
+                <h2 class="publisher-section-title">
+
+                    <i class="bi bi-geo-alt"
+                       aria-hidden="true"></i>
+
+                    Thông tin địa chỉ
+
+                </h2>
+
+
+                <div class="publisher-form-grid">
+
+                    <!-- ĐỊA CHỈ -->
+
+                    <div class="publisher-form-group publisher-full-width">
+
+                        <label asp-for="Address"
+                               class="publisher-form-label">
+
+                            Địa chỉ
+
+                        </label>
+
+                        <textarea asp-for="Address"
+                                  class="publisher-form-control"
+                                  maxlength="500"
+                                  rows="3"
+                                  autocomplete="street-address"
+                                  placeholder="Nhập địa chỉ nhà xuất bản"></textarea>
+
+                        <span asp-validation-for="Address"
+                              class="field-validation-error">
+                        </span>
+
+                    </div>
+
+
+                    <!-- TỈNH / THÀNH -->
+
+                    <div class="publisher-form-group">
+
+                        <label asp-for="City"
+                               class="publisher-form-label">
+
+                            Tỉnh / Thành phố
+
+                        </label>
+
+                        <input asp-for="City"
+                               class="publisher-form-control"
+                               maxlength="100"
+                               autocomplete="address-level2"
+                               placeholder="Ví dụ: Hà Nội" />
+
+                        <span asp-validation-for="City"
+                              class="field-validation-error">
+                        </span>
+
+                    </div>
+
+
+                    <!-- QUỐC GIA -->
+
+                    <div class="publisher-form-group">
+
+                        <label asp-for="Country"
+                               class="publisher-form-label">
+
+                            Quốc gia
+
+                        </label>
+
+                        <input asp-for="Country"
+                               class="publisher-form-control"
+                               maxlength="100"
+                               autocomplete="country-name"
+                               placeholder="Ví dụ: Việt Nam" />
+
+                        <span asp-validation-for="Country"
+                              class="field-validation-error">
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     WEBSITE
+                     ================================================= -->
+
+                <div class="publisher-section-divider"></div>
+
+                <h2 class="publisher-section-title">
+
+                    <i class="bi bi-globe2"
+                       aria-hidden="true"></i>
+
+                    Thông tin trực tuyến
+
+                </h2>
+
+
+                <div class="publisher-form-group">
+
+                    <label asp-for="Website"
+                           class="publisher-form-label">
+
+                        Website
+
+                    </label>
+
+                    <div class="publisher-website-wrap">
+
+                        <i class="bi bi-link-45deg publisher-website-icon"
+                           aria-hidden="true"></i>
+
+                        <input asp-for="Website"
+                               class="publisher-form-control"
+                               maxlength="255"
+                               type="url"
+                               autocomplete="url"
+                               placeholder="https://www.example.com" />
+
+                    </div>
+
+                    <span asp-validation-for="Website"
+                          class="field-validation-error">
+                    </span>
+
+                    <small class="publisher-form-help">
+                        Nhập địa chỉ website chính thức của nhà xuất bản
+                        nếu có.
+                    </small>
+
+                </div>
+
+
+                <!-- =================================================
+                     INFO
+                     ================================================= -->
+
+                <div class="publisher-info-box">
+
+                    <i class="bi bi-info-circle"
+                       aria-hidden="true"></i>
+
+                    <p>
+                        Các trường có dấu
+                        <strong>*</strong>
+                        là bắt buộc.
+                        Sau khi lưu, hệ thống sẽ kiểm tra tên nhà xuất bản
+                        để tránh tạo dữ liệu trùng lặp.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================================
+                 FOOTER
+                 ===================================================== -->
+
+            <div class="publisher-form-footer">
+
+                <a asp-controller="Publishers"
+                   asp-action="Index"
+                   class="publisher-form-btn publisher-cancel-btn">
+
+                    <i class="bi bi-arrow-left"
+                       aria-hidden="true"></i>
+
+                    Quay lại
+
+                </a>
+
+
+                <button type="submit"
+                        class="publisher-form-btn publisher-save-btn"
+                        id="createPublisherButton">
+
+                    <i class="bi bi-check-lg"
+                       aria-hidden="true"></i>
+
+                    <span>
+                        Lưu nhà xuất bản
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
     </div>
 
+</div>
 
-    <button type="submit" class="btn btn-primary">Lưu</button>
-    <a href="/Publishers" class="btn btn-secondary">Quay lại</a>
-</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+
+            "use strict";
+
+            const form =
+                document.getElementById(
+                    "createPublisherForm"
+                );
+
+            const submitButton =
+                document.getElementById(
+                    "createPublisherButton"
+                );
+
+            if (!form || !submitButton) {
+                return;
+            }
+
+
+            form.addEventListener(
+                "submit",
+                function (event) {
+
+                    /*
+                     * Cho phép jQuery Validate kiểm tra
+                     * dữ liệu phía client trước khi submit.
+                     */
+
+                    if (
+                        typeof window.jQuery !== "undefined" &&
+                        typeof window.jQuery(form).valid === "function"
+                    ) {
+                        if (!window.jQuery(form).valid()) {
+                            return;
+                        }
+                    }
+
+
+                    /*
+                     * Khóa nút sau khi validation thành công
+                     * để tránh submit nhiều lần.
+                     */
+
+                    submitButton.disabled =
+                        true;
+
+                    submitButton.setAttribute(
+                        "aria-busy",
+                        "true"
+                    );
+
+                    submitButton.innerHTML = `
+                        <span class="spinner-border spinner-border-sm"
+                              role="status"
+                              aria-hidden="true"></span>
+                        <span>Đang lưu...</span>
+                    `;
+
+                }
+            );
+
+        })();
+    </script>
+}

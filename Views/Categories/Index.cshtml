@@ -1,23 +1,859 @@
 ﻿@model IEnumerable<ThuVienDienTuApi.Models.Category>
+
 @{
     ViewData["Title"] = "Danh sách thể loại";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 0;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    int pageSize = ViewBag.PageSize ?? 10;
+
+    var categories = Model?.ToList()
+        ?? new List<ThuVienDienTuApi.Models.Category>();
 }
 
-<h2>🏷️ Danh sách thể loại</h2>
-<a class="btn btn-success mb-3" href="/Categories/Create">➕ Thêm thể loại</a>
+<style>
+    /* =========================================================
+           CATEGORY INDEX
+           ========================================================= */
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Tên thể loại</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var category in Model)
-        {
-            <tr>
-                <td>@category.Name</td>
-            </tr>
+    .category-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .category-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .category-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .category-title-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .category-page-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .category-page-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .85rem;
+    }
+
+    .category-create-btn {
+        min-height: 40px;
+        padding: 8px 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border: 1px solid #2563eb;
+        border-radius: 8px;
+        background: #2563eb;
+        color: #fff;
+        font-size: .83rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .category-create-btn:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
         }
-    </tbody>
-</table>
+
+    /* =========================================================
+           ALERT
+           ========================================================= */
+
+    .category-alert {
+        margin-bottom: 18px;
+        border-radius: 9px;
+        font-size: .83rem;
+    }
+
+    /* =========================================================
+           SUMMARY
+           ========================================================= */
+
+    .category-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 15px;
+        padding: 13px 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .category-summary-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #475569;
+        font-size: .8rem;
+    }
+
+        .category-summary-left i {
+            color: #2563eb;
+            font-size: 16px;
+        }
+
+    .category-summary-count {
+        color: #1f2937;
+        font-weight: 700;
+    }
+
+    .category-page-info {
+        color: #94a3b8;
+        font-size: .76rem;
+    }
+
+    /* =========================================================
+           TABLE CARD
+           ========================================================= */
+
+    .category-table-card {
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 6px 25px rgba(15, 23, 42, .04);
+    }
+
+    .category-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .category-table {
+        width: 100%;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        .category-table thead th {
+            padding: 13px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f8fafc;
+            color: #475569;
+            font-size: .75rem;
+            font-weight: 700;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .category-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            font-size: .84rem;
+            vertical-align: middle;
+        }
+
+        .category-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .category-table tbody tr {
+            transition: background-color .18s ease;
+        }
+
+            .category-table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+    /* =========================================================
+           CATEGORY NAME
+           ========================================================= */
+
+    .category-name-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 220px;
+    }
+
+    .category-icon {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 16px;
+    }
+
+    .category-name {
+        color: #1f2937;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    /* =========================================================
+           DESCRIPTION
+           ========================================================= */
+
+    .category-description {
+        max-width: 520px;
+        color: #64748b;
+        line-height: 1.5;
+    }
+
+    .category-description-empty {
+        color: #94a3b8;
+        font-style: italic;
+    }
+
+    /* =========================================================
+           ACTIONS
+           ========================================================= */
+
+    .category-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .category-action {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        font-size: 15px;
+        text-decoration: none;
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+    }
+
+    .category-action-details {
+        border: 1px solid #dbeafe;
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+        .category-action-details:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+    .category-action-edit {
+        border: 1px solid #dbeafe;
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+        .category-action-edit:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+    .category-action-delete {
+        border: 1px solid #fee2e2;
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+        .category-action-delete:hover {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+    /* =========================================================
+           EMPTY STATE
+           ========================================================= */
+
+    .category-empty {
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+    .category-empty-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-size: 26px;
+    }
+
+    .category-empty-title {
+        margin: 0 0 5px;
+        color: #334155;
+        font-size: .95rem;
+        font-weight: 700;
+    }
+
+    .category-empty-text {
+        margin: 0 0 18px;
+        color: #94a3b8;
+        font-size: .8rem;
+    }
+
+    /* =========================================================
+           PAGINATION
+           ========================================================= */
+
+    .category-pagination-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-top: 18px;
+    }
+
+    .category-pagination-info {
+        color: #64748b;
+        font-size: .77rem;
+    }
+
+    .category-pagination {
+        margin: 0;
+    }
+
+        .category-pagination .page-link {
+            min-width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 9px;
+            border-color: #e5e7eb;
+            color: #475569;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+
+            .category-pagination .page-link:hover {
+                background: #eff6ff;
+                color: #2563eb;
+                border-color: #bfdbfe;
+            }
+
+        .category-pagination .page-item.active .page-link {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        .category-pagination .page-item.disabled .page-link {
+            color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .category-page {
+            padding-top: 18px;
+        }
+
+        .category-page-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .category-create-btn {
+            width: 100%;
+        }
+
+        .category-summary {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .category-pagination-wrapper {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .category-pagination {
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 3px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .category-page-title {
+            font-size: 1.25rem;
+        }
+
+        .category-title-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+        }
+
+        .category-action {
+            width: 32px;
+            height: 32px;
+        }
+    }
+</style>
+
+
+<div class="container-fluid category-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="category-page-header">
+
+        <div class="category-title-wrap">
+
+            <div class="category-title-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-tags"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="category-page-title">
+                    Danh sách thể loại
+                </h1>
+
+                <p class="category-page-subtitle">
+                    Quản lý các thể loại tài liệu trong thư viện.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <a asp-controller="Categories"
+           asp-action="Create"
+           class="category-create-btn">
+
+            <i class="bi bi-plus-lg"
+               aria-hidden="true"></i>
+
+            Thêm thể loại
+
+        </a>
+
+    </div>
+
+
+    <!-- =====================================================
+         TEMP DATA MESSAGE
+         ===================================================== -->
+    @if (TempData["Success"] is string successMessage)
+    {
+        <div class="alert alert-success category-alert"
+             role="alert">
+
+            <i class="bi bi-check-circle me-1"
+               aria-hidden="true"></i>
+
+            @successMessage
+
+        </div>
+    }
+
+    @if (TempData["Error"] is string errorMessage)
+    {
+        <div class="alert alert-danger category-alert"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle me-1"
+               aria-hidden="true"></i>
+
+            @errorMessage
+
+        </div>
+    }
+
+
+    <!-- =====================================================
+         SUMMARY
+         ===================================================== -->
+
+    <div class="category-summary">
+
+        <div class="category-summary-left">
+
+            <i class="bi bi-collection"
+               aria-hidden="true"></i>
+
+            <span>
+                Tổng số thể loại:
+                <span class="category-summary-count">
+                    @totalItems
+                </span>
+            </span>
+
+        </div>
+
+
+        @if (totalItems > 0)
+        {
+            <div class="category-page-info">
+
+                Trang
+                <strong>
+                    @currentPage
+                </strong>
+                /
+                <strong>
+                    @totalPages
+                </strong>
+
+                · @pageSize thể loại/trang
+
+            </div>
+        }
+
+    </div>
+
+
+    <!-- =====================================================
+         TABLE
+         ===================================================== -->
+
+    <div class="category-table-card">
+
+        @if (categories.Count > 0)
+        {
+            <div class="category-table-wrapper">
+
+                <table class="category-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th style="width: 55%;">
+                                Thể loại
+                            </th>
+
+                            <th>
+                                Mô tả
+                            </th>
+
+                            <th style="width: 145px;"
+                                class="text-end">
+                                Hành động
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        @foreach (var category in categories)
+                        {
+                            <tr>
+
+                                <!-- TÊN -->
+
+                                <td>
+
+                                    <div class="category-name-wrap">
+
+                                        <div class="category-icon"
+                                             aria-hidden="true">
+
+                                            <i class="bi bi-tag"></i>
+
+                                        </div>
+
+                                        <div class="category-name">
+                                            @category.Name
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- MÔ TẢ -->
+
+                                <td>
+
+                                    @if (!string.IsNullOrWhiteSpace(category.Description))
+                                    {
+                                        <div class="category-description">
+
+                                            @{
+                                                var description =
+                                                category.Description.Trim();
+
+                                                if (description.Length > 180)
+                                                {
+                                                    description =
+                                                    description.Substring(0, 180)
+                                                    + "...";
+                                                }
+                                            }
+
+                                            @description
+
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="category-description-empty">
+                                            Chưa có mô tả
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- ACTIONS -->
+
+                                <td>
+
+                                    <div class="category-actions">
+
+                                        <!-- CHI TIẾT -->
+
+                                        <a asp-controller="Categories"
+                                           asp-action="Details"
+                                           asp-route-id="@category.Id"
+                                           class="category-action category-action-details"
+                                           title="Chi tiết"
+                                           aria-label="Chi tiết @category.Name">
+
+                                            <i class="bi bi-eye"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+
+                                        <!-- SỬA -->
+
+                                        <a asp-controller="Categories"
+                                           asp-action="Edit"
+                                           asp-route-id="@category.Id"
+                                           class="category-action category-action-edit"
+                                           title="Chỉnh sửa"
+                                           aria-label="Chỉnh sửa @category.Name">
+
+                                            <i class="bi bi-pencil"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+
+                                        <!-- XÓA -->
+
+                                        <a asp-controller="Categories"
+                                           asp-action="Delete"
+                                           asp-route-id="@category.Id"
+                                           class="category-action category-action-delete"
+                                           title="Xóa"
+                                           aria-label="Xóa @category.Name">
+
+                                            <i class="bi bi-trash3"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <!-- =================================================
+                 EMPTY STATE
+                 ================================================= -->
+
+            <div class="category-empty">
+
+                <div class="category-empty-icon"
+                     aria-hidden="true">
+
+                    <i class="bi bi-tags"></i>
+
+                </div>
+
+                <h2 class="category-empty-title">
+                    Chưa có thể loại
+                </h2>
+
+                <p class="category-empty-text">
+                    Hệ thống chưa có thể loại tài liệu nào.
+                </p>
+
+                <a asp-controller="Categories"
+                   asp-action="Create"
+                   class="category-create-btn">
+
+                    <i class="bi bi-plus-lg"
+                       aria-hidden="true"></i>
+
+                    Thêm thể loại đầu tiên
+
+                </a>
+
+            </div>
+        }
+
+    </div>
+
+
+    <!-- =====================================================
+         PAGINATION
+         ===================================================== -->
+    @if (totalPages > 1)
+    {
+        <div class="category-pagination-wrapper">
+
+            <div class="category-pagination-info">
+
+                Hiển thị trang
+                <strong>@currentPage</strong>
+                trên
+                <strong>@totalPages</strong>
+
+            </div>
+
+
+            <nav aria-label="Phân trang thể loại">
+
+                <ul class="pagination category-pagination">
+
+                    <!-- TRƯỚC -->
+
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                        @if (currentPage <= 1)
+                        {
+                            <span class="page-link">
+                                <i class="bi bi-chevron-left"></i>
+                            </span>
+                        }
+                        else
+                        {
+                            <a class="page-link"
+                               asp-controller="Categories"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage - 1)"
+                               aria-label="Trang trước">
+
+                                <i class="bi bi-chevron-left"
+                                   aria-hidden="true"></i>
+
+                            </a>
+                        }
+
+                    </li>
+
+
+                    <!-- CÁC TRANG -->
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+
+                            <a class="page-link"
+                               asp-controller="Categories"
+                               asp-action="Index"
+                               asp-route-page="@i"
+                               aria-current="@(i == currentPage ? "page" : null)">
+
+                                @i
+
+                            </a>
+
+                        </li>
+                    }
+
+
+                    <!-- TIẾP -->
+
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                        @if (currentPage >= totalPages)
+                        {
+                            <span class="page-link">
+                                <i class="bi bi-chevron-right"></i>
+                            </span>
+                        }
+                        else
+                        {
+                            <a class="page-link"
+                               asp-controller="Categories"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage + 1)"
+                               aria-label="Trang tiếp theo">
+
+                                <i class="bi bi-chevron-right"
+                                   aria-hidden="true"></i>
+
+                            </a>
+                        }
+
+                    </li>
+
+                </ul>
+
+            </nav>
+
+        </div>
+    }
+
+</div>

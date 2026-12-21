@@ -1,0 +1,585 @@
+﻿/* ==========================================================
+   LIBRARY SEARCH
+========================================================== */
+
+.library-search-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+/* ==========================================================
+   SEARCH PANEL
+========================================================== */
+
+.library-search-panel[hidden] {
+    display: none !important;
+}
+
+.library-search-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    width: 100%;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+    box-shadow: 0 18px 40px rgba(15,23,42,.12);
+    z-index: 999;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: .2s;
+}
+
+    .library-search-panel.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+.library-search-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid #eef2f7;
+    background: #fafcff;
+}
+
+.library-search-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.library-search-body {
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+
+
+/* ==========================================
+   SEARCH HISTORY
+========================================== */
+
+.history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 1px solid #edf2f7;
+    cursor: pointer;
+    transition: .2s;
+    background: #fff;
+}
+
+    .history-item:hover {
+        background: #f8fbff;
+    }
+
+.history-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    color: #334155;
+}
+
+    .history-left span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .history-left i {
+        color: #64748b;
+        flex-shrink: 0;
+    }
+
+.history-remove {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    outline: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+    .history-remove:hover {
+        background: #fee2e2;
+        color: #ef4444;
+    }
+
+    .history-remove i {
+        pointer-events: none;
+    }
+
+
+
+.search-empty {
+    padding: 50px 20px;
+    text-align: center;
+    color: #64748b;
+}
+
+    .search-empty i {
+        font-size: 42px;
+        margin-bottom: 12px;
+        color: #94a3b8;
+    }
+
+.library-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 68px;
+    background: #fff;
+    border: 1px solid #dbe3ef;
+    border-radius: 18px;
+    overflow: visible;
+    transition: all .2s ease;
+    box-shadow: 0 4px 18px rgba(15,23,42,.05);
+}
+
+
+    .library-search:hover {
+        border-color: #cbd5e1;
+    }
+
+
+    .library-search:focus-within {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 4px rgba(37,99,235,.08);
+    }
+
+.library-search-type {
+    position: relative;
+    width: 220px;
+    min-width: 220px;
+    height: 100%;
+    flex-shrink: 0;
+    border-right: 1px solid #edf2f7;
+}
+
+.search-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.library-search-type-button {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border: none;
+    background: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+
+    .library-search-type-button:hover {
+        background: #f8fafc;
+    }
+
+
+    /* Chỉ áp dụng hiệu ứng cho chevron trên nút chọn chế độ.
+       Không tác động đến icon bên trong danh sách dropdown. */
+    .library-search-type-button > i {
+        flex: 0 0 auto;
+        transition: transform .25s ease;
+        transform: rotate(0deg);
+    }
+
+    .library-search-type.open > .library-search-type-button > i,
+    .library-search-type-button[aria-expanded="true"] > i {
+        transform: rotate(180deg);
+    }
+
+/* ==========================================================
+   SEARCH DROPDOWN
+========================================================== */
+
+.library-search-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    width: 360px;
+    max-height: 520px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+    box-shadow: 0 16px 36px rgba(15,23,42,.12);
+    overflow-y: auto;
+    overflow-x: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: .18s;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+}
+
+.library-search-type.open
+.library-search-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.library-search-input {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 22px;
+}
+
+
+    .library-search-input i {
+        font-size: 18px;
+        color: #64748b;
+    }
+
+
+    .library-search-input input {
+        flex: 1;
+        border: none;
+        outline: none;
+        font-size: 15px;
+        background: none;
+    }
+
+
+        .library-search-input input::placeholder {
+            color: #94a3b8;
+        }
+
+.library-search-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 100%;
+    padding-right: 16px;
+}
+
+.library-search-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    background: #2563eb;
+    color: #fff;
+    height: 46px;
+    min-width: 140px;
+    padding: 0 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: .25s;
+}
+
+
+    .library-search-primary i {
+        margin: 0;
+        width: 18px;
+        text-align: center;
+    }
+
+    .library-search-primary:hover {
+        background: #1d4ed8;
+    }
+
+.library-search-filter {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 12px;
+    background: #f8fafc;
+    transition: .25s;
+}
+
+    .library-search-filter i {
+        font-size: 18px;
+        margin: 0;
+    }
+
+
+    .library-search-filter:hover {
+        background: #eef2ff;
+    }
+
+.library-search-icon {
+    background: none;
+    border: none;
+    color: #94a3b8;
+}
+
+
+    .library-search-icon:hover {
+        color: #ef4444;
+    }
+
+.search-type-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 72px;
+    padding: 16px 20px;
+    border: none;
+    border-bottom: 1px solid #edf2f7;
+    background: #fff;
+    cursor: pointer;
+    text-align: left;
+    transition: .18s;
+}
+
+
+    .search-type-item:hover {
+        background: #f8fbff;
+    }
+
+    .search-type-item.active {
+        background: #eef5ff;
+        box-shadow: inset 3px 0 0 #2563eb;
+    }
+
+    /* Chỉ tạo nền cho icon minh họa đầu tiên của mỗi lựa chọn. */
+    .search-type-item > i:first-child {
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 40px;
+        border-radius: 10px;
+        background: #eef4ff;
+        color: #2563eb;
+        font-size: 18px;
+        transition: background .2s ease, color .2s ease;
+        transform: none !important;
+    }
+
+    /* Nội dung tiêu đề/mô tả (markup dùng span, không phải div). */
+    .search-type-item > span {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-width: 0;
+        gap: 3px;
+    }
+
+    .search-type-item:last-child {
+        border-bottom: none;
+    }
+
+    /* Hover chỉ đổi màu icon minh họa, không đổi icon dấu tích. */
+    .search-type-item:hover > i:first-child {
+        background: #2563eb;
+        color: #fff;
+    }
+
+    /* Dấu tích ở cuối hàng: không xoay, không nhận nền hover. */
+    .search-type-item > .search-type-check {
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 24px;
+        margin-left: auto;
+        border-radius: 7px;
+        background: transparent;
+        color: #2563eb;
+        font-size: 18px;
+        opacity: 0;
+        transition: opacity .18s ease;
+        transform: none !important;
+    }
+
+    .search-type-item.active > .search-type-check {
+        opacity: 1;
+    }
+
+    .search-type-item strong {
+        display: block;
+        color: #111827;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .search-type-item small {
+        display: block;
+        margin-top: 2px;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+
+.library-search-dropdown::-webkit-scrollbar {
+    width: 7px;
+}
+
+.library-search-dropdown::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 50px;
+}
+
+.library-search-dropdown::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.library-search-dropdown::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient( 90deg, #2563eb, #3b82f6 );
+}
+
+@media(max-width:992px) {
+
+    .library-search-dropdown {
+        width: 100%;
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width:768px) {
+
+    .library-search-type {
+        width: 180px;
+        min-width: 180px;
+    }
+
+    .library-search-dropdown {
+        width: 100%;
+        left: 0;
+        right: 0;
+    }
+}
+
+
+/* ==========================================================
+   SEARCH RESULT
+========================================================== */
+
+.library-search-result {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 14px 18px;
+    border-bottom: 1px solid #edf2f7;
+    cursor: pointer;
+    transition: .2s;
+}
+
+    .library-search-result:hover {
+        background: #f8fbff;
+    }
+
+.search-book-image {
+    width: 72px;
+    min-width: 72px;
+}
+
+    .search-book-image img {
+        width: 72px;
+        height: 96px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        display: block;
+    }
+
+.search-book-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.search-book-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.search-book-author,
+.search-book-category {
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.search-book-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #475569;
+}
+
+.search-book-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+.search-view-all {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #fff;
+    padding: 12px 16px;
+    border-bottom: 1px solid #edf2f7;
+}
+
+    .search-view-all .btn {
+        width: 100%;
+        border-radius: 10px;
+    }
+
+
+/* Trạng thái đang tải trong danh sách gợi ý */
+.search-loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 16px;
+    color: #64748b;
+    font-size: 14px;
+}

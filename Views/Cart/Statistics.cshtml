@@ -1,0 +1,360 @@
+﻿@model dynamic
+
+@{
+    ViewData["Title"] = "Thống kê giỏ sách";
+
+    var cartChart = ViewBag.CartChart ?? new List<dynamic>();
+}
+
+<style>
+
+    .dashboard-title{
+    font-weight:700;
+    }
+
+    .kpi-card{
+    border-radius:16px;
+    transition:all .25s ease;
+    }
+
+    .kpi-card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 12px 30px rgba(0,0,0,.08);
+    }
+
+    .kpi-icon{
+    width:52px;
+    height:52px;
+    border-radius:14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:1.4rem;
+    color:#fff;
+    }
+
+    .card{
+    border-radius:16px;
+    }
+
+    .table th{
+    font-weight:600;
+    font-size:.85rem;
+    text-transform:uppercase;
+    color:#6c757d;
+    }
+
+    .table td{
+    font-size:.9rem;
+    }
+
+</style>
+
+
+<!-- TITLE -->
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h3 class="dashboard-title">
+
+        <i class="fas fa-shopping-cart me-2 text-primary"></i>
+        Thống kê giỏ sách
+
+    </h3>
+
+</div>
+
+
+<!-- KPI -->
+
+<div class="row g-4 mb-4">
+
+
+    <div class="col-md-4">
+
+        <div class="card kpi-card shadow-sm border-0">
+
+            <div class="card-body d-flex justify-content-between align-items-center">
+
+                <div>
+
+                    <small class="text-muted">Tổng giỏ</small>
+                    <h3 class="fw-bold mb-1">@Model.totalCarts</h3>
+
+                </div>
+
+                <div class="kpi-icon bg-primary">
+
+                    <i class="fas fa-shopping-cart"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="col-md-4">
+
+        <div class="card kpi-card shadow-sm border-0">
+
+            <div class="card-body d-flex justify-content-between align-items-center">
+
+                <div>
+
+                    <small class="text-muted">Sách trong giỏ</small>
+                    <h3 class="fw-bold mb-1">@Model.totalItems</h3>
+
+                </div>
+
+                <div class="kpi-icon bg-success">
+
+                    <i class="fas fa-book"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="col-md-4">
+
+        <div class="card kpi-card shadow-sm border-0">
+
+            <div class="card-body d-flex justify-content-between align-items-center">
+
+                <div>
+
+                    <small class="text-muted">Giỏ hoạt động</small>
+                    <h3 class="fw-bold mb-1">@Model.activeCarts</h3>
+
+                </div>
+
+                <div class="kpi-icon bg-warning">
+
+                    <i class="fas fa-clock"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- CHART -->
+
+<div class="row g-4 mb-4">
+
+    <div class="col-md-12">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-chart-line me-2 text-success"></i>
+                    Hoạt động thêm giỏ (7 ngày)
+
+                </h6>
+
+                <canvas id="cartChart" height="100"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- TABLES -->
+
+<div class="row g-4">
+
+
+    <div class="col-md-6">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-fire me-2 text-danger"></i>
+                    Sách được thêm nhiều nhất
+
+                </h6>
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Sách</th>
+                            <th class="text-end">Số lần</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @if (ViewBag.TopBooks != null)
+                        {
+                            foreach (var b in ViewBag.TopBooks)
+                            {
+
+                                <tr>
+
+                                    <td>@b.Title</td>
+
+                                    <td class="text-end fw-semibold">
+                                        @b.Count
+                                    </td>
+
+                                </tr>
+
+                            }
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="col-md-6">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-user me-2 text-warning"></i>
+                    Người dùng thêm giỏ nhiều nhất
+
+                </h6>
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Người dùng</th>
+                            <th class="text-end">Số sách</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @if (ViewBag.TopUsers != null)
+                        {
+                            foreach (var u in ViewBag.TopUsers)
+                            {
+
+                                <tr>
+
+                                    <td>@u.FullName</td>
+
+                                    <td class="text-end fw-semibold">
+                                        @u.Count
+                                    </td>
+
+                                </tr>
+
+                            }
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+@section Scripts {
+
+    <script>
+
+        const chartData =
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(cartChart));
+
+        const labels=[];
+        const counts=[];
+
+        for(let i=6;i>=0;i--){
+
+        const d=new Date();
+        d.setDate(d.getDate()-i);
+
+        const dateStr=d.toISOString().split('T')[0];
+
+        labels.push(
+        d.toLocaleDateString('vi-VN',{weekday:'short'})
+        );
+
+        const item=chartData.find(x=>x.date.startsWith(dateStr));
+
+        counts.push(item?item.count:0);
+
+        }
+
+        new Chart(document.getElementById("cartChart"),{
+
+        type:"line",
+
+        data:{
+        labels:labels,
+        datasets:[{
+        label:"Thêm vào giỏ",
+        data:counts,
+        borderColor:"#0d6efd",
+        tension:0.4,
+        fill:false
+        }]
+        },
+
+        options:{
+        responsive:true,
+        plugins:{legend:{position:'bottom'}},
+        scales:{y:{beginAtZero:true}}
+        }
+
+        })
+
+    </script>
+
+}

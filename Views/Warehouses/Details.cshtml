@@ -1,0 +1,1185 @@
+﻿@model ThuVienDienTuApi.Models.Warehouse
+
+@{
+    ViewData["Title"] = "Chi tiết kho";
+
+    var bookCount = ViewBag.BookCount is int count ? count : 0;
+    var nextNumber = Model.NextAccessionNumber > 0 ? Model.NextAccessionNumber : 1;
+    var numberLength = Model.AccessionNumberLength >= 1 && Model.AccessionNumberLength <= 12
+        ? Model.AccessionNumberLength
+        : 6;
+    var nextAccessionCode = string.IsNullOrWhiteSpace(Model.AccessionPrefix)
+        ? "Chưa cấu hình"
+        : $"{Model.AccessionPrefix}-{nextNumber.ToString($"D{numberLength}")}";
+
+    var bookList = ViewBag.BookList;
+    var bookKeyword = ViewBag.BookKeyword as string;
+    var bookCurrentPage = ViewBag.BookCurrentPage is int currentPage ? currentPage : 1;
+    var bookTotalPages = ViewBag.BookTotalPages is int totalPages ? totalPages : 0;
+    var bookTotalItems = ViewBag.BookTotalItems is int totalItems ? totalItems : 0;
+}
+
+<style>
+    .warehouse-detail-page {
+        padding: 24px 0 50px;
+    }
+
+    .warehouse-detail-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .warehouse-detail-heading {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .warehouse-detail-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 22px;
+    }
+
+    .warehouse-detail-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.4rem;
+        font-weight: 700;
+    }
+
+    .warehouse-detail-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .84rem;
+    }
+
+    .warehouse-detail-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .warehouse-detail-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 39px;
+        padding: 8px 13px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: .82rem;
+        font-weight: 600;
+        transition: .15s ease;
+    }
+
+        .warehouse-detail-btn.edit {
+            background: #2563eb;
+            color: #fff;
+            border: 1px solid #2563eb;
+        }
+
+            .warehouse-detail-btn.edit:hover {
+                background: #1d4ed8;
+                border-color: #1d4ed8;
+                color: #fff;
+            }
+
+        .warehouse-detail-btn.back {
+            background: #fff;
+            color: #475569;
+            border: 1px solid #d1d5db;
+        }
+
+            .warehouse-detail-btn.back:hover {
+                background: #f8fafc;
+                color: #1e293b;
+            }
+
+    .warehouse-overview {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .warehouse-overview-card {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+        padding: 17px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(15,23,42,.03);
+    }
+
+    .warehouse-overview-icon {
+        width: 43px;
+        height: 43px;
+        min-width: 43px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        font-size: 19px;
+    }
+
+        .warehouse-overview-icon.books {
+            color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .warehouse-overview-icon.status {
+            color: #059669;
+            background: #ecfdf5;
+        }
+
+        .warehouse-overview-icon.code {
+            color: #7c3aed;
+            background: #f5f3ff;
+        }
+
+    .warehouse-overview-label {
+        color: #64748b;
+        font-size: .77rem;
+    }
+
+    .warehouse-overview-value {
+        margin-top: 2px;
+        color: #1e293b;
+        font-size: 1.25rem;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+    }
+
+    .warehouse-detail-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow: 0 5px 22px rgba(15,23,42,.04);
+    }
+
+    .warehouse-detail-card-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+        .warehouse-detail-card-header h2 {
+            margin: 0;
+            color: #334155;
+            font-size: .96rem;
+            font-weight: 700;
+        }
+
+    .warehouse-detail-body {
+        padding: 25px;
+    }
+
+    .warehouse-detail-section + .warehouse-detail-section {
+        margin-top: 26px;
+        padding-top: 23px;
+        border-top: 1px solid #eef2f7;
+    }
+
+    .warehouse-section-title {
+        margin: 0 0 18px;
+        color: #334155;
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .warehouse-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 30px;
+    }
+
+    .warehouse-detail-field {
+        min-width: 0;
+    }
+
+    .warehouse-detail-label {
+        margin-bottom: 6px;
+        color: #94a3b8;
+        font-size: .75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .025em;
+    }
+
+    .warehouse-detail-value {
+        color: #334155;
+        font-size: .9rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .warehouse-detail-description {
+        color: #475569;
+        font-size: .87rem;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .warehouse-code {
+        display: inline-flex;
+        padding: 6px 10px;
+        border-radius: 7px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: .82rem;
+        font-weight: 750;
+    }
+
+    .warehouse-accession-code {
+        display: inline-flex;
+        padding: 7px 11px;
+        border: 1px dashed #bfdbfe;
+        border-radius: 8px;
+        background: #f8fbff;
+        color: #1d4ed8;
+        font-size: .9rem;
+        font-weight: 750;
+        letter-spacing: .035em;
+    }
+
+    .warehouse-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: .78rem;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+        .warehouse-status.active {
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .warehouse-status.inactive {
+            background: #fff7ed;
+            color: #b45309;
+        }
+
+        .warehouse-status i {
+            font-size: 8px;
+        }
+
+    .warehouse-detail-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 22px;
+        padding: 15px 22px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+        color: #64748b;
+        font-size: .78rem;
+    }
+
+    .warehouse-detail-note {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border: 1px solid #dbeafe;
+        border-radius: 9px;
+        background: #eff6ff;
+        color: #475569;
+        font-size: .8rem;
+        line-height: 1.6;
+    }
+
+    @@media(max-width:768px) {
+        .warehouse-overview {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media(max-width:650px) {
+        .warehouse-detail-header {
+            flex-direction: column;
+        }
+
+        .warehouse-detail-actions {
+            width: 100%;
+        }
+
+        .warehouse-detail-btn {
+            flex: 1;
+        }
+
+        .warehouse-detail-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .warehouse-detail-body {
+            padding: 20px;
+        }
+
+        .warehouse-detail-card-header {
+            padding: 16px 18px;
+        }
+    }
+
+    .warehouse-books-section {
+        margin-top: 22px;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow: 0 5px 22px rgba(15,23,42,.04);
+    }
+
+    .warehouse-books-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 18px 22px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+        .warehouse-books-toolbar h2 {
+            margin: 0;
+            color: #334155;
+            font-size: .98rem;
+            font-weight: 700;
+        }
+
+    .warehouse-books-search {
+        display: flex;
+        gap: 8px;
+        width: min(100%, 420px);
+    }
+
+        .warehouse-books-search input {
+            min-width: 0;
+            flex: 1;
+            min-height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 7px 11px;
+            font-size: .84rem;
+        }
+
+        .warehouse-books-search button {
+            border: 0;
+            border-radius: 8px;
+            padding: 7px 13px;
+            background: #2563eb;
+            color: #fff;
+            font-size: .82rem;
+            font-weight: 600;
+        }
+
+    .warehouse-books-table-wrap {
+        overflow-x: auto;
+    }
+
+    .warehouse-books-table {
+        width: 100%;
+        min-width: 1320px;
+        border-collapse: collapse;
+    }
+
+        .warehouse-books-table th {
+            padding: 12px 15px;
+            background: #f8fafc;
+            color: #64748b;
+            text-align: left;
+            white-space: nowrap;
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .025em;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .warehouse-books-table td {
+            padding: 13px 15px;
+            color: #475569;
+            font-size: .83rem;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .warehouse-books-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .warehouse-book-title {
+        color: #1e293b;
+        font-weight: 650;
+        min-width: 230px;
+    }
+
+    .warehouse-book-sub {
+        margin-top: 3px;
+        color: #94a3b8;
+        font-size: .74rem;
+    }
+
+    .warehouse-book-creator {
+        color: #334155;
+        font-weight: 600;
+    }
+
+    .warehouse-book-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .warehouse-book-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-height: 31px;
+        padding: 5px 8px;
+        border: 1px solid #dbe2ea;
+        border-radius: 7px;
+        background: #fff;
+        color: #475569;
+        text-decoration: none;
+        font-size: .74rem;
+        font-weight: 650;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: .15s ease;
+    }
+
+        .warehouse-book-action.view {
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+            background: #eff6ff;
+        }
+
+        .warehouse-book-action.edit {
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+
+        .warehouse-book-action.remove {
+            color: #b45309;
+            border-color: #fed7aa;
+            background: #fff7ed;
+        }
+
+        .warehouse-book-action:hover {
+            filter: brightness(.97);
+            transform: translateY(-1px);
+        }
+
+        .warehouse-book-action:focus-visible {
+            outline: 3px solid rgba(37,99,235,.2);
+            outline-offset: 2px;
+        }
+
+    .warehouse-books-empty {
+        padding: 34px 18px;
+        text-align: center;
+        color: #94a3b8;
+        font-size: .85rem;
+    }
+
+    .warehouse-books-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 14px 18px;
+        border-top: 1px solid #e5e7eb;
+        color: #64748b;
+        font-size: .8rem;
+    }
+
+        .warehouse-books-pagination a {
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 11px;
+            margin-left: 5px;
+            border: 1px solid #dbe2ea;
+            border-radius: 7px;
+            color: #334155;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+            .warehouse-books-pagination a:hover {
+                background: #eff6ff;
+                border-color: #bfdbfe;
+                color: #1d4ed8;
+            }
+
+
+    /* Modal xác nhận gỡ sách - không dùng hộp thoại confirm() của trình duyệt */
+    .warehouse-confirm-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background: rgba(15, 23, 42, .58);
+        backdrop-filter: blur(3px);
+    }
+
+        .warehouse-confirm-backdrop.is-open {
+            display: flex;
+        }
+
+    .warehouse-confirm-dialog {
+        width: min(100%, 460px);
+        overflow: hidden;
+        border: 1px solid rgba(226, 232, 240, .9);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 24px 70px rgba(15, 23, 42, .25);
+        animation: warehouseModalIn .16s ease-out;
+    }
+
+    @@keyframes warehouseModalIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px) scale(.985);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .warehouse-confirm-head {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 20px 22px 15px;
+    }
+
+    .warehouse-confirm-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        border-radius: 13px;
+        background: #fff7ed;
+        color: #c2410c;
+        font-size: 20px;
+    }
+
+    .warehouse-confirm-title {
+        margin: 0;
+        color: #172033;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .warehouse-confirm-body {
+        padding: 0 22px 20px;
+        color: #64748b;
+        font-size: .88rem;
+        line-height: 1.65;
+    }
+
+    .warehouse-confirm-book {
+        display: block;
+        margin-top: 8px;
+        color: #1e293b;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .warehouse-confirm-note {
+        display: flex;
+        gap: 9px;
+        margin-top: 14px;
+        padding: 11px 12px;
+        border: 1px solid #dbeafe;
+        border-radius: 9px;
+        background: #eff6ff;
+        color: #1e40af;
+        font-size: .8rem;
+        line-height: 1.55;
+    }
+
+    .warehouse-confirm-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 22px 18px;
+        border-top: 1px solid #eef2f7;
+        background: #fafbfc;
+    }
+
+    .warehouse-confirm-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 94px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border: 1px solid #dbe2ea;
+        border-radius: 8px;
+        background: #fff;
+        color: #475569;
+        font-size: .82rem;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+        .warehouse-confirm-btn.danger {
+            border-color: #c2410c;
+            background: #c2410c;
+            color: #fff;
+        }
+
+        .warehouse-confirm-btn:disabled {
+            opacity: .65;
+            cursor: wait;
+        }
+
+    @@media(max-width:480px) {
+        .warehouse-confirm-actions {
+            flex-direction: column-reverse;
+        }
+
+        .warehouse-confirm-btn {
+            width: 100%;
+        }
+    }
+
+</style>
+
+<div class="container-fluid warehouse-detail-page">
+    <div class="warehouse-detail-header">
+        <div class="warehouse-detail-heading">
+            <div class="warehouse-detail-icon">
+                <i class="bi bi-building"></i>
+            </div>
+            <div>
+                <h1 class="warehouse-detail-title">Chi tiết kho lưu trữ</h1>
+                <p class="warehouse-detail-subtitle">
+                    Thông tin kho, số đầu sách đang quản lý và cấu hình đăng ký cá biệt.
+                </p>
+            </div>
+        </div>
+
+        <div class="warehouse-detail-actions">
+            <a href="@Url.Action("Index", "Warehouses")" class="warehouse-detail-btn back">
+                <i class="bi bi-arrow-left"></i>
+                Danh sách
+            </a>
+            <a href="@Url.Action("Edit", "Warehouses", new { id = Model.Id })"
+               class="warehouse-detail-btn edit">
+                <i class="bi bi-pencil"></i>
+                Chỉnh sửa
+            </a>
+        </div>
+    </div>
+
+    <div class="warehouse-overview">
+        <div class="warehouse-overview-card">
+            <div class="warehouse-overview-icon books">
+                <i class="bi bi-book"></i>
+            </div>
+            <div>
+                <div class="warehouse-overview-label">Số đầu sách trong kho</div>
+                <div class="warehouse-overview-value">@bookCount.ToString("N0")</div>
+            </div>
+        </div>
+
+        <div class="warehouse-overview-card">
+            <div class="warehouse-overview-icon status">
+                <i class="bi bi-activity"></i>
+            </div>
+            <div>
+                <div class="warehouse-overview-label">Trạng thái kho</div>
+                <div class="warehouse-overview-value" style="font-size:1rem">
+                    @(Model.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
+                </div>
+            </div>
+        </div>
+
+        <div class="warehouse-overview-card">
+            <div class="warehouse-overview-icon code">
+                <i class="bi bi-upc-scan"></i>
+            </div>
+            <div>
+                <div class="warehouse-overview-label">Ký hiệu ĐKCB</div>
+                <div class="warehouse-overview-value">
+                    @(string.IsNullOrWhiteSpace(Model.AccessionPrefix) ? "Chưa cấu hình" : Model.AccessionPrefix)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="warehouse-detail-card">
+        <div class="warehouse-detail-card-header">
+            <h2>
+                <i class="bi bi-info-circle text-primary me-2"></i>
+                Thông tin kho
+            </h2>
+
+            <span class="warehouse-status @(Model.IsActive ? "active" : "inactive")">
+                <i class="bi bi-circle-fill"></i>
+                @(Model.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
+            </span>
+        </div>
+
+        <div class="warehouse-detail-body">
+            <section class="warehouse-detail-section">
+                <h3 class="warehouse-section-title">
+                    <i class="bi bi-building me-1 text-primary"></i>
+                    Thông tin chung
+                </h3>
+
+                <div class="warehouse-detail-grid">
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Mã kho</div>
+                        <div class="warehouse-detail-value">
+                            <span class="warehouse-code">@Model.Code</span>
+                        </div>
+                    </div>
+
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Tên kho</div>
+                        <div class="warehouse-detail-value">@Model.Name</div>
+                    </div>
+
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Người phụ trách</div>
+                        <div class="warehouse-detail-value">
+                            @(string.IsNullOrWhiteSpace(Model.ManagerName)
+                                ? "Chưa phân công"
+                                : Model.ManagerName)
+                        </div>
+                    </div>
+
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Số đầu sách đang thuộc kho</div>
+                        <div class="warehouse-detail-value">@bookCount.ToString("N0") đầu sách</div>
+                    </div>
+
+                    <div class="warehouse-detail-field" style="grid-column:1/-1">
+                        <div class="warehouse-detail-label">Mô tả kho</div>
+                        <div class="warehouse-detail-description">
+                            @(string.IsNullOrWhiteSpace(Model.Description)
+                                ? "Chưa có mô tả."
+                                : Model.Description)
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="warehouse-detail-section">
+                <h3 class="warehouse-section-title">
+                    <i class="bi bi-upc-scan me-1 text-primary"></i>
+                    Cấu hình đăng ký cá biệt (ĐKCB)
+                </h3>
+
+                <div class="warehouse-detail-grid">
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Ký hiệu ĐKCB</div>
+                        <div class="warehouse-detail-value">
+                            @(string.IsNullOrWhiteSpace(Model.AccessionPrefix)
+                                ? "Chưa cấu hình"
+                                : Model.AccessionPrefix)
+                        </div>
+                    </div>
+
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Độ dài phần số</div>
+                        <div class="warehouse-detail-value">
+                            @Model.AccessionNumberLength chữ số
+                        </div>
+                    </div>
+
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Số thứ tự tiếp theo</div>
+                        <div class="warehouse-detail-value">
+                            @Model.NextAccessionNumber.ToString("N0")
+                        </div>
+                    </div>
+
+                    <div class="warehouse-detail-field">
+                        <div class="warehouse-detail-label">Mã ĐKCB dự kiến tiếp theo</div>
+                        <div class="warehouse-detail-value">
+                            <span class="warehouse-accession-code">@nextAccessionCode</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="warehouse-detail-note">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    Mã trên chỉ là mã dự kiến theo bộ đếm hiện tại, không phải xác nhận đã cấp mã.
+                    Số đầu sách được tính theo các bản ghi sách có <code>WarehouseId</code> trỏ đến kho này;
+                    không phải số bản sao vật lý.
+                </div>
+            </section>
+        </div>
+
+        <div class="warehouse-detail-footer">
+            <span>
+                <i class="bi bi-calendar-plus me-1"></i>
+                Ngày tạo:
+                <strong>@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong>
+            </span>
+
+            <span>
+                <i class="bi bi-clock-history me-1"></i>
+                Cập nhật gần nhất:
+                <strong>
+                    @(Model.UpdatedAt.HasValue
+                        ? Model.UpdatedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        : "Chưa cập nhật")
+                </strong>
+            </span>
+        </div>
+    </div>
+</div>
+
+
+<div class="warehouse-books-section">
+    <div class="warehouse-books-toolbar">
+        <div>
+            <h2><i class="bi bi-journals text-primary me-2"></i>Danh sách sách trong kho</h2>
+            <div class="text-muted small mt-1">
+                @bookTotalItems.ToString("N0") đầu sách phù hợp
+            </div>
+        </div>
+
+        <form method="get" asp-action="Details" asp-controller="Warehouses"
+              class="warehouse-books-search">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="text" name="keyword" value="@bookKeyword"
+                   placeholder="Tìm tên sách, ISBN hoặc số ĐKCB..." />
+            <button type="submit"><i class="bi bi-search me-1"></i>Tìm</button>
+        </form>
+    </div>
+
+    @if (bookList != null && ((System.Collections.ICollection)bookList).Count > 0)
+    {
+        <div class="warehouse-books-table-wrap">
+            <table class="warehouse-books-table">
+                <thead>
+                    <tr>
+                        <th style="width:55px">STT</th>
+                        <th>Tên sách</th>
+                        <th>ISBN</th>
+                        <th>Số ĐKCB</th>
+                        <th>Người thêm sách</th>
+                        <th>Ngày thêm</th>
+                        <th>Người chỉnh sửa</th>
+                        <th>Ngày chỉnh sửa</th>
+                        <th class="text-end" style="min-width:230px">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        var rowIndex = (bookCurrentPage - 1) * 10;
+                    }
+                    @foreach (var book in bookList)
+                    {
+                        rowIndex++;
+                        <tr>
+                            <td>@rowIndex</td>
+                            <td>
+                                <div class="warehouse-book-title">@book.Title</div>
+                                <div class="warehouse-book-sub">Mã sách: @book.Id</div>
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace((string?)book.Isbn) ? "—" : book.Isbn)</td>
+                            <td>@(string.IsNullOrWhiteSpace((string?)book.AccessionNumber) ? "—" : book.AccessionNumber)</td>
+                            <td>
+                                <span class="warehouse-book-creator">
+                                    @(string.IsNullOrWhiteSpace((string?)book.CreatedByName)
+                                        ? "Chưa xác định"
+                                        : book.CreatedByName)
+                                </span>
+                            </td>
+                            <td>
+                                @(((DateTime)book.CreatedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                            </td>
+                            <td>
+                                <span class="warehouse-book-creator">
+                                    @(string.IsNullOrWhiteSpace((string?)book.UpdatedByName)
+                                        ? "Chưa chỉnh sửa"
+                                        : book.UpdatedByName)
+                                </span>
+                            </td>
+                            <td>
+                                @(book.UpdatedAt != null
+                                    ? ((DateTime)book.UpdatedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    : "—")
+                            </td>
+                            <td class="text-end">
+                                <div class="warehouse-book-actions">
+                                    <a asp-controller="Books"
+                                       asp-action="Details"
+                                       asp-route-id="@book.Id"
+                                       class="warehouse-book-action view"
+                                       title="Xem chi tiết tài liệu">
+                                        <i class="bi bi-eye"></i><span>Chi tiết</span>
+                                    </a>
+
+                                    <a asp-controller="Books"
+                                       asp-action="Edit"
+                                       asp-route-id="@book.Id"
+                                       class="warehouse-book-action edit"
+                                       title="Chỉnh sửa tài liệu">
+                                        <i class="bi bi-pencil-square"></i><span>Sửa</span>
+                                    </a>
+
+                                    <form asp-controller="Warehouses"
+                                          asp-action="RemoveBookFromWarehouse"
+                                          method="post"
+                                          class="d-inline js-remove-book-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="warehouseId" value="@Model.Id" />
+                                        <input type="hidden" name="bookId" value="@book.Id" />
+                                        <input type="hidden" name="keyword" value="@bookKeyword" />
+                                        <input type="hidden" name="page" value="@bookCurrentPage" />
+                                        <input type="hidden" name="bookTitle" value="@book.Title" />
+                                        <button type="button"
+                                                class="warehouse-book-action remove js-open-remove-modal"
+                                                title="Gỡ tài liệu khỏi kho"
+                                                aria-haspopup="dialog">
+                                            <i class="bi bi-box-arrow-up-right"></i><span>Gỡ khỏi kho</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="warehouse-books-empty">
+            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+            @if (!string.IsNullOrWhiteSpace(bookKeyword))
+            {
+                <span>Không tìm thấy sách phù hợp với từ khóa “@bookKeyword”.</span>
+            }
+            else
+            {
+                <span>Kho này chưa có đầu sách nào.</span>
+            }
+        </div>
+    }
+
+    @if (bookTotalPages > 1)
+    {
+        <div class="warehouse-books-pagination">
+            <span>Trang @bookCurrentPage / @bookTotalPages · Tổng @bookTotalItems.ToString("N0") đầu sách</span>
+            <div>
+                @if (bookCurrentPage > 1)
+                {
+                    <a asp-action="Details" asp-controller="Warehouses"
+                       asp-route-id="@Model.Id" asp-route-keyword="@bookKeyword"
+                       asp-route-page="@(bookCurrentPage - 1)">
+                        <i class="bi bi-chevron-left"></i> Trước
+                    </a>
+                }
+                @if (bookCurrentPage < bookTotalPages)
+                {
+                    <a asp-action="Details" asp-controller="Warehouses"
+                       asp-route-id="@Model.Id" asp-route-keyword="@bookKeyword"
+                       asp-route-page="@(bookCurrentPage + 1)">
+                        Sau <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal xác nhận gỡ sách khỏi kho -->
+<div class="warehouse-confirm-backdrop"
+     id="removeBookConfirmModal"
+     aria-hidden="true">
+    <section class="warehouse-confirm-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="removeBookConfirmTitle"
+             aria-describedby="removeBookConfirmDescription"
+             tabindex="-1">
+        <div class="warehouse-confirm-head">
+            <div class="warehouse-confirm-icon">
+                <i class="bi bi-box-arrow-up-right"></i>
+            </div>
+            <div>
+                <h2 class="warehouse-confirm-title" id="removeBookConfirmTitle">
+                    Xác nhận gỡ sách khỏi kho
+                </h2>
+            </div>
+        </div>
+
+        <div class="warehouse-confirm-body" id="removeBookConfirmDescription">
+            Bạn có chắc chắn muốn gỡ đầu sách này khỏi kho hiện tại không?
+            <span class="warehouse-confirm-book" id="removeBookConfirmName"></span>
+
+            <div class="warehouse-confirm-note">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>
+                    Thao tác này chỉ bỏ liên kết với kho. Thông tin sách, PDF,
+                    ảnh bìa, nội dung đọc và số ĐKCB đã cấp vẫn được giữ nguyên
+                    trong thư viện. Số ĐKCB đã cấp không được sử dụng lại cho
+                    tài liệu khác.
+                </span>
+            </div>
+        </div>
+
+        <div class="warehouse-confirm-actions">
+            <button type="button"
+                    class="warehouse-confirm-btn"
+                    id="cancelRemoveBook">
+                Hủy
+            </button>
+            <button type="button"
+                    class="warehouse-confirm-btn danger"
+                    id="confirmRemoveBook">
+                <i class="bi bi-box-arrow-up-right"></i>
+                <span>Gỡ khỏi kho</span>
+            </button>
+        </div>
+    </section>
+</div>
+
+<script>
+    (function () {
+        "use strict";
+
+        const modal = document.getElementById("removeBookConfirmModal");
+        if (!modal) return;
+
+        const dialog = modal.querySelector(".warehouse-confirm-dialog");
+        const bookName = document.getElementById("removeBookConfirmName");
+        const cancelButton = document.getElementById("cancelRemoveBook");
+        const confirmButton = document.getElementById("confirmRemoveBook");
+
+        let selectedForm = null;
+        let previousFocus = null;
+        let isSubmitting = false;
+
+        function openModal(form, trigger) {
+            if (!form || isSubmitting) return;
+
+            selectedForm = form;
+            previousFocus = trigger || document.activeElement;
+
+            const titleInput = form.querySelector('input[name="bookTitle"]');
+            bookName.textContent = titleInput ? titleInput.value : "Tài liệu được chọn";
+
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+
+            confirmButton.disabled = false;
+            confirmButton.innerHTML =
+                '<i class="bi bi-box-arrow-up-right"></i><span>Gỡ khỏi kho</span>';
+
+            window.setTimeout(function () {
+                cancelButton.focus();
+            }, 0);
+        }
+
+        function closeModal() {
+            if (isSubmitting) return;
+
+            modal.classList.remove("is-open");
+            modal.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+
+            selectedForm = null;
+
+            if (previousFocus && typeof previousFocus.focus === "function") {
+                previousFocus.focus();
+            }
+        }
+
+        document.querySelectorAll(".js-open-remove-modal").forEach(function (button) {
+            button.addEventListener("click", function () {
+                openModal(button.closest(".js-remove-book-form"), button);
+            });
+        });
+
+        cancelButton.addEventListener("click", closeModal);
+
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) closeModal();
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (!modal.classList.contains("is-open")) return;
+
+            if (event.key === "Escape") {
+                event.preventDefault();
+                closeModal();
+                return;
+            }
+
+            if (event.key === "Tab") {
+                const focusable = [cancelButton, confirmButton];
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+        });
+
+        confirmButton.addEventListener("click", function () {
+            if (!selectedForm || isSubmitting) return;
+
+            isSubmitting = true;
+            confirmButton.disabled = true;
+            cancelButton.disabled = true;
+            confirmButton.innerHTML =
+                '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' +
+                '<span>Đang xử lý...</span>';
+
+            // Submit form gốc để giữ nguyên AntiForgeryToken và các hidden field.
+            selectedForm.submit();
+        });
+    })();
+</script>

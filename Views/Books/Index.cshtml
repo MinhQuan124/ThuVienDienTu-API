@@ -1,11 +1,35 @@
 ﻿@model IEnumerable<ThuVienDienTuApi.Models.Book>
+
 @{
     ViewData["Title"] = "Danh sách sách";
 }
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
 <style>
+    .table {
+        font-size: 15px;
+    }
+
+        .table tbody tr {
+            height: 120px;
+        }
+
+            .table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        .table th {
+            white-space: nowrap;
+        }
+
+            .table td:last-child,
+            .table th:last-child {
+                white-space: nowrap;
+            }
+
     .fade-out {
         opacity: 0;
         transform: translateX(-10px);
@@ -49,519 +73,1426 @@
         border-radius: 8px;
     }
 
+    .library-toolbar {
+        background: #fff;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+        border: 1px solid #eef2f7;
+    }
+
+    .library-search-card {
+        margin-top: 20px;
+    }
+
+    .book-cover {
+        width: 70px;
+        height: 100px;
+        object-fit: cover;
+    }
+
+    .book-title-cell {
+        min-width: 260px;
+        max-width: 440px;
+        white-space: normal !important;
+    }
+
+    .book-title-text {
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+    }
+
+    .books-table {
+        width: 100%;
+        min-width: 980px;
+        table-layout: fixed;
+    }
+
+        .books-table th, .books-table td {
+            padding: 12px 10px;
+            vertical-align: middle;
+        }
+
+        .books-table .book-status {
+            line-height: 1.55;
+            min-width: 130px;
+        }
+
+            .books-table .book-status .badge {
+                font-size: 11px;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+        .books-table .book-meta {
+            overflow-wrap: anywhere;
+            line-height: 1.55;
+        }
+
+        .books-table .actions-cell {
+            white-space: nowrap;
+        }
+
+        .books-table .btn-group .btn {
+            padding: 6px 9px;
+        }
+
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    @@media (max-width: 1199.98px) {
+        .content-wrapper {
+            max-width: 100%;
+        }
+
+        .book-title-cell {
+            min-width: 230px;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .library-toolbar {
+            padding: 16px;
+        }
+
+        .books-table {
+            font-size: 13px;
+            min-width: 900px;
+        }
+
+            .books-table th, .books-table td {
+                padding: 9px 7px;
+            }
+    }
+
+    .delete-modal-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 26px;
+    }
+
+    .delete-book-title {
+        word-break: break-word;
+    }
 </style>
 
 <div class="content-wrapper mt-4">
 
-    <h3 class="mb-4">
-        <i class="bi bi-journals"></i> Quản lý sách
-    </h3>
+    <!-- =========================================================
+         HEADER
+    ========================================================== -->
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <a class="btn btn-primary" href="/Books/Create">
-            <i class="bi bi-plus-circle"></i> Thêm sách mới
-        </a>
-        <div class="position-relative" style="min-width: 280px;">
-            <input type="text"
-                   id="searchBox"
-                   class="form-control pe-5"
-                   placeholder="Tìm kiếm sách theo tiêu đề, tác giả...">
+    <div class="d-flex justify-content-between align-items-center mb-4">
 
-            <!-- Nút ❌ để xóa -->
-            <button type="button"
-                    id="clearSearch"
-                    class="btn btn-sm btn-link text-muted position-absolute top-50 end-0 translate-middle-y me-4 p-0 d-none"
-                    style="font-size: 18px; line-height: 1; text-decoration: none">
-                &times;
-            </button>
+        <div>
+            <h3 class="mb-1">
+                <i class="bi bi-journals me-1"></i>
+                Quản lý sách
+            </h3>
 
-            <!-- Spinner loading -->
-            <div id="loadingSearch" class="position-absolute top-50 end-0 translate-middle-y me-3 d-none">
-                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            <small class="text-muted">
+                Quản lý, tra cứu và cập nhật tài liệu trong thư viện.
+            </small>
+        </div>
+
+
+
+    </div>
+
+
+    <!-- =========================================================
+         STATISTICS
+    ========================================================== -->
+
+    <div class="row mb-4 g-3">
+
+        <!-- TỔNG TÀI LIỆU -->
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Tổng tài liệu
+                    </div>
+
+                    <h3 class="mb-0 mt-1">
+                        @ViewBag.TotalItems
+                    </h3>
+                </div>
             </div>
         </div>
 
-        <div class="mb-3">
-            <span class="badge bg-info text-dark p-2">
-                <i class="bi bi-collection"></i>
-                Tổng số sách: <strong>@ViewBag.TotalItems</strong>
-               
-            </span>
+
+        <!-- EBOOK -->
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Có nội dung đọc trực tuyến
+                    </div>
+
+                    <h3 class="mb-0 mt-1 text-primary">
+                        @ViewBag.TotalTextContent
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- TÀI LIỆU CÓ PDF -->
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tài liệu có tệp PDF</div>
+                    <h3 class="mb-0 mt-1 text-danger">@ViewBag.TotalPdfContent</h3>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- LƯỢT XEM -->
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Tổng lượt xem
+                    </div>
+
+                    <h3 class="mb-0 mt-1 text-warning">
+                        @String.Format(
+                        "{0:N0}",
+                                                ViewBag.TotalViews
+                                                )
+                    </h3>
+                </div>
+            </div>
         </div>
 
     </div>
 
-    <div class="table-responsive shadow-sm rounded-3">
-        <table class="table table-hover align-middle text-center mb-0">
-            <thead class="table-dark">
-                <tr>
-                    <th>Ảnh bìa</th>
-                    <th>Tiêu đề</th>
-                    <th>Tác giả</th>
-                    <th>Thể loại</th>
-                    <th>Nhà xuất bản</th>
-                    <th>ISBN</th>
-                    <th>Loại</th>
-                    <th>Số lượng</th>
-                    <th>Ngày phát hành</th>
-                    <th>Lượt xem</th>
-                    <th>Thao tác</th>
+
+    <!-- =========================================================
+         SEARCH TOOLBAR
+    ========================================================== -->
+
+    <div class="library-toolbar mb-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+
+            <div>
+                <h4 class="mb-1 fw-bold">
+                    Quản lý tài liệu
+                </h4>
+
+                <small class="text-muted">
+                    Tra cứu, quản lý và cập nhật tài liệu trong thư viện.
+                </small>
+            </div>
+
+            <a href="/Books/Create"
+               class="btn btn-primary d-none d-md-inline-flex align-items-center">
+                <i class="bi bi-plus-lg me-2"></i>
+                Thêm tài liệu
+            </a>
+
+        </div>
+
+
+        <div class="library-search-card">
+
+            @await Html.PartialAsync(
+                        "~/Views/Shared/Components/SearchBar/_LibrarySearchBar.cshtml"
+                        )
+
+        </div>
+
+        <!-- BỘ LỌC NGƯỜI NHẬP / NGÀY NHẬP / KHO -->
+        @{
+            var createdByOptions = ViewBag.CreatedByOptions as List<string> ?? new List<string>();
+            var warehouseOptions = ViewBag.WarehouseOptions as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>
+                ?? new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+            string selectedCreatedBy = ViewBag.CreatedByName as string ?? "";
+            string selectedWarehouse = ViewBag.WarehouseId as string ?? "";
+        }
+        <form method="get" action="@Url.Action("Index", "Books")" class="mt-3 p-3 rounded-3 border bg-light">
+            <input type="hidden" name="keyword" value="@ViewBag.Keyword" />
+            <input type="hidden" name="mode" value="@ViewBag.Mode" />
+            <input type="hidden" name="pageSize" value="@ViewBag.PageSize" />
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div class="fw-semibold">
+                    <i class="bi bi-funnel me-1"></i> Tra cứu theo người nhập, ngày tạo hồ sơ và kho
+                </div>
+                <small class="text-muted">Có thể kết hợp nhiều điều kiện</small>
+            </div>
+
+            <div class="row g-3 align-items-end">
+                <div class="col-xl-3 col-md-6">
+                    <label for="createdByName" class="form-label fw-semibold">Người nhập</label>
+                    <select id="createdByName" name="createdByName" class="form-select">
+                        <option value="">-- Tất cả người nhập --</option>
+                        @foreach (var person in createdByOptions)
+                        {
+                            <option value="@person" selected="@(selectedCreatedBy == person)">@person</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-xl-2 col-md-6">
+                    <label for="createdFrom" class="form-label fw-semibold">Từ ngày tạo hồ sơ</label>
+                    <input id="createdFrom" name="createdFrom" type="date" class="form-control"
+                           value="@ViewBag.CreatedFrom" />
+                </div>
+                <div class="col-xl-2 col-md-6">
+                    <label for="createdTo" class="form-label fw-semibold">Đến ngày tạo hồ sơ</label>
+                    <input id="createdTo" name="createdTo" type="date" class="form-control"
+                           value="@ViewBag.CreatedTo" />
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <label for="warehouseId" class="form-label fw-semibold">Kho lưu trữ</label>
+                    <select id="warehouseId" name="warehouseId" class="form-select">
+                        <option value="">-- Tất cả kho --</option>
+                        <option value="__unassigned" selected="@(selectedWarehouse == "__unassigned")">Chưa phân kho</option>
+                        @foreach (var warehouse in warehouseOptions)
+                        {
+                            <option value="@warehouse.Value" selected="@(selectedWarehouse == warehouse.Value)">@warehouse.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-xl-2 col-md-6 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="bi bi-search me-1"></i> Lọc
+                    </button>
+                    <a href="@Url.Action("Index", "Books")" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+
+        @if (ViewBag.HasCreatorFilter == true)
+        {
+            <section class="mt-3 p-3 p-lg-4 rounded-3 border bg-white"
+                     aria-labelledby="creatorStatsHeading">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h5 id="creatorStatsHeading" class="fw-bold mb-1">
+                            <i class="bi bi-person-check me-2 text-primary"></i>
+                            Thống kê tài liệu đã nhập
+                        </h5>
+                        <div class="text-muted small">
+                            Người nhập: <strong>@selectedCreatedBy</strong>
+                        </div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary border">
+                        Theo điều kiện lọc hiện tại
+                    </span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-6 col-xl-3">
+                        <div class="h-100 rounded-3 border p-3">
+                            <div class="small text-muted">Tổng tài liệu đã nhập</div>
+                            <div class="fs-3 fw-bold text-dark mt-1">
+                                @String.Format("{0:N0}", ViewBag.CreatorBookCount)
+                            </div>
+                            <div class="small text-muted">Tài liệu</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="h-100 rounded-3 border p-3">
+                            <div class="small text-muted">Có tệp PDF</div>
+                            <div class="fs-3 fw-bold text-danger mt-1">
+                                @String.Format("{0:N0}", ViewBag.CreatorPdfCount)
+                            </div>
+                            <div class="small text-muted">Tài liệu</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="h-100 rounded-3 border p-3">
+                            <div class="small text-muted">Có nội dung đọc trực tuyến</div>
+                            <div class="fs-3 fw-bold text-primary mt-1">
+                                @String.Format("{0:N0}", ViewBag.CreatorTextCount)
+                            </div>
+                            <div class="small text-muted">Tài liệu</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="h-100 rounded-3 border p-3">
+                            <div class="small text-muted">Chưa phân kho</div>
+                            <div class="fs-3 fw-bold text-warning mt-1">
+                                @String.Format("{0:N0}", ViewBag.CreatorUnassignedWarehouseCount)
+                            </div>
+                            <div class="small text-muted">Tài liệu</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="small text-muted mt-3">
+                    Số liệu tính trên toàn bộ kết quả phù hợp, không chỉ các dòng đang hiển thị ở trang hiện tại.
+                    Ngày nhập hiện được xác định theo thời điểm tạo hồ sơ tài liệu.
+                </div>
+            </section>
+        }
+
+    </div>
+
+
+    <!-- =========================================================
+         BOOK TABLE
+    ========================================================== -->
+
+    <div class="table-responsive shadow-sm rounded-3 bg-white">
+
+        <table class="table table-hover align-middle mb-0 books-table">
+            <colgroup>
+                <col style="width:78px;" />
+                <col style="width:34%;" />
+                <col style="width:115px;" />
+                <col style="width:170px;" />
+                <col style="width:80px;" />
+                <col style="width:80px;" />
+                <col style="width:150px;" />
+            </colgroup>
+
+            <thead style="
+                background:#f8fafc;
+                color:#334155;
+                ">
+                <tr class="border-bottom">
+
+                    <th width="90">
+                        Ảnh bìa
+                    </th>
+
+                    <th style="min-width:450px;">
+                        Thông tin tài liệu
+                    </th>
+
+                    <th class="text-center">
+                        Loại
+                    </th>
+
+                    <th class="text-center" style="width:170px;">Nội dung số</th>
+
+                    <th>
+                        Số trang
+                    </th>
+
+                    <th>
+                        Lượt xem
+                    </th>
+
+                    <th>
+                        Thao tác
+                    </th>
+
                 </tr>
             </thead>
+
+
             <tbody>
-                @foreach (var book in Model.Where(b => !b.IsDeleted))
+
+                @foreach (var book in Model)
                 {
                     <tr id="row-@book.Id">
-                        <td>
-                            @if (!string.IsNullOrEmpty(book.Image))
+
+                        <!-- =================================================
+                             COVER
+                        ================================================== -->
+
+                        <td class="text-center">
+
+                            @if (!string.IsNullOrWhiteSpace(book.Image))
                             {
-                                <img src="@book.Image" class="rounded shadow-sm" style="width: 50px; height: 70px; object-fit: cover;" />
+                                <img src="@book.Image"
+                                     alt="@book.Title"
+                                     class="rounded shadow-sm book-cover"
+                                     loading="lazy"
+                                     decoding="async" />
                             }
                             else
                             {
-                                <i class="bi bi-image text-muted fs-4"></i>
+                                <div class="d-flex justify-content-center align-items-center"
+                                     style="
+                                    width:70px;
+                                    height:100px;
+                                    margin:auto;
+                                    background:#f8fafc;
+                                    border-radius:8px;
+                                    ">
+                                    <i class="bi bi-image text-muted fs-4"></i>
+                                </div>
+                            }
+
+                        </td>
+
+
+                        <!-- =================================================
+                         BOOK INFORMATION
+                    ================================================== -->
+
+                        <td class="book-title-cell">
+
+                            <div class="fw-bold fs-6 mb-2 book-title-text">
+                                @book.Title
+                            </div>
+
+                            <div class="small text-muted book-meta">
+
+                                <div class="mb-1">
+                                    <strong>Tác giả:</strong>
+                                    @(book.Author?.Name ?? "Đang cập nhật")
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>Thể loại:</strong>
+                                    @(book.Category?.Name ?? "Đang cập nhật")
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>Nhà xuất bản:</strong>
+                                    @(book.Publisher?.Name ?? "Đang cập nhật")
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>ISBN:</strong>
+                                    @(book.Isbn ?? "Đang cập nhật")
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>Người nhập:</strong>
+                                    @(string.IsNullOrWhiteSpace(book.CreatedByName) ? "Chưa có thông tin" : book.CreatedByName)
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>Ngày tạo:</strong>
+                                    @book.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>Kho:</strong>
+                                    @(book.Warehouse?.Name ?? "Chưa phân kho")
+                                </div>
+
+                                <div class="mb-1">
+                                    <strong>Số ĐKCB:</strong>
+                                    @(string.IsNullOrWhiteSpace(book.AccessionNumber) ? "Chưa cấp" : book.AccessionNumber)
+                                </div>
+
+                                <div>
+                                    <strong>Mã:</strong>
+                                    @(string.IsNullOrEmpty(book.Id)
+                                                                    ? ""
+                                                                    : book.Id.Length > 8
+                                                                    ? book.Id[..8]
+                                                                    : book.Id)
+                                </div>
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- =================================================
+                             TYPE
+                        ================================================== -->
+
+                        <td>
+
+                            @if (
+                                                    (book.Type ?? "")
+                                                    .Trim()
+                                                    .ToLowerInvariant() == "ebook"
+                                                    )
+                            {
+                                <span class="badge bg-primary">
+                                    Sách điện tử
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    @(string.IsNullOrWhiteSpace(book.Type) ? "Tài liệu khác" : book.Type)
+                                </span>
+                            }
+
+                        </td>
+
+
+                        <!-- =================================================
+                             DIGITAL CONTENT STATUS
+                        ================================================== -->
+
+                        <td class="book-status">
+                            @{
+                                var textContentByBook = ViewBag.TextContentByBook as Dictionary<string, bool>;
+                                var pdfContentByBook = ViewBag.PdfContentByBook as Dictionary<string, bool>;
+                                var hasTextContent = textContentByBook != null
+                                    && textContentByBook.TryGetValue(book.Id, out var textValue)
+                                    && textValue;
+                                var hasPdfContent = pdfContentByBook != null
+                                    && pdfContentByBook.TryGetValue(book.Id, out var pdfValue)
+                                    && pdfValue;
+                            }
+
+                            @if (hasTextContent)
+                            {
+                                <div class="mb-1">
+                                    <span class="badge bg-success"><i class="bi bi-book-half me-1"></i>Có nội dung đọc</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="mb-1">
+                                    <span class="badge bg-light text-secondary border"><i class="bi bi-file-earmark me-1"></i>Chưa có nội dung đọc</span>
+                                </div>
+                            }
+
+                            @if (hasPdfContent)
+                            {
+                                <span class="badge bg-danger"><i class="bi bi-file-earmark-pdf me-1"></i>Có PDF</span>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">Chưa có PDF</span>
                             }
                         </td>
-                        <td title="@book.Title">@book.Title</td>
-                        <td>@(book.Author?.Name ?? "Đang cập nhật")</td>
-                        <td>@(book.Category?.Name ?? "Đang cập nhật")</td>
-                        <td>@(book.Publisher?.Name ?? "Đang cập nhật")</td>
-                        <td>@(book.Isbn ?? "Đang cập nhật")</td>
-                        <td class="text-capitalize">@book.Type</td>
-                        <td>@(book.Quantity ?? 0)</td>
-                        <td>@(book.ReleaseDate?.ToString("dd/MM/yyyy") ?? "Đang cập nhật")</td>
-                        <td> @book.Views</td>
+
+
+                        <!-- =================================================
+                             PAGE COUNT
+                        ================================================== -->
+
                         <td>
-                            <div class="btn-group">
-                                <a class="btn btn-sm btn-info text-white" href="/Books/Details/@book.Id" title="Xem chi tiết">
+                            @(book.TotalPages > 0 ? book.TotalPages : 0)
+                        </td>
+
+
+                        <!-- =================================================
+                             VIEWS
+                        ================================================== -->
+
+                        <td>
+                            @String.Format(
+                            "{0:N0}",
+                                                book.Views
+                                                )
+                        </td>
+
+
+                        <!-- =================================================
+                         ACTIONS
+                    ================================================== -->
+
+                        <td class="actions-cell">
+
+                            <div class="btn-group btn-group-sm">
+
+                                <!-- XEM -->
+
+                                <a class="btn btn-info text-white"
+                                   href="/Books/Details/@book.Id"
+                                   title="Xem chi tiết">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a class="btn btn-sm btn-warning text-white" href="/Books/Edit/@book.Id" title="Chỉnh sửa">
+
+
+                                <!-- CHỈNH SỬA -->
+
+                                <a class="btn btn-warning text-white"
+                                   href="/Books/Edit/@book.Id"
+                                   title="Chỉnh sửa">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>
-                                <button class="btn btn-sm btn-danger" title="Xóa"
-                                        onclick="openDeleteModal('@book.Id', '@book.Title')">
+
+
+                                <!-- NỘI DUNG -->
+
+                                <a class="btn btn-primary"
+                                   href="/PagesManagement?bookId=@book.Id"
+                                   title="Quản lý nội dung">
+                                    <i class="bi bi-journal-richtext"></i>
+                                </a>
+
+
+                                <!-- XÓA -->
+
+                                <button type="button"
+                                        class="btn btn-danger delete-book-btn"
+                                        title="Đưa vào thùng rác"
+                                        data-book-id="@book.Id"
+                                        data-book-title="@book.Title"
+                                        onclick="openDeleteModal(this)">
+
                                     <i class="bi bi-trash"></i>
+
                                 </button>
+
                             </div>
+
                         </td>
+
                     </tr>
                 }
+
             </tbody>
+
         </table>
+
     </div>
 
-    <!-- PHÂN TRANG -->
+
+    <!-- =========================================================
+         PAGINATION
+    ========================================================== -->
+    @{
+        int currentPage = ViewBag.CurrentPage ?? 1;
+        int totalPages = ViewBag.TotalPages ?? 0;
+        int pageSize = ViewBag.PageSize ?? 10;
+
+        string searchKeyword = ViewBag.Keyword ?? "";
+        string searchMode = ViewBag.Mode ?? "all";
+        string createdByFilter = ViewBag.CreatedByName ?? "";
+        string createdFromFilter = ViewBag.CreatedFrom ?? "";
+        string createdToFilter = ViewBag.CreatedTo ?? "";
+        string warehouseFilter = ViewBag.WarehouseId ?? "";
+
+        string BuildPageUrl(int targetPage)
+        {
+            return Url.Action(
+            "Index",
+            "Books",
+            new
+            {
+                page = targetPage,
+                pageSize = pageSize,
+                keyword = searchKeyword,
+                mode = searchMode,
+                createdByName = createdByFilter,
+                createdFrom = createdFromFilter,
+                createdTo = createdToFilter,
+                warehouseId = warehouseFilter
+            }) ?? "#";
+        }
+    }
+
     @if (ViewBag.TotalPages > 1)
     {
-        <nav aria-label="Page navigation" class="mt-4">
+        <nav aria-label="Page navigation"
+             class="mt-4">
+
             <ul class="pagination justify-content-center flex-wrap">
-                <!-- Nút Trước -->
+
+                <!-- PREVIOUS -->
+
                 <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
-                    <a class="page-link" href="?page=@(ViewBag.CurrentPage - 1)">‹</a>
+
+                    <a class="page-link"
+                       href="@BuildPageUrl(currentPage - 1)"
+                       aria-label="Trang trước">
+
+                        <i class="bi bi-chevron-left"></i>
+
+                    </a>
+
                 </li>
 
+
                 @{
-                    int totalPages = ViewBag.TotalPages;
-                    int currentPage = ViewBag.CurrentPage;
-                    int startPage = Math.Max(1, currentPage - 2);
-                    int endPage = Math.Min(totalPages, currentPage + 2);
+                    // currentPage / totalPages đã được chuẩn hóa ở block helper phía trên.
+
+                    int startPage =
+                    Math.Max(
+                    1,
+                    currentPage - 2
+                    );
+
+                    int endPage =
+                    Math.Min(
+                    totalPages,
+                    currentPage + 2
+                    );
+
 
                     if (startPage > 1)
                     {
-                        <li class="page-item"><a class="page-link" href="?page=1">1</a></li>
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="@BuildPageUrl(1)">
+                                1
+                            </a>
+                        </li>
+
                         if (startPage > 2)
                         {
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    ...
+                                </span>
+                            </li>
                         }
                     }
 
-                    for (int i = startPage; i <= endPage; i++)
+
+                    for (
+                    int i = startPage;
+                    i <= endPage;
+                    i++
+                    )
                     {
                         <li class="page-item @(i == currentPage ? "active" : "")">
-                            <a class="page-link" href="?page=@i">@i</a>
+
+                            <a class="page-link"
+                               href="@BuildPageUrl(i)">
+                                @i
+                            </a>
+
                         </li>
                     }
+
 
                     if (endPage < totalPages)
                     {
                         if (endPage < totalPages - 1)
                         {
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    ...
+                                </span>
+                            </li>
                         }
-                        <li class="page-item"><a class="page-link" href="?page=@totalPages">@totalPages</a></li>
+
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="@BuildPageUrl(totalPages)">
+                                @totalPages
+                            </a>
+                        </li>
                     }
                 }
 
-                <!-- Nút Sau -->
+
+                <!-- NEXT -->
+
                 <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
-                    <a class="page-link" href="?page=@(ViewBag.CurrentPage + 1)">›</a>
+
+                    <a class="page-link"
+                       href="@BuildPageUrl(currentPage + 1)"
+                       aria-label="Trang sau">
+
+                        <i class="bi bi-chevron-right"></i>
+
+                    </a>
+
                 </li>
+
             </ul>
+
         </nav>
     }
 
-
 </div>
 
-<!--  Modal xác nhận xóa -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+
+<!-- =============================================================
+     ANTI FORGERY TOKEN
+
+     Rất quan trọng:
+     DeleteAjax có ValidateAntiForgeryToken thì DELETE
+     bắt buộc phải gửi token này.
+============================================================= -->
+@Html.AntiForgeryToken()
+
+
+<!-- =============================================================
+     DELETE MODAL
+============================================================= -->
+
+<div class="modal fade"
+     id="deleteModal"
+     tabindex="-1"
+     aria-labelledby="deleteModalLabel"
+     aria-hidden="true">
+
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Xác nhận xóa sách</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p id="deleteModalText" class="mb-0 fs-6 text-center"></p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
-                    <i class="bi bi-trash"></i> Xóa
+
+        <div class="modal-content border-0 shadow-lg rounded-4">
+
+            <!-- HEADER -->
+
+            <div class="modal-header border-0 pb-0">
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
                 </button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="bi bi-x-circle"></i> Hủy
-                </button>
-               
+
             </div>
+
+
+            <!-- BODY -->
+
+            <div class="modal-body text-center px-4 pt-2 pb-4">
+
+                <div class="delete-modal-icon">
+                    <i class="bi bi-trash3"></i>
+                </div>
+
+                <h5 id="deleteModalLabel"
+                    class="fw-bold mb-2">
+
+                    Đưa tài liệu vào thùng rác?
+
+                </h5>
+
+                <p id="deleteModalText"
+                   class="mb-2 text-muted">
+
+                </p>
+
+                <small class="text-muted">
+                    Tài liệu sẽ được ẩn khỏi danh sách.
+                    Bạn có thể khôi phục lại từ thùng rác.
+                </small>
+
+            </div>
+
+
+            <!-- FOOTER -->
+
+            <div class="modal-footer border-0 justify-content-center gap-2 pb-4">
+
+                <button type="button"
+                        class="btn btn-light px-4"
+                        data-bs-dismiss="modal">
+
+                    <i class="bi bi-x-circle me-1"></i>
+                    Hủy
+
+                </button>
+
+
+                <button type="button"
+                        class="btn btn-danger px-4"
+                        id="confirmDeleteBtn">
+
+                    <i class="bi bi-trash3 me-1"></i>
+                    Đưa vào thùng rác
+
+                </button>
+
+            </div>
+
         </div>
+
     </div>
+
 </div>
 
-<!-- ✅ Toast thông báo -->
-<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
-    <div id="toastMessage" class="toast align-items-center text-bg-success border-0" role="alert">
+
+<!-- =============================================================
+     TOAST
+============================================================= -->
+
+<div class="position-fixed bottom-0 end-0 p-3"
+     style="z-index: 1090;">
+
+    <div id="toastMessage"
+         class="toast align-items-center border-0 text-bg-success"
+         role="alert"
+         aria-live="assertive"
+         aria-atomic="true">
+
         <div class="d-flex">
-            <div class="toast-body" id="toastBody"></div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-        </div>
-    </div>
-</div>
 
+            <div class="toast-body"
+                 id="toastBody">
+            </div>
+
+            <button type="button"
+                    class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast"
+                    aria-label="Đóng">
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
 
 
 @section Scripts {
 
-    @* --- Thông báo thành công / thất bại từ TempData --- *@
+    <!-- =========================================================
+         TEMP DATA SUCCESS
+    ========================================================== -->
     @if (TempData["Success"] != null)
     {
         <script>
             Swal.fire({
-                icon: 'success',
-                title: 'Thành công!',
-                text: '@TempData["Success"]',
+                icon: "success",
+                title: "Thành công!",
+                text: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                TempData["Success"]?.ToString()
+                                )),
                 showConfirmButton: false,
                 timer: 2000
             });
         </script>
     }
 
+
+    <!-- =========================================================
+         TEMP DATA ERROR
+    ========================================================== -->
     @if (TempData["Error"] != null)
     {
         <script>
             Swal.fire({
-                icon: 'error',
-                title: 'Thất bại!',
-                text: '@TempData["Error"]',
-                confirmButtonText: 'OK'
+                icon: "error",
+                title: "Thất bại!",
+                text: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                TempData["Error"]?.ToString()
+                                )),
+                confirmButtonText: "OK"
             });
         </script>
     }
+
+
+    <!-- =========================================================
+         DELETE SCRIPT
+    ========================================================== -->
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
             let selectedBookId = null;
 
-            // -------------------------------
-            // 🗑️ Mở modal xác nhận xóa
-            // -------------------------------
-            function openDeleteModal(id, title) {
-                selectedBookId = id;
-                const modalText = document.getElementById('deleteModalText');
-                modalText.innerHTML = `Bạn có chắc chắn muốn xóa sách <strong>"${title}"</strong> không?<br><small>Sách sẽ bị ẩn khỏi hệ thống.</small>`;
-                const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
-                modal.show();
+            let deleteModal = null;
+
+            const modalElement =
+                document.getElementById("deleteModal");
+
+            const confirmDeleteBtn =
+                document.getElementById("confirmDeleteBtn");
+
+            const deleteModalText =
+                document.getElementById("deleteModalText");
+
+
+            // =====================================================
+            // KIỂM TRA BOOTSTRAP
+            // =====================================================
+
+            if (
+                modalElement &&
+                typeof bootstrap !== "undefined"
+            ) {
+                deleteModal =
+                    bootstrap.Modal.getOrCreateInstance(
+                        modalElement
+                    );
             }
-            window.openDeleteModal = openDeleteModal; // gắn ra global để HTML gọi được
 
 
-            // -------------------------------
-            // ✅ Hiển thị Toast Bootstrap
-            // -------------------------------
-            function showToast(message, isError = false) {
-                const toastEl = document.getElementById('toastMessage');
-                const body = document.getElementById('toastBody');
-                toastEl.className = `toast align-items-center border-0 text-bg-${isError ? 'danger' : 'success'}`;
-                body.textContent = message;
-                const toast = new bootstrap.Toast(toastEl);
-                toast.show();
-            }
+            // =====================================================
+            // MỞ MODAL XÓA
+            // =====================================================
 
-            // -------------------------------
-            // ❌ Xác nhận xóa (AJAX)
-            // -------------------------------
-            document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
-                if (!selectedBookId) return;
-                const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
-                modal.hide();
+            function openDeleteModal(button) {
 
-                try {
-                    const res = await fetch(`/Books/DeleteAjax/${selectedBookId}`, { method: "DELETE" });
-                    const data = await res.json();
-
-                    if (data.success) {
-                        const row = document.getElementById(`row-${selectedBookId}`);
-                        if (row) {
-                            row.classList.add("fade-out");
-                            setTimeout(() => row.remove(), 400);
-                        }
-                        showToast(data.message);
-                    } else {
-                        showToast(data.message, true);
-                    }
-                } catch (err) {
-                    console.error(err);
-                    showToast("❌ Lỗi khi xóa sách!", true);
-                }
-            });
-
-
-            // -------------------------------
-            // 🔍 Tìm kiếm AJAX (SearchBox)
-            // -------------------------------
-            const searchBox = document.getElementById("searchBox");
-            const loading = document.getElementById("loadingSearch");
-            const clearBtn = document.getElementById("clearSearch");
-            const tableBody = document.querySelector("tbody");
-
-            let typingTimer;
-
-            // ✅ Chặn Enter reload (cả Unikey)
-            searchBox.addEventListener("keydown", function (e) {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-            });
-
-            // Sự kiện nhập từ khóa
-            searchBox.addEventListener("input", function () {
-                clearTimeout(typingTimer);
-                const keyword = this.value.trim();
-
-                if (keyword.length === 0) {
-                    clearBtn.classList.add("d-none");
-                    location.href = '/Books';
+                if (!button) {
                     return;
                 }
 
-                if (loading.classList.contains("d-none")) {
-                    clearBtn.classList.remove("d-none");
+                selectedBookId =
+                    button.dataset.bookId;
+
+                const title =
+                    button.dataset.bookTitle ||
+                    "tài liệu này";
+
+
+                if (!selectedBookId) {
+
+                    showToast(
+                        "Không xác định được mã tài liệu.",
+                        true
+                    );
+
+                    return;
                 }
 
-                typingTimer = setTimeout(async () => {
-                    loading.classList.remove("d-none");
-                    clearBtn.classList.add("d-none");
+
+                // Hiển thị tên sách an toàn
+                // Không dùng innerHTML với title từ database.
+
+                deleteModalText.textContent =
+                    `"${title}"`;
+
+
+                // Reset trạng thái nút
+
+                confirmDeleteBtn.disabled = false;
+
+                confirmDeleteBtn.innerHTML = `
+                                                            <i class="bi bi-trash3 me-1"></i>
+                                                            Đưa vào thùng rác
+                                                        `;
+
+
+                if (deleteModal) {
+                    deleteModal.show();
+                }
+
+            }
+
+
+            // =====================================================
+            // GLOBAL
+            //
+            // Button onclick trong HTML cần function này.
+            // =====================================================
+
+            window.openDeleteModal =
+                openDeleteModal;
+
+
+            // =====================================================
+            // TOAST
+            // =====================================================
+
+            function showToast(
+                message,
+                isError = false
+            ) {
+
+                const toastEl =
+                    document.getElementById(
+                        "toastMessage"
+                    );
+
+                const body =
+                    document.getElementById(
+                        "toastBody"
+                    );
+
+
+                if (!toastEl || !body) {
+                    return;
+                }
+
+
+                toastEl.className =
+                    `toast align-items-center border-0 text-bg-${isError
+                        ? "danger"
+                        : "success"
+                    }`;
+
+
+                body.textContent =
+                    message || "Đã xảy ra lỗi.";
+
+
+                if (
+                    typeof bootstrap ===
+                    "undefined"
+                ) {
+                    return;
+                }
+
+
+                const toast =
+                    bootstrap.Toast.getOrCreateInstance(
+                        toastEl,
+                        {
+                            delay: 3000
+                        }
+                    );
+
+
+                toast.show();
+
+            }
+
+
+            // =====================================================
+            // XÁC NHẬN XÓA
+            // =====================================================
+
+            if (!confirmDeleteBtn) {
+                return;
+            }
+
+
+            confirmDeleteBtn.addEventListener(
+                "click",
+                async function () {
+
+                    if (!selectedBookId) {
+                        return;
+                    }
+
+
+                    // =============================================
+                    // LẤY ANTI FORGERY TOKEN
+                    // =============================================
+
+                    const tokenElement =
+                        document.querySelector(
+                            'input[name="__RequestVerificationToken"]'
+                        );
+
+
+                    const token =
+                        tokenElement?.value;
+
+
+                    if (!token) {
+
+                        showToast(
+                            "Không tìm thấy mã xác thực. Vui lòng tải lại trang.",
+                            true
+                        );
+
+                        return;
+                    }
+
+
+                    // =============================================
+                    // KHÓA NÚT
+                    // =============================================
+
+                    confirmDeleteBtn.disabled = true;
+
+                    confirmDeleteBtn.innerHTML = `
+                                                                <span
+                                                                    class="spinner-border spinner-border-sm me-2"
+                                                                    role="status"
+                                                                    aria-hidden="true">
+                                                                </span>
+                                                                Đang xử lý...
+                                                            `;
+
 
                     try {
-                        const res = await fetch(`/Books/SearchAjax?keyword=${encodeURIComponent(keyword)}`);
-                        const data = await res.json();
 
-                        tableBody.innerHTML = "";
+                        // =========================================
+                        // ĐÓNG MODAL
+                        // =========================================
 
-                        if (data.success) {
-                            if (data.data.length === 0) {
-                                tableBody.innerHTML = `
-                                        <tr>
-                                            <td colspan="11" class="text-muted text-center">
-                                                Không tìm thấy sách nào phù hợp.
-                                            </td>
-                                        </tr>`;
-                            } else {
-                                data.data.forEach(book => {
-                                    tableBody.innerHTML += `
-                                            <tr id="row-${book.Id}">
-                                                <td>
-                                                    ${book.Image
-                                            ? `<img src="${book.Image}" class="rounded shadow-sm" style="width:50px;height:70px;object-fit:cover;">`
-                                            : `<i class="bi bi-image text-muted fs-4"></i>`}
-                                                </td>
-                                                <td>${book.Title}</td>
-                                                <td>${book.Author}</td>
-                                                <td>${book.Category}</td>
-                                                <td>${book.Publisher}</td>
-                                                <td>${book.Isbn}</td>
-                                                <td>${book.Type}</td>
-                                                <td>${book.Quantity}</td>
-                                                <td>${book.ReleaseDate}</td>
-                                                <td>${book.Views}</td>
-                                                <td>
-                                                    <div class="btn-group">
-                                                        <a class="btn btn-sm btn-info text-white" href="/Books/Details/${book.Id}" title="Xem chi tiết">
-                                                            <i class="bi bi-eye"></i>
-                                                        </a>
-                                                        <a class="btn btn-sm btn-warning text-white" href="/Books/Edit/${book.Id}" title="Chỉnh sửa">
-                                                            <i class="bi bi-pencil-square"></i>
-                                                        </a>
-                                                        <button class="btn btn-sm btn-danger" title="Xóa" onclick="openDeleteModal('${book.Id}', '${book.Title}')">
-                                                            <i class="bi bi-trash"></i>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>`;
-                                });
-                            }
+                        if (deleteModal) {
+                            deleteModal.hide();
                         }
-                    } catch (error) {
-                        console.error("Lỗi khi tìm kiếm:", error);
-                    } finally {
-                        loading.classList.add("d-none");
-                        if (searchBox.value.trim() !== "") {
-                            clearBtn.classList.remove("d-none");
-                        }
-                    }
-                }, 400);
-            });
 
-            // ❌ Nút xóa từ khóa
-            clearBtn.addEventListener("click", () => {
-                searchBox.value = "";
-                clearBtn.classList.add("d-none");
-                searchBox.focus();
-                location.href = '/Books';
-            });
 
-            // -------------------------------
-            // 🧱 Phòng hờ reload toàn cục
-            // -------------------------------
-            document.addEventListener("keydown", function (e) {
-                if (e.key === "Enter" && e.target.tagName === "INPUT") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-            });
+                        // =========================================
+                        // DELETE API
+                        //
+                        // QUAN TRỌNG:
+                        // Controller nhận:
+                        //
+                        // DeleteAjax(string id)
+                        //
+                        // nên dùng:
+                        //
+                        // /Books/DeleteAjax?id=...
+                        // =========================================
 
-        }); // DOMContentLoaded end
-    </script>
+                        const response =
+                            await fetch(
+                                `/Books/DeleteAjax?id=${encodeURIComponent(
+                                    selectedBookId
+                                )}`,
+                                {
+                                    method: "DELETE",
 
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const searchBox = document.getElementById("searchBox");
-            const tableBody = document.querySelector("tbody");
-            const loading = document.getElementById("loadingSearch");
-            const clearBtn = document.getElementById("clearSearch");
-            let typingTimer;
+                                    headers: {
+                                        "RequestVerificationToken":
+                                            token,
 
-            // ✅ Chặn form auto submit khi IME (Unikey) gõ dấu
-            if (searchBox.form) {
-                searchBox.form.addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    return false;
-                });
-            }
+                                        "X-Requested-With":
+                                            "XMLHttpRequest",
 
-            // ✅ Chặn toàn bộ keydown Enter
-            searchBox.addEventListener("keydown", function (e) {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-            });
+                                        "Accept":
+                                            "application/json"
+                                    }
+                                }
+                            );
 
-            // ✅ Chặn IME (Unikey gõ dấu)
-            searchBox.addEventListener("compositionstart", () => {
-                clearTimeout(typingTimer);
-            });
 
-            searchBox.addEventListener("compositionend", () => {
-                triggerSearch();
-            });
+                        // =========================================
+                        // ĐỌC RESPONSE AN TOÀN
+                        // =========================================
 
-            // ✅ Xử lý khi nhập ký tự
-            searchBox.addEventListener("input", function () {
-                clearTimeout(typingTimer);
-                typingTimer = setTimeout(triggerSearch, 400);
-            });
+                        const contentType =
+                            response.headers.get(
+                                "content-type"
+                            ) || "";
 
-            // ✅ Nút xóa ❌
-            clearBtn.addEventListener("click", () => {
-                searchBox.value = "";
-                clearBtn.classList.add("d-none");
-                location.href = '/Books';
-            });
 
-            // ✅ Hàm tìm kiếm AJAX
-            async function triggerSearch() {
-                const keyword = searchBox.value.trim();
-                if (keyword === "") {
-                    clearBtn.classList.add("d-none");
-                    location.href = '/Books';
-                    return;
-                }
+                        let result = null;
 
-                loading.classList.remove("d-none");
-                clearBtn.classList.add("d-none");
 
-                try {
-                    const res = await fetch(`/Books/SearchAjax?keyword=${encodeURIComponent(keyword)}`);
-                    const data = await res.json();
-                    tableBody.innerHTML = "";
+                        if (
+                            contentType.includes(
+                                "application/json"
+                            )
+                        ) {
 
-                    if (data.success) {
-                        if (data.data.length === 0) {
-                            tableBody.innerHTML = `
-                                <tr>
-                                    <td colspan="11" class="text-muted text-center">
-                                        Không tìm thấy sách nào phù hợp.
-                                    </td>
-                                </tr>`;
+                            result =
+                                await response.json();
+
                         } else {
-                            data.data.forEach(book => {
-                                tableBody.innerHTML += `
-                                    <tr id="row-${book.Id}">
-                                        <td>${book.Image
-                                        ? `<img src="${book.Image}" style="width:50px;height:70px;object-fit:cover;" class="rounded shadow-sm">`
-                                        : `<i class="bi bi-image text-muted fs-4"></i>`}
-                                        </td>
-                                        <td>${book.Title}</td>
-                                        <td>${book.Author}</td>
-                                        <td>${book.Category}</td>
-                                        <td>${book.Publisher}</td>
-                                        <td>${book.Isbn}</td>
-                                        <td>${book.Type}</td>
-                                        <td>${book.Quantity}</td>
-                                        <td>${book.ReleaseDate}</td>
-                                        <td>${book.Views}</td>
-                                        <td>
-                                            <div class="btn-group">
-                                                <a class="btn btn-sm btn-info text-white" href="/Books/Details/${book.Id}">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                                <a class="btn btn-sm btn-warning text-white" href="/Books/Edit/${book.Id}">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </a>
-                                                <button class="btn btn-sm btn-danger" onclick="openDeleteModal('${book.Id}', '${book.Title}')">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>`;
-                            });
+
+                            const responseText =
+                                await response.text();
+
+
+                            console.error(
+                                "DELETE BOOK RESPONSE:",
+                                {
+                                    status:
+                                        response.status,
+
+                                    statusText:
+                                        response.statusText,
+
+                                    response:
+                                        responseText
+                                }
+                            );
+
+
+                            throw new Error(
+                                `Máy chủ trả về lỗi HTTP ${response.status}.`
+                            );
                         }
+
+
+                        // =========================================
+                        // KIỂM TRA HTTP
+                        // =========================================
+
+                        if (
+                            !response.ok
+                        ) {
+
+                            throw new Error(
+                                result?.message ||
+                                `Xóa tài liệu thất bại. Mã lỗi ${response.status}.`
+                            );
+                        }
+
+
+                        // =========================================
+                        // KIỂM TRA BUSINESS RESULT
+                        // =========================================
+
+                        if (
+                            !result?.success
+                        ) {
+
+                            throw new Error(
+                                result?.message ||
+                                "Không thể chuyển tài liệu vào thùng rác."
+                            );
+                        }
+
+
+                        // =========================================
+                        // XÓA ROW KHỎI GIAO DIỆN
+                        // =========================================
+
+                        const row =
+                            document.getElementById(
+                                `row-${selectedBookId}`
+                            );
+
+
+                        if (row) {
+
+                            row.classList.add(
+                                "fade-out"
+                            );
+
+
+                            setTimeout(
+                                () => {
+                                    row.remove();
+                                },
+                                400
+                            );
+                        }
+
+
+                        // =========================================
+                        // THÔNG BÁO
+                        // =========================================
+
+                        showToast(
+                            result.message ||
+                            "Đã chuyển tài liệu vào thùng rác."
+                        );
+
+
+                        // =========================================
+                        // RESET
+                        // =========================================
+
+                        selectedBookId = null;
+
+
+                    } catch (error) {
+
+                        console.error(
+                            "DELETE BOOK ERROR:",
+                            error
+                        );
+
+
+                        showToast(
+                            error?.message ||
+                            "Lỗi khi xóa tài liệu.",
+                            true
+                        );
+
+                    } finally {
+
+                        // =========================================
+                        // ENABLE BUTTON
+                        // =========================================
+
+                        confirmDeleteBtn.disabled =
+                            false;
+
+                        confirmDeleteBtn.innerHTML = `
+                                                                    <i class="bi bi-trash3 me-1"></i>
+                                                                    Đưa vào thùng rác
+                                                                `;
+
                     }
-                } catch (err) {
-                    console.error("Lỗi khi tìm kiếm:", err);
-                } finally {
-                    loading.classList.add("d-none");
-                    if (searchBox.value.trim() !== "") clearBtn.classList.remove("d-none");
+
                 }
-            }
+            );
+
         });
     </script>
 
 }
-

@@ -1,0 +1,610 @@
+﻿@using ThuVienDienTuApi.Models.Audit
+@model IEnumerable<SystemUpdateLog>
+
+@{
+    ViewData["Title"] = "Cập nhật hệ thống";
+
+    var categories = ViewBag.Categories as string[] ?? Array.Empty<string>();
+    var statuses = ViewBag.Statuses as string[] ?? Array.Empty<string>();
+
+    var keyword = ViewBag.Keyword as string ?? "";
+    var selectedCategory = ViewBag.Category as string ?? "";
+    var selectedStatus = ViewBag.Status as string ?? "";
+    var fromDate = ViewBag.FromDate as string ?? "";
+    var toDate = ViewBag.ToDate as string ?? "";
+
+    int currentPage = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 20;
+    int totalRecords = ViewBag.TotalRecords ?? 0;
+    int totalPages = ViewBag.TotalPages ?? 0;
+
+    // Chuyển mã nhóm lưu trong database thành tên tiếng Việt khi hiển thị.
+    string GetCategoryName(string? category)
+    {
+        return category switch
+        {
+            "Backend" => "Máy chủ (Backend)",
+            "Frontend" => "Giao diện người dùng",
+            "Database" => "Cơ sở dữ liệu",
+            "UI/UX" => "Giao diện và trải nghiệm",
+            "Security" => "Bảo mật",
+            "Configuration" => "Cấu hình",
+            "Other" => "Khác",
+            _ => string.IsNullOrWhiteSpace(category) ? "Khác" : category
+        };
+    }
+}
+
+<style>
+    .update-page {
+        padding-bottom: 24px;
+    }
+
+    .update-card {
+        background: #fff;
+        border: 1px solid #e9edf3;
+        border-radius: 12px;
+        box-shadow: 0 3px 14px rgba(15, 23, 42, .045);
+    }
+
+    .update-card-header {
+        padding: 18px 20px;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .update-card-body {
+        padding: 20px;
+    }
+
+    .update-title {
+        font-size: 21px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .update-subtitle {
+        color: #64748b;
+        font-size: 13px;
+        margin-top: 5px;
+    }
+
+    .update-table th {
+        background: #f8fafc;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+        border-bottom: 1px solid #e8edf3;
+        padding: 13px 12px;
+    }
+
+    .update-table td {
+        padding: 14px 12px;
+        vertical-align: middle;
+        color: #334155;
+        font-size: 13px;
+    }
+
+    .update-table tbody tr:hover {
+        background: #f8fbff;
+    }
+
+    .update-version {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 6px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .update-badge {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .status-success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-failed {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-partial {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .category-badge {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .filter-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 6px;
+    }
+
+    .filter-control {
+        min-height: 39px;
+        border-radius: 8px;
+        border-color: #dbe2ea;
+        font-size: 13px;
+    }
+
+    .btn-update-primary {
+        background: #2563eb;
+        color: #fff;
+        border: 1px solid #2563eb;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 9px 14px;
+    }
+
+        .btn-update-primary:hover {
+            background: #1d4ed8;
+            color: #fff;
+        }
+
+    .btn-update-light {
+        background: #fff;
+        color: #475569;
+        border: 1px solid #dbe2ea;
+        border-radius: 8px;
+        font-size: 13px;
+        padding: 9px 13px;
+    }
+
+    .btn-update-excel {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 9px 15px;
+        border: 1px solid #168653;
+        border-radius: 8px;
+        background: #168653;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+        .btn-update-excel:hover {
+            background: #117347;
+            border-color: #117347;
+            color: #fff;
+        }
+
+        .btn-update-excel:disabled {
+            opacity: .75;
+            cursor: wait;
+        }
+
+        .btn-update-excel .spinner-border {
+            width: 14px;
+            height: 14px;
+            border-width: 2px;
+        }
+
+    .update-page .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .btn-update-light:hover {
+        background: #f8fafc;
+    }
+
+    .update-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        color: #2563eb;
+        text-decoration: none;
+    }
+
+        .update-action:hover {
+            background: #eff6ff;
+        }
+
+    .update-pagination .page-link {
+        color: #475569;
+        border-radius: 7px;
+        margin: 0 2px;
+        font-size: 13px;
+    }
+
+    .update-pagination .active .page-link {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+
+    .update-empty {
+        padding: 45px 15px;
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    @@media (max-width: 767px) {
+        .update-card-body {
+            padding: 14px;
+        }
+
+        .update-card-header {
+            padding: 15px;
+        }
+
+        .update-title {
+            font-size: 18px;
+        }
+    }
+</style>
+
+<div class="update-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="update-title">
+                <i class="fas fa-cloud-upload-alt text-primary me-2"></i>
+                Cập nhật hệ thống
+            </h4>
+            <div class="update-subtitle">
+                Theo dõi lịch sử triển khai và các thay đổi của hệ thống.
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form asp-controller="SystemUpdateLogs"
+                  asp-action="ExportExcel"
+                  method="get"
+                  id="exportSystemUpdatesForm"
+                  class="m-0">
+                <input type="hidden" name="keyword" value="@keyword" />
+                <input type="hidden" name="category" value="@selectedCategory" />
+                <input type="hidden" name="status" value="@selectedStatus" />
+                <input type="hidden" name="fromDate" value="@fromDate" />
+                <input type="hidden" name="toDate" value="@toDate" />
+                <button type="submit" class="btn btn-update-excel" id="exportSystemUpdatesButton">
+                    <i class="fas fa-file-excel"></i>
+                    <span>Xuất Excel</span>
+                </button>
+            </form>
+
+            <a asp-controller="SystemUpdateLogs"
+               asp-action="Create"
+               class="btn btn-update-primary">
+                <i class="fas fa-plus me-1"></i> Ghi nhận cập nhật
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="update-card mb-4">
+        <div class="update-card-header">
+            <div class="fw-bold text-dark">
+                <i class="fas fa-filter text-primary me-2"></i>Bộ lọc nhật ký
+            </div>
+        </div>
+
+        <div class="update-card-body">
+            <form method="get" asp-controller="SystemUpdateLogs" asp-action="Index">
+                <div class="row g-3">
+                    <div class="col-lg-4 col-md-6">
+                        <label class="filter-label">Từ khóa</label>
+                        <input type="text"
+                               name="keyword"
+                               value="@keyword"
+                               class="form-control filter-control"
+                               maxlength="200"
+                               placeholder="Phiên bản, tiêu đề, nội dung..." />
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="filter-label">Nhóm cập nhật</label>
+                        <select name="category" class="form-select filter-control">
+                            <option value="">Tất cả nhóm</option>
+                            @foreach (var item in categories)
+                            {
+                                <option value="@item" selected="@(selectedCategory == item)">
+                                    @GetCategoryName(item)
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="filter-label">Trạng thái</label>
+                        <select name="status" class="form-select filter-control">
+                            <option value="">Tất cả trạng thái</option>
+                            @foreach (var item in statuses)
+                            {
+                                <option value="@item" selected="@(selectedStatus == item)">
+                                    @(item == "Success" ? "Thành công" :
+                                      item == "Failed" ? "Thất bại" : "Một phần")
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="filter-label">Từ ngày</label>
+                        <input type="date" name="fromDate" value="@fromDate"
+                               class="form-control filter-control" />
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <label class="filter-label">Đến ngày</label>
+                        <input type="date" name="toDate" value="@toDate"
+                               class="form-control filter-control" />
+                    </div>
+
+                    <div class="col-12 d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-update-primary">
+                            <i class="fas fa-search me-1"></i> Tìm kiếm
+                        </button>
+                        <a asp-controller="SystemUpdateLogs"
+                           asp-action="Index"
+                           class="btn btn-update-light">
+                            <i class="fas fa-redo me-1"></i> Đặt lại
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="update-card">
+        <div class="update-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="fw-bold text-dark">
+                <i class="fas fa-history text-primary me-2"></i>
+                Danh sách cập nhật
+            </div>
+            <span class="text-muted small">
+                Tổng số: <strong class="text-dark">@totalRecords</strong> bản ghi
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table update-table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 55px">STT</th>
+                        <th>Phiên bản</th>
+                        <th>Tiêu đề cập nhật</th>
+                        <th>Nhóm</th>
+                        <th>Người triển khai</th>
+                        <th>Thời gian triển khai</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center" style="width: 85px">Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        var index = (currentPage - 1) * pageSize;
+
+                        foreach (var item in Model)
+                        {
+                            index++;
+
+                            var statusClass = item.Status == "Success"
+                                ? "status-success"
+                                : item.Status == "Failed"
+                                    ? "status-failed"
+                                    : "status-partial";
+
+                            var statusText = item.Status == "Success"
+                                ? "Thành công"
+                                : item.Status == "Failed"
+                                    ? "Thất bại"
+                                    : "Một phần";
+
+                            <tr>
+                                <td class="text-muted">@index</td>
+                                <td><span class="update-version">@item.Version</span></td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@item.Title</div>
+                                    <div class="text-muted small mt-1">
+                                        @{
+                                            var description = item.Description ?? string.Empty;
+                                        }
+                                        @(description.Length > 100
+                                            ? description.Substring(0, 100) + "..."
+                                            : description)
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="update-badge category-badge">
+                                        @GetCategoryName(item.Category)
+                                    </span>
+                                </td>
+                                <td>@(item.DeployedByName ?? "Không xác định")</td>
+                                <td class="text-nowrap">
+                                    @item.DeployedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                                <td>
+                                    <span class="update-badge @statusClass">@statusText</span>
+                                </td>
+                                <td class="text-center">
+                                    <a asp-controller="SystemUpdateLogs"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="update-action"
+                                       title="Xem chi tiết"
+                                       aria-label="Xem chi tiết">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8">
+                                <div class="update-empty">
+                                    <i class="fas fa-folder-open fa-2x mb-3"></i>
+                                    <div class="fw-semibold">Chưa có nhật ký cập nhật</div>
+                                    <div class="small mt-1">Thử thay đổi điều kiện tìm kiếm hoặc ghi nhận lần cập nhật mới.</div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="update-card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="text-muted small">
+                    Trang <strong>@currentPage</strong> / <strong>@totalPages</strong>
+                </div>
+
+                <nav aria-label="Phân trang nhật ký cập nhật">
+                    <ul class="pagination update-pagination mb-0">
+                        <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-keyword="@keyword"
+                               asp-route-category="@selectedCategory"
+                               asp-route-status="@selectedStatus"
+                               asp-route-fromDate="@fromDate"
+                               asp-route-toDate="@toDate"
+                               asp-route-page="@(currentPage - 1)"
+                               asp-route-pageSize="@pageSize">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        @for (var p = Math.Max(1, currentPage - 2); p <= Math.Min(totalPages, currentPage + 2); p++)
+                        {
+                            <li class="page-item @(p == currentPage ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-keyword="@keyword"
+                                   asp-route-category="@selectedCategory"
+                                   asp-route-status="@selectedStatus"
+                                   asp-route-fromDate="@fromDate"
+                                   asp-route-toDate="@toDate"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@pageSize">@p</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-keyword="@keyword"
+                               asp-route-category="@selectedCategory"
+                               asp-route-status="@selectedStatus"
+                               asp-route-fromDate="@fromDate"
+                               asp-route-toDate="@toDate"
+                               asp-route-page="@(currentPage + 1)"
+                               asp-route-pageSize="@pageSize">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+
+<script>
+    (() => {
+        const form = document.getElementById("exportSystemUpdatesForm");
+        const button = document.getElementById("exportSystemUpdatesButton");
+        if (!form || !button) return;
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (button.disabled) return;
+
+            const originalHtml = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML =
+                '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>' +
+                '<span>Đang tạo tệp Excel...</span>';
+
+            try {
+                const params = new URLSearchParams(new FormData(form));
+                const response = await fetch(form.action + "?" + params.toString(), {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                if (!response.ok) {
+                    const message = await response.text();
+                    throw new Error(message || "Không thể xuất tệp Excel.");
+                }
+
+                const blob = await response.blob();
+                const disposition = response.headers.get("Content-Disposition") || "";
+                const match = disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+                const filename = match
+                    ? decodeURIComponent(match[1] || match[2])
+                    : "Nhat_ky_cap_nhat_he_thong.xlsx";
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error(error);
+                alert("Xuất Excel không thành công. Vui lòng thử lại hoặc kiểm tra nhật ký máy chủ.");
+            } finally {
+                button.disabled = false;
+                button.innerHTML = originalHtml;
+            }
+        });
+    })();
+</script>

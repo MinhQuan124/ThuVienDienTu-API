@@ -1,0 +1,286 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Payments.PaymentPackage>
+
+@{
+    ViewData["Title"] = "Quản lý gói nạp xu";
+
+    var packages =
+        Model.OrderBy(x => x.DisplayOrder)
+             .ThenBy(x => x.Amount)
+             .ToList();
+}
+
+<style>
+
+    .package-desc {
+        font-size: 12px;
+        color: #6b7280;
+        margin-top: 4px;
+    }
+
+    .inactive-row {
+        opacity: 0.55;
+    }
+
+    tr:hover {
+        background: #fafafa;
+    }
+
+    .sub {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .coin-total {
+        font-weight: 700;
+        color: #0f766e;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between mb-3">
+
+    <h2>
+        <i class="fas fa-coins me-2"></i>
+        Quản lý gói nạp xu
+    </h2>
+
+    <a asp-action="Create"
+       class="btn btn-primary">
+
+        <i class="fas fa-plus me-1"></i>
+        Thêm gói nạp
+
+    </a>
+
+</div>
+
+<table class="table align-middle bg-white">
+
+    <thead class="table-light">
+
+        <tr>
+
+            <th>Gói nạp</th>
+
+            <th>Giá trị nạp</th>
+
+            <th>Xu nhận</th>
+
+            <th>Xu thưởng</th>
+
+            <th>Tổng xu</th>
+
+            <th>Thứ tự</th>
+
+            <th>Trạng thái</th>
+
+            <th></th>
+
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        @if (!packages.Any())
+        {
+            <tr>
+
+                <td colspan="8"
+                    class="text-center text-muted py-4">
+
+                    Chưa có gói nạp xu nào
+
+                </td>
+
+            </tr>
+        }
+        else
+        {
+            foreach (var p in packages)
+            {
+                var rowClass =
+                !p.IsActive
+                ? "inactive-row"
+                : "";
+
+                <tr class="@rowClass">
+
+                    <!-- GÓI -->
+
+                    <td>
+
+                        <div class="fw-semibold">
+
+                            @p.Name
+
+                            @if (p.IsRecommended)
+                            {
+                                <span class="badge bg-warning text-dark ms-2">
+                                    Đề xuất
+                                </span>
+                            }
+
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(p.Description))
+                        {
+                            <div class="package-desc">
+                                @p.Description
+                            </div>
+                        }
+
+                    </td>
+
+                    <!-- GIÁ -->
+
+                    <td>
+
+                        <strong>
+
+                            @p.Amount.ToString("N0") đ
+
+                        </strong>
+
+                    </td>
+
+                    <!-- XU NHẬN -->
+
+                    <td>
+
+                        @p.CoinAmount.ToString("N0") xu
+
+                    </td>
+
+                    <!-- XU THƯỞNG -->
+
+                    <td>
+
+                        @if (p.BonusCoin > 0)
+                        {
+                            <span class="text-success">
+
+                                +@p.BonusCoin.ToString("N0") xu
+
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+
+                                Không có
+
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- TỔNG XU -->
+
+                    <td>
+
+                        <div class="coin-total">
+
+                            @((p.CoinAmount + p.BonusCoin).ToString("N0")) xu
+
+                        </div>
+
+                        <div class="sub">
+
+                            Người dùng nhận được
+
+                        </div>
+
+                    </td>
+
+                    <!-- THỨ TỰ -->
+
+                    <td>
+
+                        @p.DisplayOrder
+
+                    </td>
+
+                    <!-- TRẠNG THÁI -->
+
+                    <td>
+
+                        @if (p.IsActive)
+                        {
+                            <span class="badge bg-success">
+
+                                Đang hoạt động
+
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+
+                                Tạm ngưng
+
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- THAO TÁC -->
+
+                    <td>
+
+                        <div class="d-flex gap-1">
+
+                            <a asp-action="Edit"
+                               asp-route-id="@p.Id"
+                               class="btn btn-sm btn-outline-primary">
+
+                                Sửa
+
+                            </a>
+
+                            <form asp-action="Toggle"
+                                  asp-route-id="@p.Id"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="btn btn-sm @(p.IsActive
+                                                                                    ? "btn-outline-warning"
+                                                                                    : "btn-outline-success")">
+
+                                    @(p.IsActive
+                                                                ? "Tạm ngưng"
+                                                                : "Kích hoạt")
+
+                        </button>
+
+                            </form>
+
+                            <form asp-action="Delete"
+                                  asp-route-id="@p.Id"
+                                  method="post"
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa gói nạp này?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger">
+
+                                    Xóa
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+                }
+        }
+
+    </tbody>
+
+</table>

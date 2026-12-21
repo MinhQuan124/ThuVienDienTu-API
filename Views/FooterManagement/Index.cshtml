@@ -1,0 +1,780 @@
+﻿@model ThuVienDienTuApi.Controllers.Admin.FooterSettingsViewModel
+
+@{
+    ViewData["Title"] = "Quản lý chân trang";
+}
+
+<div class="footer-admin container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-2">Quản lý chân trang</h1>
+            <p class="text-muted mb-0">
+                Quản lý logo, nội dung giới thiệu, liên kết, thông tin liên hệ và bản quyền.
+            </p>
+        </div>
+        <a asp-controller="SiteAppearance"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Quay lại quản lý giao diện
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success" role="alert">@successMessage</div>
+    }
+
+    @if (ViewData["LoadError"] is string loadError)
+    {
+        <div class="alert alert-danger" role="alert">@loadError</div>
+    }
+
+    <form asp-controller="FooterManagement"
+          asp-action="Index"
+          method="post"
+          enctype="multipart/form-data"
+          id="footerSettingsForm">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="alert alert-danger validation-summary"
+             role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-8">
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h2 class="h5 mb-0">Logo và giới thiệu</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <input asp-for="LogoUrl" id="LogoUrl" type="hidden" />
+                            <div class="mb-3">
+                                <div class="form-label fw-semibold">Logo đang sử dụng</div>
+                                <div class="current-logo-path"><code id="logoPathDisplay">@(string.IsNullOrWhiteSpace(Model.LogoUrl) ? "Chưa cấu hình logo" : Model.LogoUrl)</code></div>
+                                <div class="form-text">
+                                    Đây là đường dẫn nội bộ được lưu trong cấu hình. Bạn không cần sửa đường dẫn thủ công.
+                                    Muốn thay logo, chọn ảnh mới bên dưới; nếu không chọn, logo hiện tại được giữ nguyên.
+                                </div>
+                            </div>
+
+                            <label for="logoFile" class="form-label mt-3">Thay logo (không bắt buộc)</label>
+                            <input type="file"
+                                   id="logoFile"
+                                   name="logoFile"
+                                   class="form-control"
+                                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                            <span class="text-danger" id="logoFileError" role="status"></span>
+                            <div class="form-text">
+                                JPG, PNG hoặc WebP; tối đa 2 MB. File được lưu trên máy chủ của ứng dụng.
+                            </div>
+
+                            <div class="logo-preview-panel mt-3">
+                                <div class="small fw-semibold mb-2">Xem trước logo</div>
+                                <div class="logo-preview-frame">
+                                    <img id="footerLogoPreview"
+                                         src="@Model.LogoUrl"
+                                         alt="Xem trước logo thư viện"
+                                         class="footer-logo-preview"
+                                         hidden />
+                                    <div id="footerLogoPlaceholder" class="text-muted small">
+                                        Chưa tải được ảnh xem trước. Hãy kiểm tra đường dẫn hoặc chọn ảnh mới.
+                                    </div>
+                                </div>
+                                <div id="footerLogoPreviewError"
+                                     class="text-danger small mt-2"
+                                     role="status"
+                                     hidden>
+                                    Không tải được ảnh xem trước từ đường dẫn hiện tại.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="LibraryName" class="form-label">Tên thư viện</label>
+                            <input asp-for="LibraryName" class="form-control" maxlength="200" required />
+                            <span asp-validation-for="LibraryName" class="text-danger"></span>
+                        </div>
+
+                        <div>
+                            <label asp-for="Description" class="form-label">Nội dung giới thiệu</label>
+                            <textarea asp-for="Description"
+                                      class="form-control"
+                                      rows="4"
+                                      maxlength="2000"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h2 class="h5 mb-0">Các nhóm liên kết</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="footer-link-group mb-4" data-link-group="about">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <label asp-for="AboutLinksTitle" class="form-label fw-semibold mb-0">Tiêu đề nhóm liên kết thứ nhất</label>
+                                <span class="badge text-bg-light border">Nhóm 1</span>
+                            </div>
+                            <input asp-for="AboutLinksTitle" class="form-control mt-2" maxlength="100" />
+                            <span asp-validation-for="AboutLinksTitle" class="text-danger small"></span>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+                                <label class="form-label fw-semibold mb-0">Các liên kết trong nhóm</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-link>
+                                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Thêm liên kết
+                                </button>
+                            </div>
+                            <div class="footer-link-rows" data-link-rows></div>
+                            <textarea asp-for="AboutLinks" class="d-none" data-links-storage></textarea>
+                            <span asp-validation-for="AboutLinks" class="text-danger small"></span>
+                            <div class="form-text">Mỗi liên kết có tên hiển thị và đường dẫn nội bộ, ví dụ <code>/gioi-thieu</code>.</div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="footer-link-group" data-link-group="resources">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <label asp-for="ResourceLinksTitle" class="form-label fw-semibold mb-0">Tiêu đề nhóm 2 (Hỗ trợ bạn đọc)</label>
+                                <span class="badge text-bg-light border">Nhóm 2</span>
+                            </div>
+                            <input asp-for="ResourceLinksTitle" class="form-control mt-2" maxlength="100" />
+                            <span asp-validation-for="ResourceLinksTitle" class="text-danger small"></span>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+                                <label class="form-label fw-semibold mb-0">Các liên kết trong nhóm</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-link>
+                                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Thêm liên kết
+                                </button>
+                            </div>
+                            <div class="footer-link-rows" data-link-rows></div>
+                            <textarea asp-for="ResourceLinks" class="d-none" data-links-storage></textarea>
+                            <span asp-validation-for="ResourceLinks" class="text-danger small"></span>
+                            <div class="form-text">Ưu tiên các trang hỗ trợ ổn định, ví dụ hướng dẫn sử dụng hoặc liên hệ. Chỉ nhập route nội bộ bắt đầu bằng <code>/</code> và bảo đảm trang đích đã được tạo, xuất bản.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h2 class="h5 mb-0">Thông tin liên hệ</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label">Địa chỉ</label>
+                            <textarea asp-for="Address" class="form-control" rows="2" maxlength="500"></textarea>
+                            <span asp-validation-for="Address" class="text-danger"></span>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                                <input asp-for="Phone" class="form-control" maxlength="50" type="tel" />
+                                <span asp-validation-for="Phone" class="text-danger"></span>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Email" class="form-label">Email</label>
+                                <input asp-for="Email" class="form-control" maxlength="254" type="email" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Website" class="form-label">Tên miền hiển thị</label>
+                                <input asp-for="Website" class="form-control" maxlength="255" />
+                                <span asp-validation-for="Website" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h2 class="h5 mb-0">Bản quyền và đơn vị phát triển</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="CopyrightText" class="form-label">Nội dung bản quyền</label>
+                            <textarea asp-for="CopyrightText" class="form-control" rows="2" maxlength="1000"></textarea>
+                            <span asp-validation-for="CopyrightText" class="text-danger"></span>
+                        </div>
+                        <div>
+                            <label asp-for="DeveloperText" class="form-label">Thông tin đơn vị phát triển</label>
+                            <textarea asp-for="DeveloperText" class="form-control" rows="2" maxlength="1000"></textarea>
+                            <span asp-validation-for="DeveloperText" class="text-danger"></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h2 class="h5 mb-0">Tùy chọn hiển thị</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3">
+                            <input asp-for="ShowBookCount" class="form-check-input" />
+                            <label asp-for="ShowBookCount" class="form-check-label">
+                                Hiển thị tổng số tài liệu
+                            </label>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input asp-for="ShowOnlineBadge" class="form-check-input" />
+                            <label asp-for="ShowOnlineBadge" class="form-check-label">
+                                Hiển thị nhãn phục vụ trực tuyến 24/7
+                            </label>
+                            <div class="form-text">Chỉ bật khi đơn vị có thể bảo đảm dịch vụ tra cứu trực tuyến hoạt động liên tục. Tùy chọn này chỉ điều khiển nhãn hiển thị, không kiểm tra trạng thái máy chủ.</div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input asp-for="ShowContact" class="form-check-input" />
+                            <label asp-for="ShowContact" class="form-check-label">
+                                Hiển thị thông tin liên hệ
+                            </label>
+                        </div>
+                        <hr />
+                        <p class="small text-muted mb-0">
+                            Các tùy chọn được lưu trong cấu hình Footer. Website công khai cần đọc và áp dụng cấu hình này; cấu hình đã lưu trong database sẽ được ưu tiên hơn giá trị mặc định của frontend.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h2 class="h5 mb-0">Lưu ý vận hành</h2>
+                    </div>
+                    <div class="card-body">
+                        <ul class="small mb-0 ps-3">
+                            <li class="mb-2">Ảnh tải lên được lưu trong tài nguyên nội bộ của ứng dụng.</li>
+                            <li class="mb-2">Không sử dụng CDN hoặc URL ảnh bên ngoài.</li>
+                            <li class="mb-2">Chỉ sử dụng các route nội bộ đã được xác minh và xuất bản.</li>
+                            <li class="mb-2">Không đưa các module tài liệu động vào footer nếu trang đích chưa ổn định.</li>
+                            <li>Kiểm tra dữ liệu trước khi lưu; thay đổi chỉ áp dụng sau khi nhấn “Lưu cấu hình”.</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div class="modal fade" id="deleteLinkConfirmModal" tabindex="-1"
+             aria-labelledby="deleteLinkConfirmTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="deleteLinkConfirmTitle">Xác nhận xóa liên kết</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-1">Bạn có chắc muốn xóa liên kết này khỏi cấu hình chân trang?</p>
+                        <p class="text-muted small mb-0">Liên kết chỉ bị xóa khỏi biểu mẫu; cần nhấn “Lưu cấu hình” để lưu thay đổi.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-danger" id="confirmDeleteLinkButton">
+                            <i class="bi bi-trash me-1" aria-hidden="true"></i>Xóa liên kết
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-admin-actions bg-white border-top mt-4 py-3">
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+                <a asp-controller="SiteAppearance"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">Quay lại</a>
+                <button type="submit" class="btn btn-primary" id="saveFooterButton">
+                    Lưu cấu hình
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .footer-admin {
+            color: #243247;
+        }
+
+            .footer-admin .card {
+                border-radius: 12px;
+                overflow: hidden;
+            }
+
+            .footer-admin .card-header {
+                border-bottom: 1px solid #edf0f4;
+            }
+
+            .footer-admin .form-label {
+                font-weight: 600;
+            }
+
+            .footer-admin .form-text {
+                line-height: 1.6;
+            }
+
+            .footer-admin textarea {
+                resize: vertical;
+            }
+
+        .current-logo-path {
+            padding: .75rem 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            overflow-wrap: anywhere;
+        }
+
+        .footer-inline-notice {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: .75rem 1rem;
+            margin-bottom: 1rem;
+            color: #1e3a8a;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+        }
+
+        .logo-preview-panel {
+            padding: 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+        .logo-preview-frame {
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .footer-logo-preview {
+            display: block;
+            max-width: 100%;
+            max-height: 140px;
+            object-fit: contain;
+        }
+
+        .footer-admin-actions {
+            position: sticky;
+            bottom: 0;
+            z-index: 5;
+            margin-inline: -0.75rem;
+            padding-inline: 0.75rem;
+        }
+
+        .validation-summary:empty {
+            display: none;
+        }
+
+        .footer-admin .form-control:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgb(13 110 253 / 15%);
+        }
+
+        .footer-link-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+            gap: .75rem;
+            align-items: start;
+            padding: 1rem;
+            margin-bottom: .75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+            .footer-link-row:focus-within {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 .15rem rgb(13 110 253 / 8%);
+            }
+
+            .footer-link-row .form-label {
+                font-size: .875rem;
+            }
+
+            .footer-link-row .link-row-error {
+                grid-column: 1 / -1;
+            }
+
+        .footer-link-rows:empty::before {
+            content: "Chưa có liên kết trong nhóm này. Nhấn ‘Thêm liên kết’ để bắt đầu.";
+            display: block;
+            padding: 1rem;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            font-size: .9rem;
+        }
+
+        @@media (max-width: 767.98px) {
+            .footer-link-row {
+                grid-template-columns: 1fr;
+            }
+
+                .footer-link-row .link-row-error {
+                    grid-column: auto;
+                }
+
+                .footer-link-row [data-remove-link],
+                .footer-link-row a.btn {
+                    width: 100%;
+                }
+        }
+
+        @@media (max-width: 575.98px) {
+            .footer-admin-actions .btn {
+                flex: 1 1 auto;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            "use strict";
+
+            // Giao diện CRUD từng dòng; dữ liệu gửi về vẫn giữ định dạng cũ: Tên|/route.
+            const linkGroups = [
+                { key: "about", storageId: "AboutLinks" },
+                { key: "resources", storageId: "ResourceLinks" }
+            ];
+
+            function showUndoMessage(message, undo) {
+                let notice = document.getElementById("footerLinkUndoNotice");
+                if (!notice) {
+                    notice = document.createElement("div");
+                    notice.id = "footerLinkUndoNotice";
+                    notice.className = "footer-inline-notice";
+                    notice.setAttribute("role", "status");
+                    notice.setAttribute("aria-live", "polite");
+                    document.querySelector(".footer-admin")?.prepend(notice);
+                }
+
+                notice.replaceChildren();
+                const text = document.createElement("span");
+                text.textContent = message;
+                const undoButton = document.createElement("button");
+                undoButton.type = "button";
+                undoButton.className = "btn btn-sm btn-link";
+                undoButton.textContent = "Hoàn tác";
+                undoButton.addEventListener("click", () => {
+                    undo();
+                    notice.remove();
+                }, { once: true });
+                notice.append(text, undoButton);
+            }
+
+            function isSafeInternalRoute(value) {
+                const route = value.trim();
+                return route.startsWith("/") && !route.startsWith("//") &&
+                    !route.includes("\\") && !/[?#\s]/.test(route) &&
+                    !/[\u0000-\u001f\u007f]/.test(route) &&
+                    !route.split("/").some(part => part === "." || part === "..");
+            }
+
+            function parseStoredLinks(value) {
+                return (value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+                    const separator = line.indexOf("|");
+                    if (separator < 0) return { label: line, route: "" };
+                    return { label: line.slice(0, separator).trim(), route: line.slice(separator + 1).trim() };
+                });
+            }
+
+            function renderLinkRow(container, item = { label: "", route: "" }) {
+                const row = document.createElement("div");
+                row.className = "footer-link-row";
+
+                const labelWrap = document.createElement("div");
+                const labelLabel = document.createElement("label");
+                labelLabel.className = "form-label";
+                labelLabel.textContent = "Tên liên kết";
+                const labelInput = document.createElement("input");
+                labelInput.className = "form-control";
+                labelInput.type = "text";
+                labelInput.maxLength = 150;
+                labelInput.required = true;
+                labelInput.placeholder = "Ví dụ: Giới thiệu";
+                labelInput.value = item.label || "";
+                labelLabel.appendChild(labelInput);
+                labelWrap.appendChild(labelLabel);
+
+                const routeWrap = document.createElement("div");
+                const routeLabel = document.createElement("label");
+                routeLabel.className = "form-label";
+                routeLabel.textContent = "Đường dẫn nội bộ";
+                const routeInput = document.createElement("input");
+                routeInput.className = "form-control font-monospace";
+                routeInput.type = "text";
+                routeInput.maxLength = 500;
+                routeInput.required = true;
+                routeInput.spellcheck = false;
+                routeInput.placeholder = "/gioi-thieu";
+                routeInput.value = item.route || "";
+                routeLabel.appendChild(routeInput);
+                routeWrap.appendChild(routeLabel);
+
+                const removeWrap = document.createElement("div");
+                removeWrap.className = "d-flex flex-wrap gap-2 align-items-start pt-md-4";
+
+                const configureLink = document.createElement("a");
+                configureLink.className = "btn btn-outline-primary";
+                configureLink.innerHTML = '<i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Cấu hình trang';
+                configureLink.href = "/SitePagesManagement/Configure";
+                configureLink.title = "Mở nội dung trang tương ứng với đường dẫn này";
+
+                function updateConfigureUrl() {
+                    const route = (routeInput.value || "").trim();
+                    const slug = route.replace(/^\/+|\/+$/g, "");
+                    const valid = isSafeInternalRoute(route) && !!slug;
+                           const returnUrl = "/FooterManagement";
+
+        configureLink.href =
+            "/SitePagesManagement/Configure?slug=" +
+            encodeURIComponent(slug) +
+            "&returnUrl=" +
+            encodeURIComponent(returnUrl);
+                    configureLink.classList.toggle("disabled", !valid);
+                    configureLink.setAttribute("aria-disabled", String(!valid));
+                    if (!valid) configureLink.setAttribute("tabindex", "-1");
+                    else configureLink.removeAttribute("tabindex");
+                }
+                routeInput.addEventListener("input", updateConfigureUrl);
+                updateConfigureUrl();
+
+                const removeButton = document.createElement("button");
+                removeButton.type = "button";
+                removeButton.className = "btn btn-outline-danger";
+                removeButton.setAttribute("data-remove-link", "true");
+                removeButton.innerHTML = '<i class="bi bi-trash me-1" aria-hidden="true"></i>Xóa';
+                removeButton.setAttribute("aria-label", "Xóa liên kết này");
+                removeButton.addEventListener("click", () => {
+                    const modalElement = document.getElementById("deleteLinkConfirmModal");
+                    const confirmButton = document.getElementById("confirmDeleteLinkButton");
+                    if (!modalElement || !confirmButton || !window.bootstrap?.Modal) {
+                        showUndoMessage("Không mở được hộp xác nhận. Kiểm tra Bootstrap JavaScript trong layout.", () => {});
+                        return;
+                    }
+                    const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+                    if (confirmButton._deleteHandler) {
+                        confirmButton.removeEventListener("click", confirmButton._deleteHandler);
+                    }
+                    const deleteHandler = () => {
+                        const parent = row.parentElement;
+                        const next = row.nextElementSibling;
+                        row.remove();
+                        modal.hide();
+                        showUndoMessage("Đã xóa khỏi biểu mẫu. Nhấn “Lưu cấu hình” để lưu thay đổi.", () => {
+                            if (!parent) return;
+                            if (next && next.parentElement === parent) parent.insertBefore(row, next);
+                            else parent.appendChild(row);
+                        });
+                    };
+                    confirmButton._deleteHandler = deleteHandler;
+                    confirmButton.addEventListener("click", deleteHandler);
+                    modal.show();
+                });
+                removeWrap.append(configureLink, removeButton);
+
+                const error = document.createElement("div");
+                error.className = "link-row-error text-danger small";
+                error.hidden = true;
+
+                [labelInput, routeInput].forEach(input => {
+                    input.addEventListener("input", () => {
+                        input.classList.remove("is-invalid");
+                        error.hidden = true;
+                    });
+                });
+
+                row.append(labelWrap, routeWrap, removeWrap, error);
+                container.appendChild(row);
+            }
+
+            function initializeLinkGroups() {
+                linkGroups.forEach(group => {
+                    const root = document.querySelector(`[data-link-group="${group.key}"]`);
+                    const rows = root?.querySelector("[data-link-rows]");
+                    const storage = document.getElementById(group.storageId);
+                    const addButton = root?.querySelector("[data-add-link]");
+                    if (!root || !rows || !storage || !addButton) return;
+
+                    parseStoredLinks(storage.value).forEach(item => renderLinkRow(rows, item));
+                    addButton.addEventListener("click", () => {
+                        renderLinkRow(rows);
+                        rows.lastElementChild?.querySelector("input")?.focus();
+                    });
+                });
+            }
+
+            function serializeLinkGroups() {
+                let valid = true;
+
+                for (const group of linkGroups) {
+                    const root = document.querySelector(`[data-link-group="${group.key}"]`);
+                    const rows = root?.querySelectorAll("[data-link-rows] .footer-link-row") || [];
+                    const storage = document.getElementById(group.storageId);
+                    const serialized = [];
+
+                    for (const row of rows) {
+                        const inputs = row.querySelectorAll("input");
+                        const label = inputs[0]?.value.trim() || "";
+                        const route = inputs[1]?.value.trim() || "";
+                        const error = row.querySelector(".link-row-error");
+                        let message = "";
+
+                        if (!label) message = "Vui lòng nhập tên liên kết.";
+                        else if (!route) message = "Vui lòng nhập đường dẫn.";
+                        else if (!isSafeInternalRoute(route)) message = "Đường dẫn phải là route nội bộ an toàn, ví dụ /gioi-thieu.";
+
+                        if (message) {
+                            valid = false;
+                            inputs.forEach(input => input.classList.add("is-invalid"));
+                            if (error) { error.textContent = message; error.hidden = false; }
+                        } else {
+                            inputs.forEach(input => input.classList.remove("is-invalid"));
+                            if (error) error.hidden = true;
+                            serialized.push(`${label}|${route}`);
+                        }
+                    }
+
+                    if (storage) storage.value = serialized.join("\n");
+                }
+
+                return valid;
+            }
+
+            initializeLinkGroups();
+
+            const pathInput = document.getElementById("LogoUrl");
+            const fileInput = document.getElementById("logoFile");
+            const preview = document.getElementById("footerLogoPreview");
+            const placeholder = document.getElementById("footerLogoPlaceholder");
+            const previewError = document.getElementById("footerLogoPreviewError");
+            const fileError = document.getElementById("logoFileError");
+            const form = document.getElementById("footerSettingsForm");
+            const submitButton = document.getElementById("saveFooterButton");
+
+            if (!pathInput || !fileInput || !preview || !placeholder || !previewError) {
+                return;
+            }
+
+            function isSafeLocalPath(value) {
+                const path = value.trim();
+
+                return path.startsWith("/")
+                    && !path.startsWith("//")
+                    && !path.includes("\\")
+                    && !path.includes("?")
+                    && !path.includes("#")
+                    && !/[\u0000-\u001F\u007F]/.test(path)
+                    && !path.split("/").some(segment => segment === "." || segment === "..");
+            }
+
+            function setPreview(src) {
+                preview.hidden = true;
+                previewError.hidden = true;
+                placeholder.hidden = false;
+
+                preview.onload = () => {
+                    preview.hidden = false;
+                    placeholder.hidden = true;
+                    previewError.hidden = true;
+                };
+
+                preview.onerror = () => {
+                    preview.hidden = true;
+                    placeholder.hidden = false;
+                    placeholder.textContent = "Không tải được ảnh xem trước.";
+                    previewError.hidden = false;
+                };
+
+                preview.src = src;
+            }
+
+            function updatePathPreview() {
+                const path = pathInput.value.trim();
+
+                if (!path) {
+                    preview.hidden = true;
+                    previewError.hidden = true;
+                    placeholder.hidden = false;
+                    placeholder.textContent = "Chưa có đường dẫn logo.";
+                    return;
+                }
+
+                if (!isSafeLocalPath(path)) {
+                    preview.hidden = true;
+                    previewError.hidden = true;
+                    placeholder.hidden = false;
+                    placeholder.textContent = "Chỉ chấp nhận đường dẫn nội bộ.";
+                    return;
+                }
+
+                placeholder.textContent = "Đang kiểm tra ảnh...";
+                setPreview(path);
+            }
+
+            fileInput.addEventListener("change", () => {
+                fileError.textContent = "";
+                const file = fileInput.files && fileInput.files[0];
+
+                if (!file) {
+                    updatePathPreview();
+                    return;
+                }
+
+                const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+                const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+                const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+
+                if (!allowedTypes.includes(file.type) || !allowedExtensions.includes(extension)) {
+                    fileInput.value = "";
+                    fileError.textContent = "Chỉ chấp nhận file JPG, PNG hoặc WebP.";
+                    updatePathPreview();
+                    return;
+                }
+
+                if (file.size <= 0 || file.size > 2 * 1024 * 1024) {
+                    fileInput.value = "";
+                    fileError.textContent = "Ảnh phải có dung lượng từ 1 byte đến 2 MB.";
+                    updatePathPreview();
+                    return;
+                }
+
+                const objectUrl = URL.createObjectURL(file);
+                setPreview(objectUrl);
+                preview.addEventListener("load", () => URL.revokeObjectURL(objectUrl), { once: true });
+                preview.addEventListener("error", () => URL.revokeObjectURL(objectUrl), { once: true });
+            });
+
+
+            if (form && submitButton) {
+                form.addEventListener("submit", (event) => {
+                    if (!serializeLinkGroups()) {
+                        event.preventDefault();
+                        const invalid = form.querySelector(".footer-link-row .is-invalid");
+                        invalid?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        invalid?.focus();
+                        return;
+                    }
+
+                    submitButton.disabled = true;
+                    submitButton.textContent = "Đang lưu...";
+                });
+            }
+
+            updatePathPreview();
+        })();
+    </script>
+}

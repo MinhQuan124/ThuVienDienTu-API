@@ -1,0 +1,364 @@
+﻿@model ThuVienDienTuApi.Controllers.Admin.AdminMfaChangeDeviceViewModel
+
+@{
+    ViewData["Title"] = "Đổi thiết bị Authenticator";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 p-lg-5">
+
+                    <!-- HEADER -->
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="rounded-3 bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="bi bi-phone fs-3 text-primary"></i>
+                        </div>
+
+                        <div>
+                            <h4 class="fw-bold mb-1">
+                                Đổi thiết bị Authenticator
+                            </h4>
+                            <p class="text-muted mb-0">
+                                Chuyển xác thực hai lớp sang điện thoại mới
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- NOTIFICATIONS -->
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger rounded-3">
+                            <i class="bi bi-exclamation-circle me-2"></i>
+                            @TempData["Error"]
+                        </div>
+                    }
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success rounded-3">
+                            <i class="bi bi-check-circle me-2"></i>
+                            @TempData["Success"]
+                        </div>
+                    }
+
+                    <div class="alert alert-warning rounded-3">
+                        <i class="bi bi-shield-exclamation me-2"></i>
+                        <strong>Lưu ý bảo mật:</strong>
+                        Thiết bị Authenticator hiện tại vẫn hoạt động
+                        cho đến khi bạn xác nhận thành công thiết bị mới.
+                    </div>
+
+                    @if (!Model.IsAwaitingNewDeviceConfirmation)
+                    {
+                        <!-- STEP 1: VERIFY OLD DEVICE -->
+                        <div class="mb-4">
+                            <h5 class="fw-bold mb-2">
+                                <span class="badge bg-primary me-2">1</span>
+                                Xác thực thiết bị hiện tại
+                            </h5>
+
+                            <p class="text-muted small">
+                                Để bảo đảm chính chủ thực hiện đổi thiết bị,
+                                vui lòng nhập mật khẩu và mã OTP từ điện thoại
+                                đang sử dụng.
+                            </p>
+                        </div>
+
+                        <form asp-controller="AdminMfa"
+                              asp-action="BeginChangeDevice"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <div asp-validation-summary="ModelOnly"
+                                 class="text-danger small mb-3">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="password"
+                                       class="form-label fw-semibold">
+                                    Mật khẩu hiện tại
+                                </label>
+
+                                <div class="input-group">
+                                    <input type="password"
+                                           id="password"
+                                           name="password"
+                                           class="form-control form-control-lg"
+                                           autocomplete="current-password"
+                                           maxlength="100"
+                                           required
+                                           placeholder="Nhập mật khẩu hiện tại" />
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            onclick="togglePasswordVisibility('password', this)"
+                                            aria-label="Hiện mật khẩu"
+                                            title="Hiện mật khẩu">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+
+                                <span asp-validation-for="Password"
+                                      class="text-danger small">
+                                </span>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="currentCode"
+                                       class="form-label fw-semibold">
+                                    OTP từ thiết bị hiện tại
+                                </label>
+
+                                <input type="text"
+                                       id="currentCode"
+                                       name="currentCode"
+                                       class="form-control form-control-lg text-center"
+                                       placeholder="000000"
+                                       maxlength="6"
+                                       minlength="6"
+                                       pattern="[0-9]{6}"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       required
+                                       style="letter-spacing: 10px; font-size: 24px;" />
+
+                                <span asp-validation-for="CurrentCode"
+                                      class="text-danger small">
+                                </span>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-primary btn-lg w-100">
+                                <i class="bi bi-shield-check me-2"></i>
+                                Xác thực và tiếp tục
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <!-- STEP 2: REGISTER NEW DEVICE -->
+                        <div class="mb-4">
+                            <h5 class="fw-bold mb-2">
+                                <span class="badge bg-primary me-2">2</span>
+                                Đăng ký thiết bị mới
+                            </h5>
+
+                            <p class="text-muted small">
+                                Mở Google Authenticator hoặc Microsoft
+                                Authenticator trên điện thoại mới và quét
+                                mã QR bên dưới.
+                            </p>
+                        </div>
+
+                        <div class="border rounded-3 p-4 text-center mb-4">
+
+                            @if (!string.IsNullOrWhiteSpace(Model.QrCodeBase64))
+                            {
+                                <img src="data:image/png;base64,@Model.QrCodeBase64"
+                                     alt="QR Code thiết bị Authenticator mới"
+                                     class="img-fluid mb-3"
+                                     style="max-width: 230px;" />
+                            }
+
+                            <div class="text-muted small mb-2">
+                                Hoặc nhập Secret thủ công:
+                            </div>
+
+                            <div class="input-group">
+                                <input type="password"
+                                       id="mfaSecret"
+                                       class="form-control font-monospace"
+                                       value="@Model.Secret"
+                                       readonly
+                                       autocomplete="off"
+                                       spellcheck="false" />
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary"
+                                        onclick="togglePasswordVisibility('mfaSecret', this)"
+                                        aria-label="Hiện Secret"
+                                        title="Hiện Secret">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary"
+                                        id="copySecret">
+                                    <i class="bi bi-copy"></i>
+                                    Sao chép
+                                </button>
+                            </div>
+
+                            <div class="form-text text-danger text-start mt-2">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Không chia sẻ Secret này với bất kỳ ai.
+                            </div>
+
+                            <div id="copyMessage"
+                                 class="small text-success mt-2"
+                                 role="status"
+                                 aria-live="polite">
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info rounded-3 small">
+                            <i class="bi bi-clock me-1"></i>
+                            Mã QR chỉ có hiệu lực trong 10 phút.
+
+                            @if (Model.ExpiresAtLocal.HasValue)
+                            {
+                                <div class="mt-1">
+                                    Hết hạn lúc:
+                                    <strong>
+                                        @Model.ExpiresAtLocal.Value.ToString("HH:mm:ss dd/MM/yyyy")
+                                    </strong>
+                                    (giờ Việt Nam).
+                                </div>
+                            }
+                        </div>
+
+                        <!-- STEP 3: CONFIRM NEW DEVICE -->
+                        <div class="mb-4">
+                            <h5 class="fw-bold mb-2">
+                                <span class="badge bg-primary me-2">3</span>
+                                Xác nhận thiết bị mới
+                            </h5>
+
+                            <p class="text-muted small">
+                                Nhập mã OTP 6 chữ số đang hiển thị trên
+                                điện thoại mới để hoàn tất quá trình chuyển đổi.
+                            </p>
+                        </div>
+
+                        <form asp-controller="AdminMfa"
+                              asp-action="ConfirmChangeDevice"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <div asp-validation-summary="ModelOnly"
+                                 class="text-danger small mb-3">
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="code"
+                                       class="form-label fw-semibold">
+                                    OTP thiết bị mới
+                                </label>
+
+                                <input type="text"
+                                       id="code"
+                                       name="code"
+                                       class="form-control form-control-lg text-center"
+                                       placeholder="000000"
+                                       maxlength="6"
+                                       minlength="6"
+                                       pattern="[0-9]{6}"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       required
+                                       autofocus
+                                       style="letter-spacing: 10px; font-size: 24px;" />
+
+                                <span asp-validation-for="Code"
+                                      class="text-danger small">
+                                </span>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-success btn-lg w-100">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Xác nhận đổi thiết bị
+                            </button>
+                        </form>
+                    }
+
+                    <hr class="my-4" />
+
+                    <a asp-controller="AdminMfa"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Quay lại bảo mật tài khoản
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Hiện / ẩn mật khẩu hoặc Secret
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+
+            if (!input) return;
+
+            const isHidden = input.type === "password";
+
+            input.type = isHidden ? "text" : "password";
+
+            button.innerHTML = isHidden
+                ? '<i class="bi bi-eye-slash"></i>'
+                : '<i class="bi bi-eye"></i>';
+
+            const label = isHidden
+                ? (inputId === "mfaSecret" ? "Ẩn Secret" : "Ẩn mật khẩu")
+                : (inputId === "mfaSecret" ? "Hiện Secret" : "Hiện mật khẩu");
+
+            button.setAttribute("aria-label", label);
+            button.setAttribute("title", label);
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const secretInput = document.getElementById("mfaSecret");
+            const copyButton = document.getElementById("copySecret");
+            const copyMessage = document.getElementById("copyMessage");
+
+            if (!secretInput || !copyButton) return;
+
+            copyButton.addEventListener("click", async function () {
+                const secret = secretInput.value;
+
+                if (!secret) return;
+
+                try {
+                    await navigator.clipboard.writeText(secret);
+                    copyMessage.textContent = "Đã sao chép Secret.";
+                }
+                catch {
+                    const previousType = secretInput.type;
+
+                    secretInput.type = "text";
+                    secretInput.select();
+
+                    const copied = document.execCommand("copy");
+
+                    secretInput.setSelectionRange(0, 0);
+                    secretInput.type = previousType;
+
+                    copyMessage.textContent = copied
+                        ? "Đã sao chép Secret."
+                        : "Không thể sao chép. Vui lòng sao chép thủ công.";
+                }
+
+                copyButton.innerHTML =
+                    '<i class="bi bi-check2"></i> Đã sao chép';
+
+                setTimeout(function () {
+                    copyButton.innerHTML =
+                        '<i class="bi bi-copy"></i> Sao chép';
+
+                    copyMessage.textContent = "";
+                }, 2500);
+            });
+        });
+    </script>
+}

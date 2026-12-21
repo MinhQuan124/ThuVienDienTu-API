@@ -1,0 +1,530 @@
+﻿
+@model ThuVienDienTuApi.Models.Transactions.TransactionDetailViewModel
+
+@{
+    ViewData["Title"] = "Chi tiết giao dịch";
+}
+
+<div class="container-fluid">
+
+    <!-- HEADER -->
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h3 class="mb-1">
+                Chi tiết giao dịch
+            </h3>
+
+            <div class="text-muted">
+
+                Mã giao dịch:
+                <strong>@Model.Id</strong>
+
+            </div>
+
+        </div>
+
+        <a href="/Transactions"
+           class="btn btn-outline-secondary">
+
+            Quay lại
+
+        </a>
+
+    </div>
+
+    <div class="row">
+
+        <!-- LEFT -->
+
+        <div class="col-lg-8">
+
+            <!-- TRANSACTION -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-white">
+
+                    <h5 class="mb-0">
+                        Thông tin giao dịch
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="row g-4">
+
+                        <!-- TYPE -->
+
+                        <div class="col-md-6">
+
+                            <div class="text-muted small mb-1">
+                                Loại giao dịch
+                            </div>
+
+                            <div>
+
+                                <span class="badge @GetBadgeClass(Model.Type)">
+
+                                    @Model.TypeLabel
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <!-- DATE -->
+
+                        <div class="col-md-6">
+
+                            <div class="text-muted small mb-1">
+                                Thời gian
+                            </div>
+
+                            <div class="fw-semibold">
+
+                                @(Model.CreatedAt
+                                                                .ToLocalTime()
+                                                                .ToString("dd/MM/yyyy HH:mm"))
+
+                            </div>
+
+                        </div>
+
+                        <!-- AMOUNT -->
+
+                        <div class="col-md-6">
+
+                            <div class="text-muted small mb-1">
+                                Số xu
+                            </div>
+
+                            <div class="fw-bold fs-4">
+
+                                @if (Model.Amount > 0)
+                                {
+                                    <span class="text-success">
+
+                                        +@Model.Amount.ToString("N0") xu
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">
+
+                                        @Model.Amount.ToString("N0") xu
+
+                                    </span>
+                                }
+
+                            </div>
+
+                        </div>
+
+                        <!-- BALANCE -->
+
+                        <div class="col-md-6">
+
+                            <div class="text-muted small mb-1">
+                                Số dư sau giao dịch
+                            </div>
+
+                            <div class="fw-bold fs-4">
+
+                                @Model.BalanceAfter.ToString("N0") xu
+
+                            </div>
+
+                        </div>
+
+                        <!-- DESCRIPTION -->
+
+                        <div class="col-12">
+
+                            <div class="text-muted small mb-1">
+                                Nội dung
+                            </div>
+
+                            <div class="fw-semibold">
+
+                                @(Model.Description ?? "-")
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- RENTAL -->
+            @if (Model.HasRental)
+            {
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white">
+
+                        <h5 class="mb-0">
+                            Thông tin thuê sách
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="row g-4">
+
+                            <!-- BOOK -->
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Tên sách
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.BookTitle ?? "-")
+
+                                </div>
+
+                            </div>
+
+                            <!-- STATUS -->
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Trạng thái
+                                </div>
+
+                                <div>
+
+                                    <span class="badge @GetStatusClass(Model.StatusLabel)">
+
+                                        @Model.StatusLabel
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <!-- START -->
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Ngày thuê
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.RentalStartDate?
+                                                                    .ToLocalTime()
+                                                                    .ToString("dd/MM/yyyy"))
+
+                                </div>
+
+                            </div>
+
+                            <!-- EXPIRE -->
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Hạn trả
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.RentalExpireDate?
+                                                                    .ToLocalTime()
+                                                                    .ToString("dd/MM/yyyy"))
+
+                                </div>
+
+                            </div>
+
+                            <!-- COINS -->
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Phí thuê
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.RentalCoinsPaid?
+                                                                    .ToString("N0")) xu
+
+                            </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+                        }
+
+            <!-- MEMBERSHIP -->
+            @if (Model.HasMembership)
+            {
+                <div class="card border-0 shadow-sm">
+
+                    <div class="card-header bg-white">
+
+                        <h5 class="mb-0">
+                            Thông tin gói thành viên
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="row g-4">
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Gói thành viên
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.MembershipPlanName ?? "-")
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Trạng thái
+                                </div>
+
+                                <div>
+
+                                    <span class="badge @GetStatusClass(Model.StatusLabel)">
+
+                                        @Model.StatusLabel
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Ngày bắt đầu
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.MembershipStartDate?
+                                                                    .ToLocalTime()
+                                                                    .ToString("dd/MM/yyyy"))
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <div class="text-muted small mb-1">
+                                    Hết hạn
+                                </div>
+
+                                <div class="fw-semibold">
+
+                                    @(Model.MembershipExpireDate?
+                                                                    .ToLocalTime()
+                                                                    .ToString("dd/MM/yyyy"))
+
+                            </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+                        }
+
+        </div>
+
+        <!-- RIGHT -->
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white">
+
+                    <h5 class="mb-0">
+                        Người dùng
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+
+                        <div class="fw-bold fs-4">
+
+                            @Model.UserName
+
+                        </div>
+
+                        <div class="text-muted">
+
+                            @Model.Email
+
+                        </div>
+
+                    </div>
+
+                    <hr />
+
+                    <div class="mb-3">
+
+                        <div class="text-muted small mb-1">
+                            User ID
+                        </div>
+
+                        <div class="fw-semibold text-break">
+
+                            @Model.UserId
+
+                        </div>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <div class="text-muted small mb-1">
+                            Reference ID
+                        </div>
+
+                        <div class="fw-semibold text-break">
+
+                            @(Model.ReferenceId ?? "-")
+
+                        </div>
+
+                    </div>
+
+                    <div>
+
+                        <div class="text-muted small mb-1">
+                            Reference Type
+                        </div>
+
+                        <div class="fw-semibold">
+
+                            @GetReferenceTypeLabel(Model.ReferenceType)
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@functions {
+
+    string GetBadgeClass(string? type)
+    {
+        return type switch
+        {
+            "rent_book"
+                => "bg-danger",
+
+            "extend_rental"
+                => "bg-warning text-dark",
+
+            "membership_purchase"
+                => "bg-primary",
+
+            "membership_upgrade"
+                => "bg-info",
+                
+"membership_schedule"
+    => "bg-secondary",
+
+
+            "register_bonus"
+                => "bg-success",
+
+            "topup"
+                => "bg-success",
+
+            "refund"
+                => "bg-secondary",
+
+            "late_fee"
+                => "bg-dark",
+
+            _ => "bg-secondary"
+        };
+    }
+
+    string GetStatusClass(string? status)
+    {
+        return status switch
+        {
+            "Đang thuê"
+                => "bg-success",
+
+            "Đang hoạt động"
+                => "bg-success",
+
+            "Quá hạn"
+                => "bg-danger",
+
+            "Hết hạn"
+                => "bg-danger",
+
+            _ => "bg-secondary"
+        };
+    }
+
+
+string GetReferenceTypeLabel(string? type)
+    {
+        return type switch
+        {
+            "rental"
+                => "Phiếu thuê sách",
+
+            "membership"
+                => "Gói thành viên",
+
+            _ => "-"
+        };
+    }
+
+}
+

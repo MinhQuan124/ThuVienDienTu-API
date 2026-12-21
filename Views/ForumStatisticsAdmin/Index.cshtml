@@ -1,0 +1,1516 @@
+﻿@model dynamic
+
+@{
+    ViewData["Title"] = "Thống kê diễn đàn";
+
+    var topicChart = ViewBag.TopicChart ?? new List<dynamic>();
+    var postChart = ViewBag.PostChart ?? new List<dynamic>();
+    var activeUsersChart = ViewBag.ActiveUsersChart ?? new List<dynamic>();
+
+    var topTopics = ViewBag.TopTopics;
+    var mostReplied = ViewBag.MostReplied;
+    var topUsers = ViewBag.TopUsers;
+    var topCategories = ViewBag.TopCategories;
+}
+
+<style>
+
+    /* =========================================================
+           PAGE
+           ========================================================= */
+
+    .forum-statistics-page {
+        padding-bottom: 30px;
+    }
+
+    .dashboard-title {
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 0;
+    }
+
+    .dashboard-subtitle {
+        color: #6b7280;
+        font-size: .9rem;
+        margin-top: 4px;
+    }
+
+
+    /* =========================================================
+           KPI
+           ========================================================= */
+
+    .kpi-card {
+        border-radius: 16px;
+        transition: all .25s ease;
+        overflow: hidden;
+        height: 100%;
+    }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .08) !important;
+        }
+
+        .kpi-card .card-body {
+            padding: 20px;
+        }
+
+    .kpi-label {
+        display: block;
+        color: #6b7280;
+        font-size: .82rem;
+        font-weight: 500;
+        margin-bottom: 5px;
+    }
+
+    .kpi-value {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0;
+    }
+
+    .kpi-icon {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #fff;
+    }
+
+    .kpi-description {
+        margin-top: 8px;
+        font-size: .76rem;
+        color: #9ca3af;
+    }
+
+
+    /* =========================================================
+           TODAY
+           ========================================================= */
+
+    .today-card {
+        border-radius: 16px;
+        border: 0;
+        overflow: hidden;
+        height: 100%;
+    }
+
+        .today-card .card-body {
+            padding: 18px 20px;
+        }
+
+    .today-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.05rem;
+    }
+
+    .today-label {
+        font-size: .8rem;
+        color: #6b7280;
+        margin-bottom: 2px;
+    }
+
+    .today-value {
+        font-size: 1.4rem;
+        line-height: 1.2;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+
+    /* =========================================================
+           CARD
+           ========================================================= */
+
+    .statistics-card {
+        border-radius: 16px;
+        border: 0;
+        height: 100%;
+        overflow: hidden;
+    }
+
+        .statistics-card .card-body {
+            padding: 20px;
+        }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: .98rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 18px;
+    }
+
+        .section-title i {
+            font-size: .95rem;
+        }
+
+
+    /* =========================================================
+           TABLE
+           ========================================================= */
+
+    .statistics-table {
+        margin-bottom: 0;
+    }
+
+        .statistics-table thead th {
+            font-weight: 600;
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .02em;
+            color: #6b7280;
+            border-bottom-width: 1px;
+            white-space: nowrap;
+        }
+
+        .statistics-table tbody td {
+            font-size: .88rem;
+            vertical-align: middle;
+            color: #374151;
+        }
+
+        .statistics-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .topic-name {
+        display: block;
+        max-width: 360px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 500;
+        color: #374151;
+    }
+
+        .topic-name:hover {
+            color: #0d6efd;
+        }
+
+    .stat-number {
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .rank-number {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f4f6;
+        color: #6b7280;
+        font-size: .76rem;
+        font-weight: 700;
+    }
+
+
+    /* =========================================================
+           REPORT STATUS
+           ========================================================= */
+
+    .report-summary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .report-status-box {
+        border-radius: 12px;
+        padding: 14px;
+        background: #f8fafc;
+        border: 1px solid #eef2f7;
+    }
+
+    .report-status-label {
+        display: block;
+        font-size: .75rem;
+        color: #6b7280;
+        margin-bottom: 4px;
+    }
+
+    .report-status-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .report-status-pending {
+        color: #d97706;
+    }
+
+    .report-status-resolved {
+        color: #198754;
+    }
+
+    .report-status-total {
+        color: #dc3545;
+    }
+
+
+    /* =========================================================
+           EMPTY STATE
+           ========================================================= */
+
+    .empty-state {
+        padding: 30px 15px;
+        text-align: center;
+        color: #9ca3af;
+    }
+
+        .empty-state i {
+            display: block;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+
+        .empty-state span {
+            font-size: .85rem;
+        }
+
+
+    /* =========================================================
+           CHART
+           ========================================================= */
+
+    .chart-wrapper {
+        position: relative;
+        width: 100%;
+        height: 350px;
+    }
+
+        .chart-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 991.98px) {
+
+        .kpi-value {
+            font-size: 1.5rem;
+        }
+
+        .chart-wrapper {
+            height: 300px;
+        }
+
+        .topic-name {
+            max-width: 240px;
+        }
+
+        .report-summary {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+
+        .dashboard-title {
+            font-size: 1.25rem;
+        }
+
+        .kpi-card .card-body {
+            padding: 16px;
+        }
+
+        .kpi-icon {
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            border-radius: 12px;
+        }
+
+        .kpi-value {
+            font-size: 1.35rem;
+        }
+
+        .chart-wrapper {
+            height: 260px;
+        }
+
+        .statistics-card .card-body {
+            padding: 16px;
+        }
+
+        .topic-name {
+            max-width: 180px;
+        }
+
+        .statistics-table {
+            min-width: 520px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+    }
+
+</style>
+
+
+<div class="forum-statistics-page">
+
+    <!-- =========================================================
+         HEADER
+         ========================================================= -->
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h3 class="dashboard-title">
+                <i class="fas fa-chart-bar me-2 text-primary"></i>
+                Thống kê diễn đàn
+            </h3>
+
+            <div class="dashboard-subtitle">
+                Tổng quan hoạt động của cộng đồng bạn đọc trên diễn đàn
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         KPI TỔNG QUAN
+         ========================================================= -->
+
+    <div class="row g-4 mb-4">
+
+        <!-- Tổng chủ đề -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card kpi-card shadow-sm border-0">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <span class="kpi-label">
+                            Tổng chủ đề
+                        </span>
+
+                        <h3 class="kpi-value">
+                            @Model.totalTopics
+                        </h3>
+
+                        <div class="kpi-description">
+                            Chủ đề đang hoạt động
+                        </div>
+
+                    </div>
+
+                    <div class="kpi-icon bg-primary">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Tổng bình luận -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card kpi-card shadow-sm border-0">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <span class="kpi-label">
+                            Tổng bình luận
+                        </span>
+
+                        <h3 class="kpi-value">
+                            @Model.totalPosts
+                        </h3>
+
+                        <div class="kpi-description">
+                            Không tính bài mở đầu
+                        </div>
+
+                    </div>
+
+                    <div class="kpi-icon bg-success">
+                        <i class="fas fa-comments"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Tổng lượt xem -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card kpi-card shadow-sm border-0">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <span class="kpi-label">
+                            Tổng lượt xem
+                        </span>
+
+                        <h3 class="kpi-value">
+                            @Model.totalViews
+                        </h3>
+
+                        <div class="kpi-description">
+                            Tổng lượt xem các chủ đề
+                        </div>
+
+                    </div>
+
+                    <div class="kpi-icon bg-info">
+                        <i class="fas fa-eye"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Báo cáo -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card kpi-card shadow-sm border-0">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <span class="kpi-label">
+                            Báo cáo vi phạm
+                        </span>
+
+                        <h3 class="kpi-value">
+                            @Model.totalReports
+                        </h3>
+
+                        <div class="kpi-description">
+                            Tổng số báo cáo
+                        </div>
+
+                    </div>
+
+                    <div class="kpi-icon bg-danger">
+                        <i class="fas fa-flag"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         THỐNG KÊ HÔM NAY
+         ========================================================= -->
+
+    <div class="row g-4 mb-4">
+
+        <!-- Chủ đề hôm nay -->
+        <div class="col-12 col-md-6 col-xl-3">
+
+            <div class="card today-card shadow-sm">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="today-label">
+                            Chủ đề hôm nay
+                        </div>
+
+                        <div class="today-value">
+                            @Model.topicsToday
+                        </div>
+
+                    </div>
+
+                    <div class="today-icon bg-primary">
+                        <i class="fas fa-calendar-plus"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Bình luận hôm nay -->
+        <div class="col-12 col-md-6 col-xl-3">
+
+            <div class="card today-card shadow-sm">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="today-label">
+                            Bình luận hôm nay
+                        </div>
+
+                        <div class="today-value">
+                            @Model.postsToday
+                        </div>
+
+                    </div>
+
+                    <div class="today-icon bg-success">
+                        <i class="fas fa-comment-dots"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Bạn đọc mới -->
+        <div class="col-12 col-md-6 col-xl-3">
+
+            <div class="card today-card shadow-sm">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="today-label">
+                            Bạn đọc mới hôm nay
+                        </div>
+
+                        <div class="today-value">
+                            @Model.usersToday
+                        </div>
+
+                    </div>
+
+                    <div class="today-icon bg-secondary">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Báo cáo hôm nay -->
+        <div class="col-12 col-md-6 col-xl-3">
+
+            <div class="card today-card shadow-sm">
+
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="today-label">
+                            Báo cáo hôm nay
+                        </div>
+
+                        <div class="today-value">
+                            @Model.reportsToday
+                        </div>
+
+                    </div>
+
+                    <div class="today-icon bg-danger">
+                        <i class="fas fa-flag"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         BIỂU ĐỒ 7 NGÀY
+         ========================================================= -->
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-12">
+
+            <div class="card statistics-card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="section-title">
+
+                        <i class="fas fa-chart-line text-success"></i>
+
+                        <span>
+                            Hoạt động diễn đàn trong 7 ngày
+                        </span>
+
+                    </div>
+
+                    <div class="chart-wrapper">
+
+                        <canvas id="forumChart"></canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         CHỦ ĐỀ + BẠN ĐỌC
+         ========================================================= -->
+
+    <div class="row g-4 mb-4">
+
+        <!-- Chủ đề nổi bật -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card statistics-card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="section-title">
+
+                        <i class="fas fa-fire text-danger"></i>
+
+                        <span>
+                            Chủ đề nổi bật
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle statistics-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th style="width: 55px;">
+                                        #
+                                    </th>
+
+                                    <th>
+                                        Tiêu đề
+                                    </th>
+
+                                    <th class="text-end">
+                                        Lượt xem
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @if (topTopics != null)
+                                {
+                                    var index = 1;
+
+                                    foreach (var topic in topTopics)
+                                    {
+                                        <tr>
+
+                                            <td>
+                                                <span class="rank-number">
+                                                    @index
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <span class="topic-name"
+                                                      title="@topic.Title">
+                                                    @topic.Title
+                                                </span>
+                                            </td>
+
+                                            <td class="text-end">
+                                                <span class="stat-number">
+                                                    @topic.Views
+                                                </span>
+                                            </td>
+
+                                        </tr>
+
+                                        index++;
+                                    }
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    @if (topTopics == null ||
+                                        !((IEnumerable<dynamic>)topTopics).Any())
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Chưa có dữ liệu.</span>
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Bạn đọc có nhiều bài viết nhất -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card statistics-card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="section-title">
+
+                        <i class="fas fa-users text-warning"></i>
+
+                        <span>
+                            Bạn đọc có nhiều bài viết nhất
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle statistics-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th style="width: 55px;">
+                                        #
+                                    </th>
+
+                                    <th>
+                                        Bạn đọc
+                                    </th>
+
+                                    <th class="text-end">
+                                        Bài viết
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @if (topUsers != null)
+                                {
+                                    var index = 1;
+
+                                    foreach (var user in topUsers)
+                                    {
+                                        <tr>
+
+                                            <td>
+                                                <span class="rank-number">
+                                                    @index
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <span class="topic-name"
+                                                      title="@user.FullName">
+                                                    @user.FullName
+                                                </span>
+                                            </td>
+
+                                            <td class="text-end">
+                                                <span class="stat-number">
+                                                    @user.PostCount
+                                                </span>
+                                            </td>
+
+                                        </tr>
+
+                                        index++;
+                                    }
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    @if (topUsers == null ||
+                                        !((IEnumerable<dynamic>)topUsers).Any())
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-users"></i>
+                            <span>Chưa có dữ liệu.</span>
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         PHẢN HỒI + CHUYÊN MỤC
+         ========================================================= -->
+
+    <div class="row g-4 mb-4">
+
+        <!-- Chủ đề nhiều phản hồi -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card statistics-card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="section-title">
+
+                        <i class="fas fa-comments text-primary"></i>
+
+                        <span>
+                            Chủ đề nhiều phản hồi
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle statistics-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th style="width: 55px;">
+                                        #
+                                    </th>
+
+                                    <th>
+                                        Tiêu đề
+                                    </th>
+
+                                    <th class="text-end">
+                                        Phản hồi
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @if (mostReplied != null)
+                                {
+                                    var index = 1;
+
+                                    foreach (var topic in mostReplied)
+                                    {
+                                        <tr>
+
+                                            <td>
+                                                <span class="rank-number">
+                                                    @index
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <span class="topic-name"
+                                                      title="@topic.Title">
+                                                    @topic.Title
+                                                </span>
+                                            </td>
+
+                                            <td class="text-end">
+                                                <span class="stat-number">
+                                                    @topic.ReplyCount
+                                                </span>
+                                            </td>
+
+                                        </tr>
+
+                                        index++;
+                                    }
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    @if (mostReplied == null ||
+                                        !((IEnumerable<dynamic>)mostReplied).Any())
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-comments"></i>
+                            <span>Chưa có dữ liệu.</span>
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Chuyên mục có nhiều chủ đề nhất -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card statistics-card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="section-title">
+
+                        <i class="fas fa-folder-tree text-info"></i>
+
+                        <span>
+                            Chuyên mục có nhiều chủ đề nhất
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle statistics-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th style="width: 55px;">
+                                        #
+                                    </th>
+
+                                    <th>
+                                        Chuyên mục
+                                    </th>
+
+                                    <th class="text-end">
+                                        Chủ đề
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @if (topCategories != null)
+                                {
+                                    var index = 1;
+
+                                    foreach (var category in topCategories)
+                                    {
+                                        <tr>
+
+                                            <td>
+                                                <span class="rank-number">
+                                                    @index
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <span class="category-name">
+                                                    @category.Category
+                                                </span>
+                                            </td>
+
+                                            <td class="text-end">
+                                                <span class="stat-number">
+                                                    @category.Topics
+                                                </span>
+                                            </td>
+
+                                        </tr>
+
+                                        index++;
+                                    }
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    @if (topCategories == null ||
+                                        !((IEnumerable<dynamic>)topCategories).Any())
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-folder-open"></i>
+                            <span>Chưa có dữ liệu.</span>
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         BÁO CÁO VI PHẠM
+         ========================================================= -->
+
+    <div class="row g-4">
+
+        <div class="col-12">
+
+            <div class="card statistics-card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="section-title">
+
+                        <i class="fas fa-flag text-danger"></i>
+
+                        <span>
+                            Tình trạng báo cáo vi phạm
+                        </span>
+
+                    </div>
+
+                    <div class="report-summary">
+
+                        <!-- Tổng -->
+                        <div class="report-status-box">
+
+                            <span class="report-status-label">
+                                Tổng báo cáo
+                            </span>
+
+                            <div class="report-status-value report-status-total">
+                                @Model.totalReports
+                            </div>
+
+                        </div>
+
+
+                        <!-- Chờ xử lý -->
+                        <div class="report-status-box">
+
+                            <span class="report-status-label">
+                                Chờ xử lý
+                            </span>
+
+                            <div class="report-status-value report-status-pending">
+                                @Model.pendingReports
+                            </div>
+
+                        </div>
+
+
+                        <!-- Đã xử lý -->
+                        <div class="report-status-box">
+
+                            <span class="report-status-label">
+                                Đã xử lý
+                            </span>
+
+                            <div class="report-status-value report-status-resolved">
+                                @Model.resolvedReports
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // =====================================================
+            // DATA TỪ SERVER
+            // =====================================================
+
+            const topicData = @Html.Raw(
+                            System.Text.Json.JsonSerializer.Serialize(topicChart)
+                    );
+
+        const postData = @Html.Raw(
+                        System.Text.Json.JsonSerializer.Serialize(postChart)
+                );
+
+        const activeUsersData = @Html.Raw(
+                        System.Text.Json.JsonSerializer.Serialize(activeUsersChart)
+                );
+
+
+        // =====================================================
+        // CHUẨN HÓA NGÀY
+        // =====================================================
+
+            function normalizeDate(value) {
+
+                if (!value) {
+                    return "";
+                }
+
+                const date = new Date(value);
+
+                if (Number.isNaN(date.getTime())) {
+                    return "";
+                }
+
+                const year = date.getFullYear();
+
+                const month = String(
+                    date.getMonth() + 1
+                ).padStart(2, "0");
+
+                const day = String(
+                    date.getDate()
+                ).padStart(2, "0");
+
+                return `${year}-${month}-${day}`;
+            }
+
+
+            // =====================================================
+            // TẠO 7 NGÀY HIỂN THỊ
+            // =====================================================
+
+            const labels = [];
+            const topicCounts = [];
+            const postCounts = [];
+            const activeUserCounts = [];
+
+            const now = new Date();
+
+            for (let i = 6; i >= 0; i--) {
+
+                const date = new Date(now);
+
+                date.setHours(0, 0, 0, 0);
+                date.setDate(
+                    date.getDate() - i
+                );
+
+                const year = date.getFullYear();
+
+                const month = String(
+                    date.getMonth() + 1
+                ).padStart(2, "0");
+
+                const day = String(
+                    date.getDate()
+                ).padStart(2, "0");
+
+                const dateStr =
+                    `${year}-${month}-${day}`;
+
+
+                // -------------------------------------------------
+                // LABEL
+                // -------------------------------------------------
+
+                labels.push(
+                    date.toLocaleDateString(
+                        "vi-VN",
+                        {
+                            weekday: "short",
+                            day: "2-digit",
+                            month: "2-digit"
+                        }
+                    )
+                );
+
+
+                // -------------------------------------------------
+                // CHỦ ĐỀ
+                // -------------------------------------------------
+
+                const topic = topicData.find(
+                    function (item) {
+                        return normalizeDate(item.date) === dateStr;
+                    }
+                );
+
+                topicCounts.push(
+                    topic
+                        ? Number(topic.count || 0)
+                        : 0
+                );
+
+
+                // -------------------------------------------------
+                // BÌNH LUẬN
+                // -------------------------------------------------
+
+                const post = postData.find(
+                    function (item) {
+                        return normalizeDate(item.date) === dateStr;
+                    }
+                );
+
+                postCounts.push(
+                    post
+                        ? Number(post.count || 0)
+                        : 0
+                );
+
+
+                // -------------------------------------------------
+                // BẠN ĐỌC HOẠT ĐỘNG
+                // -------------------------------------------------
+
+                const activeUser = activeUsersData.find(
+                    function (item) {
+                        return normalizeDate(item.date) === dateStr;
+                    }
+                );
+
+                activeUserCounts.push(
+                    activeUser
+                        ? Number(activeUser.users || 0)
+                        : 0
+                );
+
+            }
+
+
+            // =====================================================
+            // KHỞI TẠO CHART
+            // =====================================================
+
+            const canvas =
+                document.getElementById("forumChart");
+
+            if (!canvas || typeof Chart === "undefined") {
+                return;
+            }
+
+
+            new Chart(canvas, {
+
+                type: "line",
+
+                data: {
+
+                    labels: labels,
+
+                    datasets: [
+
+                        // -------------------------------------------------
+                        // CHỦ ĐỀ
+                        // -------------------------------------------------
+
+                        {
+                            label: "Chủ đề",
+
+                            data: topicCounts,
+
+                            borderColor: "#0d6efd",
+
+                            backgroundColor:
+                                "rgba(13, 110, 253, .08)",
+
+                            borderWidth: 2,
+
+                            pointRadius: 3,
+
+                            pointHoverRadius: 5,
+
+                            tension: .35,
+
+                            fill: false
+                        },
+
+
+                        // -------------------------------------------------
+                        // BÌNH LUẬN
+                        // -------------------------------------------------
+
+                        {
+                            label: "Bình luận",
+
+                            data: postCounts,
+
+                            borderColor: "#198754",
+
+                            backgroundColor:
+                                "rgba(25, 135, 84, .08)",
+
+                            borderWidth: 2,
+
+                            pointRadius: 3,
+
+                            pointHoverRadius: 5,
+
+                            tension: .35,
+
+                            fill: false
+                        },
+
+
+                        // -------------------------------------------------
+                        // BẠN ĐỌC HOẠT ĐỘNG
+                        // -------------------------------------------------
+
+                        {
+                            label: "Bạn đọc hoạt động",
+
+                            data: activeUserCounts,
+
+                            borderColor: "#f59e0b",
+
+                            backgroundColor:
+                                "rgba(245, 158, 11, .08)",
+
+                            borderWidth: 2,
+
+                            pointRadius: 3,
+
+                            pointHoverRadius: 5,
+
+                            tension: .35,
+
+                            fill: false
+                        }
+
+                    ]
+
+                },
+
+
+                // =====================================================
+                // OPTIONS
+                // =====================================================
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        mode: "index",
+                        intersect: false
+                    },
+
+
+                    plugins: {
+
+                        legend: {
+                            position: "bottom",
+
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+
+                        tooltip: {
+                            mode: "index",
+                            intersect: false
+                        }
+
+                    },
+
+
+                    scales: {
+
+                        x: {
+
+                            grid: {
+                                display: false
+                            }
+
+                        },
+
+                        y: {
+
+                            beginAtZero: true,
+
+                            ticks: {
+                                precision: 0
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            });
+
+        });
+
+    </script>
+
+}

@@ -1,0 +1,120 @@
+﻿@model ThuVienDienTuApi.Models.BookRental
+
+@{
+    ViewData["Title"] = "Chi tiết lượt thuê";
+
+    var now = DateTime.UtcNow;
+
+    var status =
+        Model.IsActive && Model.ExpireDate > now ? "Active" :
+        !Model.IsActive && Model.ExpireDate <= now ? "Expired" :
+        "Returned";
+}
+
+<h2 class="mb-4">
+    <i class="fas fa-eye me-2"></i>
+    Chi tiết lượt thuê
+</h2>
+
+<div class="card shadow-sm bg-white">
+
+    <div class="card-body">
+
+        <dl class="row mb-0">
+
+            <dt class="col-sm-3">Người thuê</dt>
+            <dd class="col-sm-9">
+                @Model.User?.FullName
+            </dd>
+
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">
+                @Model.User?.Email
+            </dd>
+
+            <dt class="col-sm-3">Sách</dt>
+            <dd class="col-sm-9">
+                <strong>
+                    @Model.Book?.Title
+                </strong>
+            </dd>
+
+            <dt class="col-sm-3">Ngày bắt đầu</dt>
+            <dd class="col-sm-9">
+                @Model.StartDate
+                .ToLocalTime()
+                .ToString("dd/MM/yyyy HH:mm")
+            </dd>
+
+            <dt class="col-sm-3">Ngày hết hạn</dt>
+            <dd class="col-sm-9">
+                @Model.ExpireDate
+                .ToLocalTime()
+                .ToString("dd/MM/yyyy HH:mm")
+            </dd>
+
+            <dt class="col-sm-3">Coin đã trả</dt>
+            <dd class="col-sm-9">
+                @Model.CoinsPaid.ToString("N0")
+            </dd>
+
+            <dt class="col-sm-3">Trạng thái</dt>
+            <dd class="col-sm-9">
+
+                @if (status == "Active")
+                {
+                    <span class="badge bg-success">
+                        Đang thuê
+                    </span>
+                }
+                else if (status == "Returned")
+                {
+                    <span class="badge bg-secondary">
+                        Đã trả
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">
+                        Hết hạn
+                    </span>
+                }
+
+            </dd>
+
+        </dl>
+
+    </div>
+
+    <div class="card-footer d-flex justify-content-between">
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            <i class="fas fa-arrow-left"></i>
+            Quay lại
+
+        </a>
+
+        @if (Model.IsActive && Model.ExpireDate > now)
+        {
+            <form asp-action="Return"
+                  asp-route-id="@Model.Id"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button class="btn btn-danger">
+
+                    <i class="fas fa-undo me-1"></i>
+
+                    Trả sách
+
+                </button>
+
+            </form>
+        }
+
+    </div>
+
+</div>

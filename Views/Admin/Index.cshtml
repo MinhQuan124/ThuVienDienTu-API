@@ -1,61 +1,688 @@
 ﻿@model IEnumerable<ThuVienDienTuApi.Models.User>
 
 @{
-    ViewData["Title"] = "Danh sách Quản trị viên";
+    ViewData["Title"] = "Quản trị viên";
 }
 
-<div class="container mt-4">
-    <h2 class="mb-3">Danh sách Quản trị viên</h2>
-    <a href="@Url.Action("Create")" class="btn btn-success mb-3">+ Thêm Admin</a>
+<div class="container-fluid">
 
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Họ tên</th>
-                <th>Email</th>
-                <th>Vai trò</th>
-                <th>Hành động</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model != null && Model.Any())
-            {
-                foreach (var item in Model)
-                {
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-user-shield text-primary me-2"></i>
+                Quản trị viên
+            </h2>
+
+            <div class="text-muted">
+                Quản lý tài khoản quản trị hệ thống
+            </div>
+        </div>
+
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>
+            Thêm quản trị viên
+        </a>
+
+    </div>
+
+
+    <!-- Success -->
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+
+            <i class="fas fa-check-circle me-2"></i>
+
+            @TempData["Success"]
+
+            <button class="btn-close"
+                    data-bs-dismiss="alert"></button>
+
+        </div>
+    }
+
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+
+            <i class="fas fa-times-circle me-2"></i>
+
+            @TempData["Error"]
+
+            <button class="btn-close"
+                    data-bs-dismiss="alert"></button>
+
+        </div>
+    }
+
+
+    <!-- Toolbar -->
+
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <!-- Search -->
+
+                <div class="col-lg-5">
+
+                    <div class="input-group">
+
+                        <span class="input-group-text bg-white">
+
+                            <i class="fas fa-search"></i>
+
+                        </span>
+
+                        <input id="txtSearch"
+                               class="form-control"
+                               placeholder="Tìm theo họ tên hoặc email..." />
+
+                    </div>
+
+                </div>
+
+
+                <!-- Role -->
+
+                <div class="col-lg-3">
+
+                    <select id="roleFilter"
+                            class="form-select">
+
+                        <option value="">Tất cả vai trò</option>
+
+                        <option>User</option>
+
+                        <option>Admin</option>
+
+                        <option>SuperAdmin</option>
+
+                        <option>ContentAdmin</option>
+
+                        <option>FinanceAdmin</option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Status -->
+
+                <div class="col-lg-2">
+
+                    <select id="statusFilter"
+                            class="form-select">
+
+                        <option value="">Tất cả trạng thái</option>
+
+                        <option value="true">Hoạt động</option>
+
+                        <option value="false">Đã khóa</option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="col-lg-2">
+
+                    <button class="btn btn-outline-secondary w-100"
+                            id="btnReset">
+
+                        <i class="fas fa-rotate"></i>
+
+                        Làm mới
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Table -->
+
+    <div class="card shadow-sm border-0">
+
+        <div class="table-responsive">
+
+            <table class="table align-middle table-hover mb-0"
+                   id="adminTable">
+
+                <thead class="table-light">
+
                     <tr>
-                        <td>@item.FullName</td>
-                        <td>@item.Email</td>
-                        <td>@item.Role</td>
-                        <td>
-                            <a href="@Url.Action("Edit", new { id = item.Id })" class="btn btn-warning btn-sm">Sửa</a>
 
-                            <form asp-action="Delete"
-                                  asp-controller="Admin"
-                                  asp-route-id="@item.Id"
-                                  method="post"
-                                  onsubmit="return confirm('Bạn có chắc muốn xóa admin này?');"
-                                  class="d-inline">
-                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
-                            </form>
-                        </td>
+                        <th width="70"></th>
+
+                        <th>Thông tin</th>
+
+                        <th width="160">Vai trò</th>
+
+                        <th width="150">Trạng thái</th>
+
+                        <th width="220">Đăng nhập cuối</th>
+
+                        <th width="170">Ngày tạo</th>
+
+                        <th width="80"></th>
+
                     </tr>
-                }
-            }
-            else
-            {
-                <tr>
-                    <td colspan="4" class="text-center text-muted">Không có quản trị viên nào.</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+
+                </thead>
+
+                <tbody>
+
+                    @if (Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+
+                            <tr>
+
+                                <!-- Avatar -->
+
+                                <td>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Avatar))
+                                    {
+                                        <img src="@item.Avatar"
+                                             class="rounded-circle"
+                                             width="48"
+                                             height="48"
+                                             style="object-fit:cover;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="avatar-circle">
+
+                                            @item.FullName.Substring(0,1).ToUpper()
+
+                                        </div>
+                                    }
+
+                                </td>
+
+                                <!-- Info -->
+
+                                <td>
+
+                                    <div class="fw-semibold">
+
+                                        @item.FullName
+
+                                    </div>
+
+                                    <div class="small text-muted">
+
+                                        @item.Email
+
+                                    </div>
+
+                                    <div class="small text-muted">
+
+                                        @item.PhoneNumber
+
+                                    </div>
+
+                                </td>
+
+                                <!-- Role -->
+
+                                <td>
+
+                                    @switch (item.Role)
+                                    {
+                                        case "SuperAdmin":
+
+                                            <span class="badge bg-danger">
+
+                                                Super Admin
+
+                                            </span>
+
+                                            break;
+
+                                        case "FinanceAdmin":
+
+                                            <span class="badge bg-warning text-dark">
+
+                                                Finance
+
+                                            </span>
+
+                                            break;
+
+                                        case "ContentAdmin":
+
+                                            <span class="badge bg-info text-dark">
+
+                                                Content
+
+                                            </span>
+
+                                            break;
+
+                                        default:
+
+                                            <span class="badge bg-primary">
+
+                                                Admin
+
+                                            </span>
+
+                                            break;
+                                    }
+
+                                </td>
+
+                                <!-- Status -->
+
+                                <td>
+
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+
+                                            Hoạt động
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+
+                                            Đã khóa
+
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <!-- Last Login -->
+
+                                <td>
+
+                                    @if (item.LastLoginAt.HasValue)
+                                    {
+                                        <div>
+
+                                            @item.LastLoginAt.Value.ToLocalTime().ToString("dd/MM/yyyy")
+
+                                        </div>
+
+                                        <div class="small text-muted">
+
+                                            @item.LastLoginAt.Value.ToLocalTime().ToString("HH:mm")
+
+                                        </div>
+
+                                        @if (!string.IsNullOrWhiteSpace(item.LastLoginIp))
+                                        {
+                                            <div class="small text-primary">
+
+                                                @item.LastLoginIp
+
+                                            </div>
+                                        }
+
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+
+                                            Chưa đăng nhập
+
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <!-- Created -->
+
+                                <td>
+
+                                    <div>
+
+                                        @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")
+
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.CreatedBy))
+                                    {
+                                        <small class="text-muted">
+
+                                            @item.CreatedBy
+
+                                        </small>
+                                    }
+
+                                </td>
+
+                                <!-- Action -->
+
+                                <td class="text-end">
+
+                                    <div class="dropdown">
+
+                                        <button class="btn btn-light btn-sm"
+
+                                                data-bs-toggle="dropdown">
+
+                                            <i class="fas fa-ellipsis-v"></i>
+
+                                        </button>
+
+                                        <ul class="dropdown-menu dropdown-menu-end">
+
+                                            <li>
+
+                                                <a asp-action="Edit"
+                                                   asp-route-id="@item.Id"
+                                                   class="dropdown-item">
+
+                                                    <i class="fas fa-pen me-2"></i>
+
+                                                    Chỉnh sửa
+
+                                                </a>
+
+                                            </li>
+
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item btn-reset-password"
+                                                        data-id="@item.Id"
+                                                        data-name="@item.FullName">
+
+                                                    <i class="fas fa-key me-2 text-warning"></i>
+
+                                                    Reset mật khẩu
+
+                                                </button>
+                                            </li>
+
+                                            <li><hr class="dropdown-divider"></li>
+
+                                            @if (item.IsActive)
+                                            {
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item text-warning btn-lock"
+                                                            data-id="@item.Id"
+                                                            data-name="@item.FullName">
+
+                                                        <i class="fas fa-lock me-2"></i>
+
+                                                        Khóa tài khoản
+
+                                                    </button>
+                                                </li>
+                                            }
+                                            else
+                                            {
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item text-success btn-unlock"
+                                                            data-id="@item.Id"
+                                                            data-name="@item.FullName">
+
+                                                        <i class="fas fa-lock-open me-2"></i>
+
+                                                        Mở khóa tài khoản
+
+                                                    </button>
+                                                </li>
+                                            }
+
+                                            <li><hr class="dropdown-divider"></li>
+
+                                            <li>
+
+                                                <a asp-controller="AdminLoginLogs"
+                                                   asp-action="Index"
+                                                   asp-route-userId="@item.Id"
+                                                   class="dropdown-item">
+
+                                                    <i class="fas fa-clock-rotate-left me-2 text-info"></i>
+
+                                                    Nhật ký đăng nhập
+
+                                                </a>
+
+                                            </li>
+
+                                            @if (item.Role != "SuperAdmin")
+                                            {
+                                                <li>
+
+                                                    <form asp-action="Delete"
+                                                          asp-route-id="@item.Id"
+                                                          method="post"
+                                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa quản trị viên này?');">
+
+                                                        @Html.AntiForgeryToken()
+
+                                                        <button class="dropdown-item text-danger">
+
+                                                            <i class="fas fa-trash me-2"></i>
+
+                                                            Xóa
+
+                                                        </button>
+
+                                                    </form>
+
+                                                </li>
+                                            }
+                                            else
+                                            {
+                                                <li>
+
+                                                    <span class="dropdown-item text-muted">
+
+                                                        <i class="fas fa-shield-alt me-2"></i>
+
+                                                        SuperAdmin không thể xóa
+
+                                                    </span>
+
+                                                </li>
+                                            }
+
+                                        </ul>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        }
+                    }
+                    else
+                    {
+
+                        <tr>
+
+                            <td colspan="7">
+
+                                <div class="text-center py-5">
+
+                                    <i class="fas fa-user-slash fa-4x text-secondary mb-3"></i>
+
+                                    <h5>Không có quản trị viên nào</h5>
+
+                                    <p class="text-muted">
+
+                                        Hãy tạo quản trị viên đầu tiên.
+
+                                    </p>
+
+                                    <a asp-action="Create"
+                                       class="btn btn-primary">
+
+                                        <i class="fas fa-plus me-2"></i>
+
+                                        Thêm quản trị viên
+
+                                    </a>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="card-footer bg-white">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div class="text-muted">
+
+                    Tổng cộng
+
+                    <strong>@Model.Count()</strong>
+
+                    quản trị viên
+
+                </div>
+
+                <nav>
+
+                    <!-- P3 sẽ thay bằng Pagination -->
+
+                </nav>
+
+            </div>
+
+        </div>
+
+    </div>
+
 </div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success text-center mt-3">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger text-center mt-3">@TempData["Error"]</div>
-}
+<style>
+
+    .avatar-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #0d6efd;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 18px;
+    }
+
+    .table tbody tr {
+        transition: .2s;
+    }
+
+        .table tbody tr:hover {
+            background: #f8fbff;
+        }
+
+    .dropdown-item i {
+        width: 18px;
+    }
+
+    .card {
+        border-radius: 12px;
+    }
+
+    .badge {
+        font-size: .8rem;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+</style>
+
+<script>
+
+    document.addEventListener("DOMContentLoaded",()=>{
+
+        const txtSearch=document.getElementById("txtSearch");
+        const role=document.getElementById("roleFilter");
+        const status=document.getElementById("statusFilter");
+        const rows=document.querySelectorAll("#adminTable tbody tr");
+
+        function filter(){
+
+            const keyword=txtSearch.value.toLowerCase();
+
+            rows.forEach(r=>{
+
+                const text=r.innerText.toLowerCase();
+
+                const roleText=r.cells[2]?.innerText??"";
+
+                const statusText=r.cells[3]?.innerText??"";
+
+                let visible=true;
+
+                if(keyword && !text.includes(keyword))
+                    visible=false;
+
+                if(role.value && !roleText.includes(role.value))
+                    visible=false;
+
+                if(status.value){
+
+                    if(status.value==="true" && !statusText.includes("Hoạt động"))
+                        visible=false;
+
+                    if(status.value==="false" && !statusText.includes("Đã khóa"))
+                        visible=false;
+
+                }
+
+                r.style.display=visible?"":"none";
+
+            });
+
+        }
+
+        txtSearch.addEventListener("keyup",filter);
+
+        role.addEventListener("change",filter);
+
+        status.addEventListener("change",filter);
+
+        document.getElementById("btnReset").onclick=function(){
+
+            txtSearch.value="";
+            role.value="";
+            status.value="";
+            filter();
+
+        };
+
+    });
+
+</script>
+

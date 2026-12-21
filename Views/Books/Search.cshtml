@@ -1,0 +1,1025 @@
+﻿@using ThuVienDienTuApi.ViewModels.Books
+@model BookSearchPageViewModel
+
+@{
+    ViewData["Title"] = "Kết quả tìm kiếm";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var total = Model?.Total ?? 0;
+    var currentPage = Math.Max(1, Model?.Page ?? 1);
+    var pageSize = Math.Max(1, Model?.PageSize ?? 10);
+    var firstItem = total > 0 ? (int)(((long)(currentPage - 1) * pageSize) + 1) : 0;
+    var lastItem = (int)Math.Min((long)currentPage * pageSize, total);
+
+    var sortValue = Model?.Sort ?? "relevance";
+    var fromYearValue = Model?.FromYear;
+    var toYearValue = Model?.ToYear;
+
+    var availableValue = Model?.OnlyAvailable ?? false;
+    var unavailableValue = (ViewBag.OnlyUnavailable is bool onlyUnavailable && onlyUnavailable) || (Model?.OnlyUnavailable ?? false);
+    var onlineValue = ViewBag.OnlyOnline is bool onlyOnline && onlyOnline;
+
+    // Giữ nguyên toàn bộ điều kiện tìm kiếm khi chuyển trang.
+    var searchRouteValues = new Dictionary<string, string>();
+
+    void AddRoute(string key, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            searchRouteValues[key] = value;
+    }
+
+    AddRoute("keyword", Model?.Keyword);
+    AddRoute("mode", Model?.Mode);
+    AddRoute("title", Model?.Title);
+    AddRoute("author", Model?.Author);
+    AddRoute("authorId", ViewBag.AuthorId as string);
+    AddRoute("publisher", Model?.Publisher);
+    AddRoute("publisherId", ViewBag.PublisherId as string);
+    AddRoute("categoryId", ViewBag.CategoryId as string);
+    AddRoute("subject", Model?.Subject);
+    AddRoute("subjectId", ViewBag.SubjectId as string);
+    AddRoute("isbn", Model?.Isbn);
+    AddRoute("accessionNumber", Model?.AccessionNumber);
+    AddRoute("deweyCode", Model?.DeweyCode);
+    AddRoute("callNumber", Model?.CallNumber);
+    AddRoute("marcTag", Model?.MarcTag);
+    AddRoute("marcCode", Model?.MarcCode);
+    AddRoute("marcValue", Model?.MarcValue);
+    AddRoute("type", ViewBag.Type as string);
+    AddRoute("documentType", ViewBag.DocumentType as string);
+    AddRoute("language", ViewBag.Language as string);
+    AddRoute("fromYear", fromYearValue?.ToString());
+    AddRoute("toYear", toYearValue?.ToString());
+    AddRoute("sort", sortValue);
+
+    if (availableValue) searchRouteValues["available"] = "true";
+    if (unavailableValue) searchRouteValues["onlyUnavailable"] = "true";
+    if (onlineValue) searchRouteValues["onlyOnline"] = "true";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/book-search.css" asp-append-version="true" />
+
+    <style>
+        .book-search-page {
+            --bs-primary: #2457a7;
+            --search-ink: #172b4d;
+            --search-muted: #718096;
+            --search-line: #e7edf5;
+            --search-soft: #f5f8fc;
+            color: var(--search-ink);
+            padding-bottom: 2.5rem;
+        }
+
+            .book-search-page .search-breadcrumb {
+                font-size: .875rem;
+                margin-bottom: 1.25rem;
+            }
+
+                .book-search-page .search-breadcrumb .breadcrumb {
+                    margin: 0;
+                    padding: .65rem .9rem;
+                    border: 1px solid var(--search-line);
+                    border-radius: 12px;
+                    background: #fff;
+                }
+
+                .book-search-page .search-breadcrumb a {
+                    color: #64748b;
+                    text-decoration: none;
+                }
+
+                    .book-search-page .search-breadcrumb a:hover {
+                        color: #2457a7;
+                    }
+
+            .book-search-page .search-intro {
+                position: relative;
+                overflow: hidden;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1.5rem;
+                padding: 1.5rem 1.65rem;
+                border: 1px solid #dce7f5;
+                border-radius: 18px;
+                background: linear-gradient(120deg, #f4f8ff 0%, #fff 68%);
+            }
+
+                .book-search-page .search-intro::after {
+                    content: "";
+                    position: absolute;
+                    width: 190px;
+                    height: 190px;
+                    right: -65px;
+                    top: -95px;
+                    border-radius: 50%;
+                    background: rgba(37, 99, 235, .055);
+                    pointer-events: none;
+                }
+
+            .book-search-page .search-eyebrow {
+                display: inline-flex;
+                align-items: center;
+                gap: .45rem;
+                margin-bottom: .55rem;
+                color: #3769ae;
+                font-size: .75rem;
+                font-weight: 800;
+                letter-spacing: .09em;
+                text-transform: uppercase;
+            }
+
+            .book-search-page .search-intro h1 {
+                margin: 0;
+                color: #18365f;
+                font-size: clamp(1.35rem, 2vw, 1.8rem);
+                font-weight: 800;
+                letter-spacing: -.025em;
+            }
+
+            .book-search-page .search-intro p {
+                margin: .45rem 0 0;
+                color: var(--search-muted);
+                font-size: .94rem;
+            }
+
+            .book-search-page .search-total {
+                position: relative;
+                z-index: 1;
+                flex: 0 0 auto;
+                min-width: 112px;
+                padding: .8rem 1rem;
+                border: 1px solid #dbe7f7;
+                border-radius: 14px;
+                background: rgba(255,255,255,.9);
+                text-align: center;
+            }
+
+                .book-search-page .search-total strong {
+                    display: block;
+                    color: #2457a7;
+                    font-size: 1.65rem;
+                    line-height: 1.2;
+                    font-weight: 800;
+                }
+
+                .book-search-page .search-total span {
+                    color: #718096;
+                    font-size: .76rem;
+                    font-weight: 600;
+                }
+
+            .book-search-page .search-condition-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: .45rem;
+                margin-top: 1rem;
+            }
+
+            .book-search-page .search-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: .3rem;
+                max-width: 100%;
+                padding: .38rem .68rem;
+                border: 1px solid #dce7f5;
+                border-radius: 999px;
+                background: #fff;
+                color: #52647d;
+                font-size: .78rem;
+                overflow-wrap: anywhere;
+            }
+
+                .book-search-page .search-chip strong {
+                    color: #294d7c;
+                }
+
+            .book-search-page .search-chip-success {
+                border-color: #b8e4cf;
+                background: #effaf4;
+                color: #18794e;
+            }
+
+            .book-search-page .search-layout {
+                align-items: flex-start;
+            }
+
+            .book-search-page .search-filter-card {
+                position: sticky;
+                top: 1rem;
+                padding: 1.25rem;
+                border: 1px solid var(--search-line);
+                border-radius: 16px;
+                background: #fff;
+                box-shadow: 0 5px 20px rgba(27, 55, 90, .045);
+            }
+
+            .book-search-page .filter-heading {
+                display: flex;
+                align-items: center;
+                gap: .65rem;
+                margin-bottom: 1rem;
+            }
+
+            .book-search-page .filter-icon {
+                display: grid;
+                width: 38px;
+                height: 38px;
+                place-items: center;
+                border-radius: 11px;
+                background: #edf4ff;
+                color: #2457a7;
+                font-size: 1.05rem;
+            }
+
+            .book-search-page .filter-heading h2 {
+                margin: 0;
+                color: #203b61;
+                font-size: 1rem;
+                font-weight: 800;
+            }
+
+            .book-search-page .filter-section {
+                padding: 1rem 0;
+                border-top: 1px solid #edf1f6;
+            }
+
+                .book-search-page .filter-section:first-of-type {
+                    border-top: 0;
+                }
+
+            .book-search-page .filter-label {
+                display: block;
+                margin-bottom: .55rem;
+                color: #435875;
+                font-size: .83rem;
+                font-weight: 700;
+            }
+
+            .book-search-page .form-control,
+            .book-search-page .form-select {
+                min-height: 42px;
+                border-color: #dce4ee;
+                border-radius: 9px;
+                color: #334155;
+                font-size: .875rem;
+                box-shadow: none;
+            }
+
+                .book-search-page .form-control:focus,
+                .book-search-page .form-select:focus {
+                    border-color: #8bb2ec;
+                    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .1);
+                }
+
+            .book-search-page .availability-option {
+                display: flex;
+                align-items: center;
+                gap: .6rem;
+                color: #435875;
+                font-size: .875rem;
+                font-weight: 600;
+            }
+
+                .book-search-page .availability-option .form-check-input {
+                    width: 1.05rem;
+                    height: 1.05rem;
+                    margin: 0;
+                }
+
+            .book-search-page .filter-actions .btn {
+                min-height: 42px;
+                border-radius: 9px;
+                font-size: .875rem;
+                font-weight: 700;
+            }
+
+            .book-search-page .search-result-toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                margin-bottom: .85rem;
+                padding: .85rem 1rem;
+                border: 1px solid var(--search-line);
+                border-radius: 12px;
+                background: #fff;
+                color: #718096;
+                font-size: .86rem;
+            }
+
+                .book-search-page .search-result-toolbar strong {
+                    color: #263f62;
+                    font-weight: 800;
+                }
+
+            .book-search-page .book-search-card {
+                display: grid;
+                grid-template-columns: 112px minmax(0, 1fr) 155px;
+                gap: 1.1rem;
+                margin-bottom: .85rem;
+                padding: 1rem;
+                border: 1px solid var(--search-line);
+                border-radius: 15px;
+                background: #fff;
+                box-shadow: 0 3px 12px rgba(27, 55, 90, .035);
+                transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+            }
+
+                .book-search-page .book-search-card:hover {
+                    border-color: #c8d9ef;
+                    box-shadow: 0 8px 24px rgba(27, 55, 90, .075);
+                    transform: translateY(-1px);
+                }
+
+            .book-search-page .book-cover {
+                width: 112px;
+                height: 148px;
+                overflow: hidden;
+                border: 1px solid #e8edf3;
+                border-radius: 9px;
+                background: #f4f6f9;
+            }
+
+                .book-search-page .book-cover img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+
+            .book-search-page .book-info {
+                min-width: 0;
+            }
+
+            .book-search-page .book-title {
+                margin: .05rem 0 .65rem;
+                font-size: 1.02rem;
+                line-height: 1.45;
+                font-weight: 800;
+            }
+
+                .book-search-page .book-title a {
+                    color: #1d3e68;
+                    text-decoration: none;
+                }
+
+                    .book-search-page .book-title a:hover {
+                        color: #245fba;
+                        text-decoration: underline;
+                        text-underline-offset: 3px;
+                    }
+
+            .book-search-page .book-author,
+            .book-search-page .book-publisher,
+            .book-search-page .book-category,
+            .book-search-page .book-subject {
+                display: flex;
+                align-items: flex-start;
+                gap: .5rem;
+                margin-top: .32rem;
+                color: #64748b;
+                font-size: .83rem;
+                line-height: 1.45;
+            }
+
+                .book-search-page .book-author i,
+                .book-search-page .book-publisher i,
+                .book-search-page .book-category i,
+                .book-search-page .book-subject i {
+                    width: 14px;
+                    margin-top: 2px;
+                    color: #8a9bb1;
+                    text-align: center;
+                }
+
+            .book-search-page .book-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: .4rem;
+                margin-top: .8rem;
+            }
+
+                .book-search-page .book-meta span {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: .3rem;
+                    padding: .28rem .5rem;
+                    border: 1px solid #e8edf4;
+                    border-radius: 6px;
+                    background: #f8fafc;
+                    color: #607087;
+                    font-size: .73rem;
+                }
+
+                .book-search-page .book-meta strong {
+                    color: #405979;
+                    font-weight: 800;
+                }
+
+            .book-search-page .book-right {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-end;
+                justify-content: space-between;
+                gap: .8rem;
+                min-width: 0;
+                padding-left: .75rem;
+                border-left: 1px solid #edf1f6;
+            }
+
+            .book-search-page .book-status .badge {
+                padding: .48rem .6rem;
+                border-radius: 7px;
+                font-size: .72rem;
+                font-weight: 700;
+                white-space: normal;
+                text-align: center;
+            }
+
+            .book-search-page .book-view {
+                color: #8190a4;
+                font-size: .78rem;
+            }
+
+            .book-search-page .book-actions {
+                width: 100%;
+            }
+
+                .book-search-page .book-actions .btn {
+                    width: 100%;
+                    border-radius: 8px;
+                    font-size: .8rem;
+                    font-weight: 700;
+                }
+
+            .book-search-page .search-empty {
+                padding: 3.5rem 1.5rem;
+                border: 1px dashed #cfdbea;
+                border-radius: 16px;
+                background: #fbfdff;
+                text-align: center;
+            }
+
+            .book-search-page .search-empty-icon {
+                display: grid;
+                width: 66px;
+                height: 66px;
+                margin: 0 auto 1rem;
+                place-items: center;
+                border-radius: 20px;
+                background: #edf4ff;
+                color: #4777b8;
+                font-size: 1.65rem;
+            }
+
+            .book-search-page .search-empty h3 {
+                margin-bottom: .5rem;
+                color: #263f62;
+                font-size: 1.15rem;
+                font-weight: 800;
+            }
+
+            .book-search-page .search-empty p {
+                margin-bottom: 1.2rem;
+                color: #8190a4;
+                font-size: .9rem;
+            }
+
+            .book-search-page .search-back-btn {
+                border-radius: 9px;
+                font-weight: 700;
+            }
+
+            .book-search-page .book-pagination .page-link {
+                display: grid;
+                min-width: 38px;
+                height: 38px;
+                margin: 0 .12rem;
+                place-items: center;
+                border: 1px solid #e2e9f2;
+                border-radius: 8px !important;
+                color: #526780;
+                font-size: .84rem;
+                font-weight: 700;
+            }
+
+            .book-search-page .book-pagination .page-item.active .page-link {
+                border-color: #2457a7;
+                background: #2457a7;
+                color: #fff;
+            }
+
+            .book-search-page .book-pagination .page-item.disabled .page-link {
+                color: #b5bfcc;
+                background: #f8fafc;
+            }
+
+        @@media (max-width: 991.98px) {
+            .book-search-page .search-filter-card {
+                position: static;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .book-search-page {
+                padding-top: 1rem !important;
+            }
+
+                .book-search-page .search-intro {
+                    align-items: flex-start;
+                    padding: 1.15rem;
+                }
+
+                .book-search-page .search-total {
+                    min-width: 82px;
+                    padding: .6rem .55rem;
+                }
+
+                    .book-search-page .search-total strong {
+                        font-size: 1.35rem;
+                    }
+
+                .book-search-page .book-search-card {
+                    grid-template-columns: 82px minmax(0, 1fr);
+                    gap: .85rem;
+                    padding: .8rem;
+                }
+
+                .book-search-page .book-cover {
+                    width: 82px;
+                    height: 116px;
+                }
+
+                .book-search-page .book-title {
+                    font-size: .92rem;
+                }
+
+                .book-search-page .book-right {
+                    grid-column: 1 / -1;
+                    flex-direction: row;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: .55rem .8rem;
+                    padding: .7rem 0 0;
+                    border-top: 1px solid #edf1f6;
+                    border-left: 0;
+                }
+
+                .book-search-page .book-actions {
+                    width: auto;
+                    margin-left: auto;
+                }
+
+                    .book-search-page .book-actions .btn {
+                        width: auto;
+                    }
+
+                .book-search-page .search-result-toolbar {
+                    align-items: flex-start;
+                }
+        }
+
+        @@media (max-width: 420px) {
+            .book-search-page .search-intro {
+                flex-direction: column;
+            }
+
+            .book-search-page .search-total {
+                display: flex;
+                align-items: baseline;
+                gap: .45rem;
+                min-width: 0;
+            }
+
+                .book-search-page .search-total strong {
+                    font-size: 1.2rem;
+                }
+
+            .book-search-page .book-meta span {
+                font-size: .68rem;
+            }
+        }
+
+      
+
+        /* Mọi kích thước: không cho nội dung con đẩy rộng thẻ */
+        .book-search-page,
+        .book-search-page .search-layout,
+        .book-search-page .search-layout > aside,
+        .book-search-page .search-layout > main,
+        .book-search-page .book-search-card,
+        .book-search-page .book-info,
+        .book-search-page .book-right {
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+            .book-search-page .book-search-card {
+                max-width: 100%;
+                overflow: hidden;
+            }
+
+            .book-search-page .book-title,
+            .book-search-page .book-author span,
+            .book-search-page .book-publisher span,
+            .book-search-page .book-category span,
+            .book-search-page .book-subject span {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .book-search-page .book-actions .btn {
+                max-width: 100%;
+                box-sizing: border-box;
+            }
+
+    </style>
+}
+
+<div class="container-fluid py-4 book-search-page">
+    <nav aria-label="breadcrumb" class="search-breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a asp-controller="Dashboard" asp-action="Index">
+                    <i class="bi bi-house-door me-1"></i> Tổng quan
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Books" asp-action="Index">Quản lý sách</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Kết quả tìm kiếm</li>
+        </ol>
+    </nav>
+
+    <partial name="~/Views/Shared/Components/SearchBar/_LibrarySearchBar.cshtml" />
+
+    <section class="search-intro mt-4">
+        <div>
+            <div class="search-eyebrow">
+                <i class="bi bi-search"></i>
+                Tra cứu tài liệu
+            </div>
+            <h1>Kết quả tìm kiếm</h1>
+            <p>
+                Tìm thấy <strong>@total</strong> tài liệu phù hợp với điều kiện tra cứu.
+            </p>
+
+            <div class="search-condition-list">
+                @if (!string.IsNullOrWhiteSpace(Model.Keyword))
+                {
+                    <span class="search-chip"><strong>Từ khóa:</strong> @Model.Keyword</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Title))
+                {
+                    <span class="search-chip"><strong>Nhan đề:</strong> @Model.Title</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Author))
+                {
+                    <span class="search-chip"><strong>Tác giả:</strong> @Model.Author</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Publisher))
+                {
+                    <span class="search-chip"><strong>Nhà xuất bản:</strong> @Model.Publisher</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Subject))
+                {
+                    <span class="search-chip"><strong>Chủ đề:</strong> @Model.Subject</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Isbn))
+                {
+                    <span class="search-chip"><strong>ISBN:</strong> @Model.Isbn</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.AccessionNumber))
+                {
+                    <span class="search-chip"><strong>ĐKCB:</strong> @Model.AccessionNumber</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.DeweyCode))
+                {
+                    <span class="search-chip"><strong>DDC:</strong> @Model.DeweyCode</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.CallNumber))
+                {
+                    <span class="search-chip"><strong>KHXG:</strong> @Model.CallNumber</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.MarcTag) || !string.IsNullOrWhiteSpace(Model.MarcCode) || !string.IsNullOrWhiteSpace(Model.MarcValue))
+                {
+                    <span class="search-chip"><strong>MARC:</strong> @(Model.MarcTag ?? "") @(Model.MarcCode ?? "") @(Model.MarcValue ?? "")</span>
+                }
+                @if (Model.FromYear.HasValue || Model.ToYear.HasValue)
+                {
+                    <span class="search-chip">
+                        <strong>Năm XB:</strong>
+                        @(Model.FromYear?.ToString() ?? "Bất kỳ") –
+                        @(Model.ToYear?.ToString() ?? DateTime.Now.Year.ToString())
+                    </span>
+                }
+                @if (availableValue)
+                {
+                    <span class="search-chip search-chip-success">
+                        <i class="bi bi-check-circle-fill"></i> Còn tài liệu trong kho
+                    </span>
+                }
+                @if (unavailableValue)
+                {
+                    <span class="search-chip"><i class="bi bi-x-circle"></i> Hết tài liệu trong kho</span>
+                }
+                @if (onlineValue)
+                {
+                    <span class="search-chip"><i class="bi bi-globe"></i> Có tài liệu trực tuyến</span>
+                }
+            </div>
+        </div>
+
+        <div class="search-total" aria-label="Tổng số tài liệu tìm thấy">
+            <strong>@total</strong>
+            <span>TÀI LIỆU</span>
+        </div>
+    </section>
+
+    <div class="row g-4 mt-1 search-layout">
+        <aside class="col-xl-3 col-lg-4">
+            <section class="search-filter-card">
+                <div class="filter-heading">
+                    <span class="filter-icon"><i class="bi bi-sliders"></i></span>
+                    <h2>Bộ lọc tìm kiếm</h2>
+                </div>
+
+                <div class="filter-section">
+                    <label class="availability-option" for="filterAvailable">
+                        <input id="filterAvailable"
+                               name="available"
+                               class="form-check-input"
+                               type="checkbox"
+                               value="true"
+                               checked="@(availableValue ? "checked" : null)" />
+                        <span>Chỉ tài liệu còn bản</span>
+                    </label>
+                    <label class="availability-option mt-2" for="filterUnavailable">
+                        <input id="filterUnavailable"
+                               name="onlyUnavailable"
+                               class="form-check-input"
+                               type="checkbox"
+                               value="true"
+                               checked="@(unavailableValue ? "checked" : null)" />
+                        <span>Chỉ tài liệu hết bản</span>
+                    </label>
+                    <label class="availability-option mt-2" for="filterOnline">
+                        <input id="filterOnline"
+                               name="onlyOnline"
+                               class="form-check-input"
+                               type="checkbox"
+                               value="true"
+                               checked="@(onlineValue ? "checked" : null)" />
+                        <span>Chỉ tài liệu trực tuyến</span>
+                    </label>
+                </div>
+
+                <div class="filter-section">
+                    <label class="filter-label" for="fromYear">Khoảng năm xuất bản</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input id="fromYear" name="fromYear" type="number"
+                                   min="1" max="2100" class="form-control"
+                                   value="@fromYearValue" placeholder="Từ năm"
+                                   aria-label="Từ năm xuất bản" />
+                        </div>
+                        <div class="col-6">
+                            <input id="toYear" name="toYear" type="number"
+                                   min="1" max="2100" class="form-control"
+                                   value="@toYearValue" placeholder="Đến năm"
+                                   aria-label="Đến năm xuất bản" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <label class="filter-label" for="sort">Sắp xếp kết quả</label>
+                    <select id="sort" name="sort" class="form-select">
+                        <option value="relevance" selected="@(sortValue == "relevance" || string.IsNullOrEmpty(sortValue) ? "selected" : null)">Liên quan nhất</option>
+                        <option value="newest" selected="@(sortValue == "newest" ? "selected" : null)">Mới cập nhật</option>
+                        <option value="views" selected="@(sortValue == "views" ? "selected" : null)">Lượt xem nhiều</option>
+                        <option value="title" selected="@(sortValue == "title" ? "selected" : null)">Tên A – Z</option>
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button id="btnApplyFilter" type="button" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel me-2"></i>Áp dụng bộ lọc
+                    </button>
+                    <a id="btnResetFilter"
+                       asp-action="Search"
+                       asp-route-keyword="@Model.Keyword"
+                       asp-route-mode="@Model.Mode"
+                       class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="bi bi-arrow-counterclockwise me-2"></i>Đặt lại bộ lọc
+                    </a>
+                </div>
+            </section>
+        </aside>
+
+        <main class="col-xl-9 col-lg-8">
+            <div class="search-result-toolbar">
+                <div>
+                    @if (total > 0)
+                    {
+                        <span>Đang hiển thị <strong>@firstItem–@lastItem</strong> trong <strong>@total</strong> tài liệu</span>
+                    }
+                    else
+                    {
+                        <span>Không có tài liệu phù hợp</span>
+                    }
+                </div>
+
+                <div id="searchResultContainer">
+                    @if (Model.Items != null && Model.Items.Any())
+                    {
+                        foreach (var book in Model.Items)
+                        {
+                            <article class="book-search-card">
+                                <div class="book-cover">
+                                    <img src="@(string.IsNullOrWhiteSpace(book.Image) ? "/images/no-image.png" : book.Image)"
+                                         alt="Bìa tài liệu @book.Title"
+                                         loading="lazy"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </div>
+
+                                <div class="book-info">
+                                    <h2 class="book-title">
+                                        <a asp-action="Details" asp-route-id="@book.Id">@book.Title</a>
+                                    </h2>
+
+                                    @if (!string.IsNullOrWhiteSpace(book.Author))
+                                    {
+                                        <div class="book-author">
+                                            <i class="bi bi-person"></i><span>@book.Author</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(book.Publisher))
+                                    {
+                                        <div class="book-publisher">
+                                            <i class="bi bi-building"></i><span>@book.Publisher</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(book.Category))
+                                    {
+                                        <div class="book-category">
+                                            <i class="bi bi-bookmark"></i><span>@book.Category</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(book.Subject))
+                                    {
+                                        <div class="book-subject">
+                                            <i class="bi bi-tags"></i><span>@book.Subject</span>
+                                        </div>
+                                    }
+
+                                    <div class="book-meta">
+                                        @if (!string.IsNullOrWhiteSpace(book.Isbn))
+                                        {
+                                            <span><strong>ISBN</strong> @book.Isbn</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(book.DeweyCode))
+                                        {
+                                            <span><strong>DDC</strong> @book.DeweyCode</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(book.CallNumber))
+                                        {
+                                            <span><strong>KHXG</strong> @book.CallNumber</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(book.AccessionNumber))
+                                        {
+                                            <span><strong>ĐKCB</strong> @book.AccessionNumber</span>
+                                        }
+                                        @if (book.PublishYear != null)
+                                        {
+                                            <span><strong>Năm XB</strong> @book.PublishYear</span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="book-right">
+                                    <div class="book-status">
+                                        @if (book.IsAvailable)
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Còn @book.Quantity bản
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle-fill me-1"></i>Hết sách
+                                            </span>
+                                        }
+                                    </div>
+
+                                    <div class="book-view">
+                                        <i class="bi bi-eye me-1"></i>@book.Views lượt xem
+                                    </div>
+
+                                    <div class="book-actions">
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <a asp-action="Edit"
+                                               asp-route-id="@book.Id"
+                                               class="btn btn-sm btn-outline-primary justify-content-center">
+                                                <i class="bi bi-pencil-square me-1"></i>Chỉnh sửa
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    }
+                    else
+                    {
+                        <div class="search-empty">
+                            <div class="search-empty-icon">
+                                <i class="bi bi-search"></i>
+                            </div>
+                            <h3>Không tìm thấy tài liệu</h3>
+                            <p>Không có tài liệu phù hợp với điều kiện tìm kiếm hiện tại.</p>
+                            <a asp-action="Index" class="btn btn-outline-primary search-back-btn">
+                                <i class="bi bi-arrow-left me-2"></i>Quay lại danh sách
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.TotalPages > 1)
+                {
+                    var current = currentPage;
+                    var start = Math.Max(1, current - 2);
+                    var end = Math.Min(Model.TotalPages, current + 2);
+
+                    <nav class="book-pagination mt-4" aria-label="Phân trang kết quả tìm kiếm">
+                        <ul class="pagination justify-content-center flex-wrap">
+                            <li class="page-item @(current <= 1 ? "disabled" : "")">
+                                <a class="page-link"
+                                   asp-action="Search"
+                                   asp-all-route-data="@searchRouteValues"
+                                   asp-route-page="@(current - 1)"
+                                   aria-label="Trang trước">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+
+                            @if (start > 1)
+                            {
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-action="Search"
+                                       asp-all-route-data="@searchRouteValues"
+                                       asp-route-page="1">1</a>
+                                </li>
+                                @if (start > 2)
+                                {
+                                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                                }
+                            }
+
+                            @for (var i = start; i <= end; i++)
+                            {
+                                <li class="page-item @(i == current ? "active" : "")">
+                                    <a class="page-link"
+                                       asp-action="Search"
+                                       asp-all-route-data="@searchRouteValues"
+                                       asp-route-page="@i"
+                                       aria-current="@(i == current ? "page" : null)">@i</a>
+                                </li>
+                            }
+
+                            @if (end < Model.TotalPages)
+                            {
+                                @if (end < Model.TotalPages - 1)
+                                {
+                                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                                }
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-action="Search"
+                                       asp-all-route-data="@searchRouteValues"
+                                       asp-route-page="@Model.TotalPages">@Model.TotalPages</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(current >= Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link"
+                                   asp-action="Search"
+                                   asp-all-route-data="@searchRouteValues"
+                                   asp-route-page="@(current + 1)"
+                                   aria-label="Trang sau">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </main>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script src="~/js/book-search.js" asp-append-version="true"></script>
+    }

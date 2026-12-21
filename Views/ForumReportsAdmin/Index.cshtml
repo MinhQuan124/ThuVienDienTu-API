@@ -1,0 +1,2304 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Forum.ForumReport>
+
+@using ThuVienDienTuApi.Models.Forum
+
+@{
+    ViewData["Title"] = "Quản lý báo cáo vi phạm";
+
+    var currentPage = ViewBag.CurrentPage ?? 1;
+    var totalPages = ViewBag.TotalPages ?? 0;
+    var totalItems = ViewBag.TotalItems ?? 0;
+    var pageSize = ViewBag.PageSize ?? 20;
+
+    var keyword = ViewBag.Keyword as string;
+    ForumReportStatus? currentStatus = ViewBag.Status as ForumReportStatus?;
+
+    var vietnamTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+
+    var reviewUrl = Url.Action("Review", "ForumReportsAdmin");
+    var rejectUrl = Url.Action("Reject", "ForumReportsAdmin");
+    var resolveUrl = Url.Action("Resolve", "ForumReportsAdmin");
+    var hidePostUrl = Url.Action("HidePost", "ForumReportsAdmin");
+    var restorePostUrl = Url.Action("RestorePost", "ForumReportsAdmin");
+    var reopenUrl = Url.Action("Reopen", "ForumReportsAdmin");
+    var detailsUrl = Url.Action("Details", "ForumReportsAdmin");
+}
+
+@functions {
+    public string GetReasonText(string reason)
+    {
+        return reason switch
+        {
+            "spam" => "Spam",
+            "abuse" => "Ngôn từ xúc phạm",
+            "advertising" => "Quảng cáo",
+            "misinformation" => "Thông tin sai",
+            "fake_review" => "Đánh giá giả",
+            "copyright" => "Vi phạm bản quyền",
+            "typo" => "Sai chính tả",
+            "ocr_error" => "Lỗi OCR",
+            "missing_content" => "Thiếu nội dung",
+            "wrong_page" => "Sai trang",
+            "other" => "Khác",
+            _ => string.IsNullOrWhiteSpace(reason) ? "Không xác định" : reason
+        };
+    }
+}
+
+@section Styles {
+    <style>
+        .reports-page {
+            padding: 8px 0 32px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .page-title-wrap {
+            min-width: 0;
+        }
+
+        .page-title {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 800;
+            color: #172033;
+            letter-spacing: -.3px;
+        }
+
+        .page-subtitle {
+            margin: 7px 0 0;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .total-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border-radius: 10px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .filter-card {
+            background: #fff;
+            border: 1px solid #e7ebf0;
+            border-radius: 14px;
+            box-shadow: 0 3px 16px rgba(15, 23, 42, .045);
+            margin-bottom: 18px;
+        }
+
+        .filter-card-body {
+            padding: 18px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) 210px auto auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .form-label-custom {
+            display: block;
+            margin-bottom: 7px;
+            color: #344054;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #98a2b3;
+            pointer-events: none;
+        }
+
+        .search-box .form-control {
+            padding-left: 39px;
+        }
+
+        .filter-card .form-control,
+        .filter-card .form-select {
+            min-height: 42px;
+            border-color: #d9dee7;
+            border-radius: 9px;
+            font-size: 14px;
+            box-shadow: none;
+        }
+
+        .filter-card .form-control:focus,
+        .filter-card .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, .10);
+        }
+
+        .btn-filter {
+            min-height: 42px;
+            padding: 0 17px;
+            border: 0;
+            border-radius: 9px;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: .18s ease;
+        }
+
+        .btn-filter:hover {
+            background: #4338ca;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .btn-reset {
+            min-height: 42px;
+            padding: 0 15px;
+            border: 1px solid #d9dee7;
+            border-radius: 9px;
+            background: #fff;
+            color: #475467;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            text-decoration: none;
+            transition: .18s ease;
+        }
+
+        .btn-reset:hover {
+            background: #f8fafc;
+            color: #1f2937;
+            border-color: #cbd5e1;
+        }
+
+        .reports-card {
+            background: #fff;
+            border: 1px solid #e7ebf0;
+            border-radius: 14px;
+            box-shadow: 0 3px 16px rgba(15, 23, 42, .045);
+            overflow: hidden;
+        }
+
+        .reports-card-header {
+            min-height: 60px;
+            padding: 0 18px;
+            border-bottom: 1px solid #edf0f4;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .card-title {
+            margin: 0;
+            color: #1d2939;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .card-description {
+            margin: 3px 0 0;
+            color: #98a2b3;
+            font-size: 12px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .reports-table {
+            width: 100%;
+            min-width: 1180px;
+            margin: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .reports-table thead th {
+            padding: 13px 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e7ebf0;
+            color: #667085;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            white-space: nowrap;
+        }
+
+        .reports-table tbody td {
+            padding: 14px;
+            border-bottom: 1px solid #eef1f5;
+            vertical-align: middle;
+            color: #344054;
+            font-size: 13px;
+        }
+
+        .reports-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .reports-table tbody tr {
+            transition: background .15s ease;
+        }
+
+        .reports-table tbody tr:hover {
+            background: #fafbfc;
+        }
+
+        .report-id {
+            color: #98a2b3;
+            font-size: 11px;
+            font-family: Consolas, monospace;
+        }
+
+        .reporter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 170px;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+            color: #4f46e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .reporter-name {
+            max-width: 145px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #1d2939;
+            font-weight: 700;
+        }
+
+        .reporter-label {
+            margin-top: 2px;
+            color: #98a2b3;
+            font-size: 11px;
+        }
+
+       .reason-wrap {
+    min-width: 135px;
+    max-width: 190px;
+}
+        .reason-title {
+            color: #1d2939;
+            font-weight: 750;
+        }
+
+        .reason-description {
+            margin-top: 4px;
+            color: #667085;
+            font-size: 12px;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+
+       .post-preview {
+    width: 205px;
+    max-width: 205px;
+}
+
+.topic-link {
+    max-width: 190px;
+}
+
+.date-cell {
+    min-width: 85px;
+    width: 85px;
+    white-space: nowrap;
+}
+
+.table-responsive table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.table-responsive td,
+.table-responsive th {
+    overflow: hidden;
+}
+
+.reason-title,
+.reason-description,
+.post-preview,
+.topic-link,
+.post-content {
+    overflow: hidden;
+}
+
+        .topic-link {
+            display: block;
+            color: #4338ca;
+            font-weight: 750;
+            text-decoration: none;
+            max-width: 230px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .topic-link:hover {
+            color: #312e81;
+            text-decoration: underline;
+        }
+
+        .post-author {
+            margin-top: 4px;
+            color: #98a2b3;
+            font-size: 11px;
+        }
+
+        .post-content {
+            margin-top: 6px;
+            color: #667085;
+            font-size: 12px;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+
+        .post-deleted {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 5px;
+            color: #b42318;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-width: 88px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .status-pending {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .status-reviewed {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .status-rejected {
+            background: #f2f4f7;
+            color: #475467;
+        }
+
+        .status-resolved {
+            background: #ecfdf3;
+            color: #027a48;
+        }
+
+        .date-cell {
+            min-width: 130px;
+            color: #475467;
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .date-main {
+            font-weight: 650;
+        }
+
+        .date-sub {
+            color: #98a2b3;
+            font-size: 11px;
+        }
+
+     /* =====================================================
+   ACTIONS - GỌN, HIỂN THỊ ĐỦ NÚT
+===================================================== */
+
+.action-cell {
+    width: 175px;
+    min-width: 175px;
+    max-width: 175px;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    vertical-align: middle;
+}
+
+.action-group {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+}
+
+.action-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: #fff;
+    color: #475467;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 11px;
+    line-height: 1;
+
+    transition:
+        transform .16s ease,
+        box-shadow .16s ease,
+        background-color .16s ease,
+        border-color .16s ease,
+        color .16s ease;
+}
+
+.action-btn i {
+    font-size: 11px;
+    line-height: 1;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .08);
+}
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, .08);
+        }
+
+        .action-btn.btn-view:hover {
+            color: #4338ca;
+            border-color: #c7d2fe;
+            background: #eef2ff;
+        }
+
+        .action-btn.btn-review:hover {
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+            background: #eff6ff;
+        }
+
+        .action-btn.btn-reject:hover {
+            color: #b42318;
+            border-color: #fecaca;
+            background: #fef2f2;
+        }
+
+        .action-btn.btn-resolve:hover {
+            color: #027a48;
+            border-color: #a7f3d0;
+            background: #ecfdf3;
+        }
+
+        .action-btn.btn-hide:hover {
+            color: #b54708;
+            border-color: #fed7aa;
+            background: #fff7ed;
+        }
+
+        .action-btn.btn-restore:hover {
+            color: #027a48;
+            border-color: #a7f3d0;
+            background: #ecfdf3;
+        }
+
+        .action-btn.btn-reopen:hover {
+            color: #6941c6;
+            border-color: #ddd6fe;
+            background: #f5f3ff;
+        }
+
+        .empty-state {
+            padding: 65px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            background: #f2f4f7;
+            color: #98a2b3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .empty-title {
+            margin: 0;
+            color: #344054;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .empty-description {
+            margin: 6px 0 0;
+            color: #98a2b3;
+            font-size: 13px;
+        }
+
+        .pagination-wrapper {
+            padding: 16px 18px;
+            border-top: 1px solid #edf0f4;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .pagination-info {
+            color: #667085;
+            font-size: 12px;
+        }
+
+        .pagination {
+            margin: 0;
+            gap: 4px;
+        }
+
+        .pagination .page-link {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 9px;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px !important;
+            color: #475467;
+            background: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .pagination .page-link:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .pagination .active .page-link {
+            border-color: #4f46e5;
+            background: #4f46e5;
+            color: #fff;
+        }
+
+        .pagination .disabled .page-link {
+            color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+        .modal-content {
+            border: 0;
+            border-radius: 14px;
+            box-shadow: 0 18px 50px rgba(15, 23, 42, .18);
+        }
+
+        .modal-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .modal-title {
+            color: #1d2939;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 14px 20px;
+            border-top: 1px solid #edf0f4;
+        }
+
+        .modal-note-label {
+            margin-bottom: 7px;
+            color: #344054;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .modal textarea {
+            min-height: 110px;
+            resize: vertical;
+            border-radius: 9px;
+            border-color: #d9dee7;
+            font-size: 13px;
+        }
+
+        .modal textarea:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, .10);
+        }
+
+        .btn-modal-cancel {
+            min-height: 38px;
+            padding: 0 15px;
+            border: 1px solid #d9dee7;
+            border-radius: 8px;
+            background: #fff;
+            color: #475467;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .btn-modal-confirm {
+            min-height: 38px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 8px;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .btn-modal-confirm:hover {
+            background: #4338ca;
+            color: #fff;
+        }
+
+        .toast-container-custom {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 1090;
+            width: min(380px, calc(100vw - 30px));
+        }
+
+        .custom-toast {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 13px 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 11px;
+            background: #fff;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, .13);
+            animation: toastIn .2s ease;
+        }
+
+        .toast-success .toast-icon {
+            color: #039855;
+        }
+
+        .toast-error .toast-icon {
+            color: #d92d20;
+        }
+
+        .toast-icon {
+            padding-top: 1px;
+            font-size: 17px;
+        }
+
+        .toast-message {
+            flex: 1;
+            color: #344054;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        @@keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@media (max-width: 1100px) {
+            .filter-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .filter-action {
+                width: 100%;
+            }
+
+            .filter-action .btn-filter,
+            .filter-action .btn-reset {
+                width: 100%;
+            }
+        }
+
+        @@media (max-width: 700px) {
+            .reports-page {
+                padding-top: 0;
+            }
+
+            .page-header {
+                align-items: stretch;
+                flex-direction: column;
+                margin-bottom: 18px;
+            }
+
+            .page-title {
+                font-size: 22px;
+            }
+
+            .total-badge {
+                align-self: flex-start;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-card-body {
+                padding: 14px;
+            }
+
+            .reports-card-header {
+                padding: 0 14px;
+            }
+
+            .pagination-wrapper {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 14px;
+            }
+
+            .pagination {
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 3px;
+            }
+        }
+    </style>
+}
+
+<div class="reports-page">
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div class="page-title-wrap">
+            <h1 class="page-title">
+                <i class="fa-solid fa-flag me-2"></i>
+                Quản lý báo cáo vi phạm
+            </h1>
+
+            <p class="page-subtitle">
+                Tiếp nhận, kiểm tra và xử lý các báo cáo vi phạm trên diễn đàn.
+            </p>
+        </div>
+
+        <div class="total-badge">
+            <i class="fa-solid fa-list"></i>
+            <span>@totalItems báo cáo</span>
+        </div>
+    </div>
+
+
+    <!-- FILTER -->
+    <div class="filter-card">
+        <div class="filter-card-body">
+
+            <form method="get"
+                  action="@Url.Action("Index", "ForumReportsAdmin")">
+
+                <div class="filter-grid">
+
+                    <!-- KEYWORD -->
+                    <div>
+                        <label class="form-label-custom">
+                            Tìm kiếm
+                        </label>
+
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+
+                            <input type="text"
+                                   name="keyword"
+                                   value="@keyword"
+                                   class="form-control"
+                                   placeholder="Nội dung, lý do, người báo cáo, chủ đề..." />
+                        </div>
+                    </div>
+
+
+                    <!-- STATUS -->
+                    <div>
+                        <label class="form-label-custom">
+                            Trạng thái
+                        </label>
+
+                        <select name="status"
+                                class="form-select">
+
+                            @if (currentStatus == null)
+                            {
+                                <option value="" selected>Tất cả trạng thái</option>
+                            }
+                            else
+                            {
+                                <option value="">Tất cả trạng thái</option>
+                            }
+
+                            @if (currentStatus == ForumReportStatus.Pending)
+                            {
+                                <option value="Pending" selected>Chờ xử lý</option>
+                            }
+                            else
+                            {
+                                <option value="Pending">Chờ xử lý</option>
+                            }
+
+                            @if (currentStatus == ForumReportStatus.Reviewed)
+                            {
+                                <option value="Reviewed" selected>Đã xem xét</option>
+                            }
+                            else
+                            {
+                                <option value="Reviewed">Đã xem xét</option>
+                            }
+
+                            @if (currentStatus == ForumReportStatus.Rejected)
+                            {
+                                <option value="Rejected" selected>Đã từ chối</option>
+                            }
+                            else
+                            {
+                                <option value="Rejected">Đã từ chối</option>
+                            }
+
+                            @if (currentStatus == ForumReportStatus.Resolved)
+                            {
+                                <option value="Resolved" selected>Đã giải quyết</option>
+                            }
+                            else
+                            {
+                                <option value="Resolved">Đã giải quyết</option>
+                            }
+
+                        </select>
+                    </div>
+
+
+                    <!-- FILTER -->
+                    <div class="filter-action">
+                        <button type="submit"
+                                class="btn-filter">
+                            <i class="fa-solid fa-filter"></i>
+                            Lọc dữ liệu
+                        </button>
+                    </div>
+
+
+                    <!-- RESET -->
+                    <div class="filter-action">
+                        <a href="@Url.Action("Index", "ForumReportsAdmin")"
+                           class="btn-reset">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            Đặt lại
+                        </a>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- REPORTS TABLE -->
+    <div class="reports-card">
+
+        <div class="reports-card-header">
+
+            <div>
+                <h2 class="card-title">
+                    Danh sách báo cáo
+                </h2>
+
+                <p class="card-description">
+                    Các báo cáo được sắp xếp theo mức độ cần xử lý và thời gian gửi.
+                </p>
+            </div>
+
+        </div>
+
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-wrapper">
+
+                <table class="reports-table">
+
+                    <thead>
+                        <tr>
+                            <th style="width:70px;">STT</th>
+                            <th>Người báo cáo</th>
+                            <th>Lý do</th>
+                            <th>Nội dung bị báo cáo</th>
+                            <th>Trạng thái</th>
+                            <th>Thời gian</th>
+                            <th style="width:210px;">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @{
+                            var index = ((currentPage - 1) * pageSize) + 1;
+                        }
+
+                        @foreach (var report in Model)
+                        {
+                            var reportTime = report.CreatedAt.Kind == DateTimeKind.Utc
+                                ? TimeZoneInfo.ConvertTimeFromUtc(report.CreatedAt, vietnamTimeZone)
+                                : TimeZoneInfo.ConvertTimeFromUtc(
+                                    report.CreatedAt.ToUniversalTime(),
+                                    vietnamTimeZone);
+
+                            var reporterName =
+                                report.ReporterUser?.FullName
+                                ?? "Người dùng không xác định";
+
+                            var reporterInitial =
+                                string.IsNullOrWhiteSpace(reporterName)
+                                    ? "?"
+                                    : reporterName.Trim().Substring(0, 1).ToUpperInvariant();
+
+                            var postContent =
+                                string.IsNullOrWhiteSpace(report.Post?.Content)
+                                    ? "Không có nội dung"
+                                    : report.Post.Content.Trim();
+
+                            var topicTitle =
+                                report.Post?.Topic?.Title
+                                ?? "Chủ đề không xác định";
+
+                            var postAuthor =
+                                report.Post?.User?.FullName
+                                ?? "Người dùng không xác định";
+
+                            <tr id="report-row-@report.Id">
+
+                                <!-- STT -->
+                                <td>
+                                    <div style="font-weight:700;color:#667085;">
+                                        @index
+                                    </div>
+
+                                    <div class="report-id"
+                                         title="@report.Id">
+                                        @(report.Id.Length > 8
+                                            ? report.Id.Substring(0, 8)
+                                            : report.Id)
+                                    </div>
+                                </td>
+
+
+                                <!-- REPORTER -->
+                                <td>
+
+                                    <div class="reporter">
+
+                                        <div class="avatar">
+                                            @reporterInitial
+                                        </div>
+
+                                        <div>
+                                            <div class="reporter-name"
+                                                 title="@reporterName">
+                                                @reporterName
+                                            </div>
+
+                                            <div class="reporter-label">
+                                                Người báo cáo
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- REASON -->
+                                <td>
+
+                                    <div class="reason-wrap">
+
+                                        <div class="reason-title">
+                                            @GetReasonText(report.Reason)
+                                        </div>
+
+                                        @if (!string.IsNullOrWhiteSpace(report.Description))
+                                        {
+                                            <div class="reason-description"
+                                                 title="@report.Description">
+                                                @report.Description
+                                            </div>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- POST -->
+                                <td>
+
+                                    <div class="post-preview">
+
+                                        @if (report.Post?.Topic != null)
+                                        {
+                                            <a href="@Url.Action("Details", "ForumTopicsAdmin", new { id = report.Post.Topic.Id })"
+                                               class="topic-link"
+                                               title="@topicTitle">
+                                                <i class="fa-solid fa-comments me-1"></i>
+                                                @topicTitle
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <div class="topic-link"
+                                                 style="color:#98a2b3;">
+                                                <i class="fa-solid fa-comments me-1"></i>
+                                                @topicTitle
+                                            </div>
+                                        }
+
+                                        <div class="post-author">
+                                            <i class="fa-solid fa-user me-1"></i>
+                                            @postAuthor
+                                        </div>
+
+                                        <div class="post-content"
+                                             title="@postContent">
+                                            @postContent
+                                        </div>
+
+                                        @if (report.Post?.IsDeleted == true)
+                                        {
+                                            <div class="post-deleted">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                                Bài viết đã bị ẩn
+                                            </div>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- STATUS -->
+                                <td>
+
+                                    @switch (report.Status)
+                                    {
+                                        case ForumReportStatus.Pending:
+                                            <span class="status-badge status-pending">
+                                                <i class="fa-solid fa-clock"></i>
+                                                Chờ xử lý
+                                            </span>
+                                            break;
+
+                                        case ForumReportStatus.Reviewed:
+                                            <span class="status-badge status-reviewed">
+                                                <i class="fa-solid fa-eye"></i>
+                                                Đã xem xét
+                                            </span>
+                                            break;
+
+                                        case ForumReportStatus.Rejected:
+                                            <span class="status-badge status-rejected">
+                                                <i class="fa-solid fa-ban"></i>
+                                                Đã từ chối
+                                            </span>
+                                            break;
+
+                                        case ForumReportStatus.Resolved:
+                                            <span class="status-badge status-resolved">
+                                                <i class="fa-solid fa-circle-check"></i>
+                                                Đã giải quyết
+                                            </span>
+                                            break;
+                                    }
+
+                                </td>
+
+
+                                <!-- DATE -->
+                                <td>
+
+                                    <div class="date-cell">
+
+                                        <div class="date-main">
+                                            @reportTime.ToString("dd/MM/yyyy")
+                                        </div>
+
+                                        <div class="date-sub">
+                                            @reportTime.ToString("HH:mm")
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- ACTIONS -->
+                                <td class="action-cell">
+
+                                    <div class="action-group">
+
+                                        <!-- DETAILS -->
+                                        <a href="@detailsUrl?id=@report.Id"
+                                           class="action-btn btn-view"
+                                           title="Xem chi tiết"
+                                           data-bs-toggle="tooltip">
+
+                                            <i class="fa-solid fa-eye"></i>
+
+                                        </a>
+
+
+                                        @if (report.Status == ForumReportStatus.Pending)
+                                        {
+                                            <!-- REVIEW -->
+                                            <button type="button"
+                                                    class="action-btn btn-review"
+                                                    title="Đánh dấu đã xem xét"
+                                                    data-bs-toggle="tooltip"
+                                                    onclick="openReportAction(
+                                                        '@report.Id',
+                                                        'review',
+                                                        'Đánh dấu báo cáo đã xem xét',
+                                                        'Xác nhận báo cáo này đã được kiểm tra?'
+                                                    )">
+
+                                                <i class="fa-solid fa-check"></i>
+
+                                            </button>
+
+
+                                            <!-- REJECT -->
+                                            <button type="button"
+                                                    class="action-btn btn-reject"
+                                                    title="Từ chối báo cáo"
+                                                    data-bs-toggle="tooltip"
+                                                    onclick="openReportAction(
+                                                        '@report.Id',
+                                                        'reject',
+                                                        'Từ chối báo cáo',
+                                                        'Xác nhận từ chối báo cáo này?'
+                                                    )">
+
+                                                <i class="fa-solid fa-xmark"></i>
+
+                                            </button>
+                                        }
+
+
+                                        @if (report.Status != ForumReportStatus.Resolved)
+                                        {
+                                            <!-- RESOLVE -->
+                                            <button type="button"
+                                                    class="action-btn btn-resolve"
+                                                    title="Đánh dấu đã giải quyết"
+                                                    data-bs-toggle="tooltip"
+                                                    onclick="openReportAction(
+                                                        '@report.Id',
+                                                        'resolve',
+                                                        'Đánh dấu báo cáo đã giải quyết',
+                                                        'Xác nhận báo cáo này đã được giải quyết?'
+                                                    )">
+
+                                                <i class="fa-solid fa-circle-check"></i>
+
+                                            </button>
+                                        }
+
+
+                                        @if (report.Post != null && !report.Post.IsDeleted)
+                                        {
+                                            <!-- HIDE POST -->
+                                            <button type="button"
+                                                    class="action-btn btn-hide"
+                                                    title="Ẩn bài viết"
+                                                    data-bs-toggle="tooltip"
+                                                    onclick="openReportAction(
+                                                        '@report.Id',
+                                                        'hide',
+                                                        'Ẩn bài viết bị báo cáo',
+                                                        'Bài viết sẽ được chuyển sang trạng thái đã xóa mềm. Lịch sử vẫn được giữ lại.'
+                                                    )">
+
+                                                <i class="fa-solid fa-eye-slash"></i>
+
+                                            </button>
+                                        }
+                                        else if (report.Post != null && report.Post.IsDeleted)
+                                        {
+                                            <!-- RESTORE POST -->
+                                            <button type="button"
+                                                    class="action-btn btn-restore"
+                                                    title="Khôi phục bài viết"
+                                                    data-bs-toggle="tooltip"
+                                                    onclick="openReportAction(
+                                                        '@report.Id',
+                                                        'restore',
+                                                        'Khôi phục bài viết',
+                                                        'Xác nhận khôi phục bài viết này?'
+                                                    )">
+
+                                                <i class="fa-solid fa-arrow-rotate-left"></i>
+
+                                            </button>
+                                        }
+
+
+                                        @if (report.Status != ForumReportStatus.Pending)
+                                        {
+                                            <!-- REOPEN -->
+                                            <button type="button"
+                                                    class="action-btn btn-reopen"
+                                                    title="Mở lại báo cáo"
+                                                    data-bs-toggle="tooltip"
+                                                    onclick="openReportAction(
+                                                        '@report.Id',
+                                                        'reopen',
+                                                        'Mở lại báo cáo',
+                                                        'Báo cáo sẽ được chuyển về trạng thái chờ xử lý.'
+                                                    )">
+
+                                                <i class="fa-solid fa-rotate-left"></i>
+
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            index++;
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- PAGINATION -->
+            @if (totalPages > 0)
+            {
+                <div class="pagination-wrapper">
+
+                    <div class="pagination-info">
+                        Trang <strong>@currentPage</strong>
+                        / <strong>@totalPages</strong>
+                        · Tổng <strong>@totalItems</strong> báo cáo
+                    </div>
+
+                    <nav aria-label="Phân trang báo cáo">
+
+                        <ul class="pagination">
+
+                            @{
+                                var routeKeyword =
+                                    string.IsNullOrWhiteSpace(keyword)
+                                        ? null
+                                        : keyword;
+
+                                var routeStatus =
+                                    currentStatus?.ToString();
+                            }
+
+
+                            <!-- PREVIOUS -->
+                            @if (currentPage > 1)
+                            {
+                                <li class="page-item">
+
+                                    <a class="page-link"
+                                       href="@Url.Action(
+                                           "Index",
+                                           "ForumReportsAdmin",
+                                           new {
+                                               keyword = routeKeyword,
+                                               status = routeStatus,
+                                               page = currentPage - 1,
+                                               pageSize = pageSize
+                                           })"
+                                       title="Trang trước">
+
+                                        <i class="fa-solid fa-chevron-left"></i>
+
+                                    </a>
+
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="page-item disabled">
+
+                                    <span class="page-link">
+                                        <i class="fa-solid fa-chevron-left"></i>
+                                    </span>
+
+                                </li>
+                            }
+
+
+                            @{
+                                var startPage = Math.Max(1, currentPage - 2);
+                                var endPage = Math.Min(totalPages, currentPage + 2);
+                            }
+
+
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item">
+
+                                    <a class="page-link"
+                                       href="@Url.Action(
+                                           "Index",
+                                           "ForumReportsAdmin",
+                                           new {
+                                               keyword = routeKeyword,
+                                               status = routeStatus,
+                                               page = 1,
+                                               pageSize = pageSize
+                                           })">
+                                        1
+                                    </a>
+
+                                </li>
+
+                                @if (startPage > 2)
+                                {
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                }
+                            }
+
+
+                            @for (var pageNumber = startPage;
+                                  pageNumber <= endPage;
+                                  pageNumber++)
+                            {
+                                if (pageNumber == currentPage)
+                                {
+                                    <li class="page-item active">
+                                        <span class="page-link">
+                                            @pageNumber
+                                        </span>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li class="page-item">
+
+                                        <a class="page-link"
+                                           href="@Url.Action(
+                                               "Index",
+                                               "ForumReportsAdmin",
+                                               new {
+                                                   keyword = routeKeyword,
+                                                   status = routeStatus,
+                                                   page = pageNumber,
+                                                   pageSize = pageSize
+                                               })">
+                                            @pageNumber
+                                        </a>
+
+                                    </li>
+                                }
+                            }
+
+
+                            @if (endPage < totalPages)
+                            {
+                                @if (endPage < totalPages - 1)
+                                {
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                }
+
+                                <li class="page-item">
+
+                                    <a class="page-link"
+                                       href="@Url.Action(
+                                           "Index",
+                                           "ForumReportsAdmin",
+                                           new {
+                                               keyword = routeKeyword,
+                                               status = routeStatus,
+                                               page = totalPages,
+                                               pageSize = pageSize
+                                           })">
+                                        @totalPages
+                                    </a>
+
+                                </li>
+                            }
+
+
+                            <!-- NEXT -->
+                            @if (currentPage < totalPages)
+                            {
+                                <li class="page-item">
+
+                                    <a class="page-link"
+                                       href="@Url.Action(
+                                           "Index",
+                                           "ForumReportsAdmin",
+                                           new {
+                                               keyword = routeKeyword,
+                                               status = routeStatus,
+                                               page = currentPage + 1,
+                                               pageSize = pageSize
+                                           })"
+                                       title="Trang sau">
+
+                                        <i class="fa-solid fa-chevron-right"></i>
+
+                                    </a>
+
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="page-item disabled">
+
+                                    <span class="page-link">
+                                        <i class="fa-solid fa-chevron-right"></i>
+                                    </span>
+
+                                </li>
+                            }
+
+                        </ul>
+
+                    </nav>
+
+                </div>
+            }
+        }
+        else
+        {
+            <!-- EMPTY -->
+            <div class="empty-state">
+
+                <div class="empty-icon">
+                    <i class="fa-regular fa-flag"></i>
+                </div>
+
+                <h3 class="empty-title">
+                    Không có báo cáo nào
+                </h3>
+
+                <p class="empty-description">
+                    Không tìm thấy báo cáo phù hợp với điều kiện lọc hiện tại.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     ACTION MODAL
+========================================================= -->
+
+<div class="modal fade"
+     id="reportActionModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="reportActionTitle">
+                    Xử lý báo cáo
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <div id="reportActionMessage"
+                     style="
+                        padding:12px 13px;
+                        border-radius:9px;
+                        background:#f8fafc;
+                        color:#475467;
+                        font-size:13px;
+                        line-height:1.5;
+                        margin-bottom:15px;
+                     ">
+                </div>
+
+
+                <div id="processNoteWrapper">
+
+                    <label class="modal-note-label">
+                        Ghi chú xử lý
+                        <span style="color:#98a2b3;font-weight:400;">
+                            (không bắt buộc)
+                        </span>
+                    </label>
+
+                    <textarea id="processNote"
+                              class="form-control"
+                              maxlength="1000"
+                              placeholder="Nhập ghi chú xử lý nếu cần..."></textarea>
+
+                    <div style="
+                        margin-top:5px;
+                        color:#98a2b3;
+                        font-size:11px;
+                        text-align:right;
+                    ">
+                        Tối đa 1000 ký tự
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn-modal-cancel"
+                        data-bs-dismiss="modal">
+                    Hủy
+                </button>
+
+                <button type="button"
+                        id="btnConfirmReportAction"
+                        class="btn-modal-confirm"
+                        onclick="confirmReportAction()">
+
+                    <i class="fa-solid fa-check me-1"></i>
+                    Xác nhận
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     TOAST
+========================================================= -->
+
+<div id="toastContainer"
+     class="toast-container-custom">
+</div>
+
+
+<!-- =========================================================
+     ANTI FORGERY
+========================================================= -->
+
+<form id="antiForgeryForm"
+      style="display:none;">
+
+    @Html.AntiForgeryToken()
+
+</form>
+
+
+@section Scripts {
+
+    <script>
+        (() => {
+
+            "use strict";
+
+
+            // =====================================================
+            // CONFIG
+            // =====================================================
+
+            const urls = {
+                review: '@reviewUrl',
+                reject: '@rejectUrl',
+                resolve: '@resolveUrl',
+                hide: '@hidePostUrl',
+                restore: '@restorePostUrl',
+                reopen: '@reopenUrl'
+            };
+
+
+            let currentAction = null;
+            let currentReportId = null;
+
+            let actionModal = null;
+
+
+            // =====================================================
+            // INIT
+            // =====================================================
+
+            document.addEventListener("DOMContentLoaded", () => {
+
+                const modalElement =
+                    document.getElementById("reportActionModal");
+
+                if (modalElement &&
+                    typeof bootstrap !== "undefined") {
+
+                    actionModal =
+                        bootstrap.Modal.getOrCreateInstance(
+                            modalElement
+                        );
+                }
+
+
+                // Bootstrap tooltip
+                if (typeof bootstrap !== "undefined") {
+
+                    document
+                        .querySelectorAll('[data-bs-toggle="tooltip"]')
+                        .forEach(element => {
+
+                            bootstrap.Tooltip.getOrCreateInstance(
+                                element
+                            );
+
+                        });
+                }
+
+            });
+
+
+            // =====================================================
+            // OPEN ACTION MODAL
+            // =====================================================
+
+            window.openReportAction =
+                function (
+                    reportId,
+                    action,
+                    title,
+                    message
+                ) {
+
+                    currentReportId = reportId;
+                    currentAction = action;
+
+
+                    const titleElement =
+                        document.getElementById(
+                            "reportActionTitle"
+                        );
+
+                    const messageElement =
+                        document.getElementById(
+                            "reportActionMessage"
+                        );
+
+                    const noteWrapper =
+                        document.getElementById(
+                            "processNoteWrapper"
+                        );
+
+                    const note =
+                        document.getElementById(
+                            "processNote"
+                        );
+
+                    const confirmButton =
+                        document.getElementById(
+                            "btnConfirmReportAction"
+                        );
+
+
+                    if (titleElement) {
+                        titleElement.textContent = title;
+                    }
+
+
+                    if (messageElement) {
+                        messageElement.textContent = message;
+                    }
+
+
+                    if (note) {
+                        note.value = "";
+                    }
+
+
+                    // Những thao tác này không cần ghi chú
+                    if (
+                        action === "restore" ||
+                        action === "reopen"
+                    ) {
+
+                        if (noteWrapper) {
+                            noteWrapper.style.display = "none";
+                        }
+
+                    }
+                    else {
+
+                        if (noteWrapper) {
+                            noteWrapper.style.display = "block";
+                        }
+
+                    }
+
+
+                    // Đổi màu nút xác nhận theo hành động
+                    if (confirmButton) {
+
+                        confirmButton.className =
+                            "btn-modal-confirm";
+
+                        if (
+                            action === "reject" ||
+                            action === "hide"
+                        ) {
+
+                            confirmButton.style.background =
+                                "#d92d20";
+
+                        }
+                        else if (action === "resolve" ||
+                                 action === "restore") {
+
+                            confirmButton.style.background =
+                                "#039855";
+
+                        }
+                        else {
+
+                            confirmButton.style.background =
+                                "#4f46e5";
+
+                        }
+
+                    }
+
+
+                    if (actionModal) {
+
+                        actionModal.show();
+
+                    }
+                    else if (
+                        typeof bootstrap !== "undefined"
+                    ) {
+
+                        const modalElement =
+                            document.getElementById(
+                                "reportActionModal"
+                            );
+
+                        actionModal =
+                            bootstrap.Modal.getOrCreateInstance(
+                                modalElement
+                            );
+
+                        actionModal.show();
+
+                    }
+
+                };
+
+
+            // =====================================================
+            // CONFIRM ACTION
+            // =====================================================
+
+            window.confirmReportAction =
+                async function () {
+
+                    if (
+                        !currentReportId ||
+                        !currentAction
+                    ) {
+
+                        return;
+
+                    }
+
+
+                    const button =
+                        document.getElementById(
+                            "btnConfirmReportAction"
+                        );
+
+                    const noteElement =
+                        document.getElementById(
+                            "processNote"
+                        );
+
+
+                    const processNote =
+                        noteElement
+                            ? noteElement.value.trim()
+                            : "";
+
+
+                    const url =
+                        urls[currentAction];
+
+
+                    if (!url) {
+
+                        showToast(
+                            "Không xác định được thao tác cần thực hiện.",
+                            "error"
+                        );
+
+                        return;
+
+                    }
+
+
+                    try {
+
+                        setButtonLoading(
+                            button,
+                            true
+                        );
+
+
+                        const formData =
+                            new FormData();
+
+
+                        formData.append(
+                            "id",
+                            currentReportId
+                        );
+
+
+                        if (
+                            currentAction !== "restore" &&
+                            currentAction !== "reopen"
+                        ) {
+
+                            formData.append(
+                                "processNote",
+                                processNote
+                            );
+
+                        }
+
+
+                        const token =
+                            document.querySelector(
+                                '#antiForgeryForm input[name="__RequestVerificationToken"]'
+                            )?.value;
+
+
+                        if (token) {
+
+                            formData.append(
+                                "__RequestVerificationToken",
+                                token
+                            );
+
+                        }
+
+
+                        const response =
+                            await fetch(
+                                url,
+                                {
+                                    method: "POST",
+                                    body: formData,
+                                    headers: {
+                                        "X-Requested-With":
+                                            "XMLHttpRequest"
+                                    },
+                                    credentials: "same-origin"
+                                }
+                            );
+
+
+                        const result =
+                            await parseJsonResponse(
+                                response
+                            );
+
+
+                        if (!response.ok) {
+
+                            throw new Error(
+                                result?.message ||
+                                "Không thể thực hiện thao tác."
+                            );
+
+                        }
+
+
+                        if (
+                            result &&
+                            result.success === false
+                        ) {
+
+                            throw new Error(
+                                result.message ||
+                                "Thao tác không thành công."
+                            );
+
+                        }
+
+
+                        if (actionModal) {
+                            actionModal.hide();
+                        }
+
+
+                        showToast(
+                            result?.message ||
+                            "Đã thực hiện thao tác thành công.",
+                            "success"
+                        );
+
+
+                        // Reload để cập nhật toàn bộ trạng thái
+                        setTimeout(() => {
+
+                            window.location.reload();
+
+                        }, 650);
+
+                    }
+                    catch (error) {
+
+                        console.error(
+                            "Forum report action error:",
+                            error
+                        );
+
+
+                        showToast(
+                            error?.message ||
+                            "Có lỗi xảy ra khi xử lý báo cáo.",
+                            "error"
+                        );
+
+                    }
+                    finally {
+
+                        setButtonLoading(
+                            button,
+                            false
+                        );
+
+                    }
+
+                };
+
+
+            // =====================================================
+            // PARSE RESPONSE
+            // =====================================================
+
+            async function parseJsonResponse(response) {
+
+                const contentType =
+                    response.headers.get(
+                        "content-type"
+                    ) || "";
+
+
+                if (
+                    contentType.includes(
+                        "application/json"
+                    )
+                ) {
+
+                    return await response.json();
+
+                }
+
+
+                const text =
+                    await response.text();
+
+
+                return {
+                    success: response.ok,
+                    message:
+                        text ||
+                        (
+                            response.ok
+                                ? "Thao tác thành công."
+                                : "Yêu cầu không thành công."
+                        )
+                };
+
+            }
+
+
+            // =====================================================
+            // BUTTON LOADING
+            // =====================================================
+
+            function setButtonLoading(
+                button,
+                loading
+            ) {
+
+                if (!button) {
+                    return;
+                }
+
+
+                if (loading) {
+
+                    if (
+                        !button.dataset.originalHtml
+                    ) {
+
+                        button.dataset.originalHtml =
+                            button.innerHTML;
+
+                    }
+
+
+                    button.disabled = true;
+
+                    button.innerHTML =
+                        '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Đang xử lý...';
+
+                }
+                else {
+
+                    button.disabled = false;
+
+
+                    if (
+                        button.dataset.originalHtml
+                    ) {
+
+                        button.innerHTML =
+                            button.dataset.originalHtml;
+
+                    }
+
+                }
+
+            }
+
+
+            // =====================================================
+            // TOAST
+            // =====================================================
+
+            window.showToast =
+                function (
+                    message,
+                    type = "success"
+                ) {
+
+                    const container =
+                        document.getElementById(
+                            "toastContainer"
+                        );
+
+
+                    if (!container) {
+                        return;
+                    }
+
+
+                    const toast =
+                        document.createElement(
+                            "div"
+                        );
+
+
+                    toast.className =
+                        "custom-toast " +
+                        (
+                            type === "error"
+                                ? "toast-error"
+                                : "toast-success"
+                        );
+
+
+                    const icon =
+                        type === "error"
+                            ? "fa-circle-exclamation"
+                            : "fa-circle-check";
+
+
+                    toast.innerHTML = `
+                        <div class="toast-icon">
+                            <i class="fa-solid ${icon}"></i>
+                        </div>
+
+                        <div class="toast-message">
+                            ${escapeHtml(message)}
+                        </div>
+                    `;
+
+
+                    container.appendChild(
+                        toast
+                    );
+
+
+                    setTimeout(() => {
+
+                        toast.style.opacity = "0";
+                        toast.style.transform =
+                            "translateY(8px)";
+                        toast.style.transition =
+                            ".2s ease";
+
+                        setTimeout(() => {
+
+                            toast.remove();
+
+                        }, 220);
+
+                    }, 3500);
+
+                };
+
+
+            // =====================================================
+            // ESCAPE HTML
+            // =====================================================
+
+            function escapeHtml(value) {
+
+                if (
+                    value === null ||
+                    value === undefined
+                ) {
+
+                    return "";
+
+                }
+
+
+                const div =
+                    document.createElement(
+                        "div"
+                    );
+
+                div.textContent =
+                    String(value);
+
+
+                return div.innerHTML;
+
+            }
+
+
+            // =====================================================
+            // ESC
+            // =====================================================
+
+            document.addEventListener(
+                "keydown",
+                event => {
+
+                    if (
+                        event.key === "Escape" &&
+                        currentAction
+                    ) {
+
+                        currentAction = null;
+                        currentReportId = null;
+
+                    }
+
+                }
+            );
+
+        })();
+    </script>
+}

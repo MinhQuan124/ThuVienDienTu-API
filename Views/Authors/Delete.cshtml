@@ -1,13 +1,549 @@
 ﻿@model ThuVienDienTuApi.Models.Author
 
-<h2>Xóa tác giả</h2>
+@{
+    ViewData["Title"] = "Xóa tác giả";
 
-<div class="alert alert-warning">
-    Bạn có chắc muốn xóa tác giả <b>@Model.Name</b> không?
+    var avatarUrl = string.IsNullOrWhiteSpace(Model.Avatar)
+        ? "/images/default-author.jpg"
+        : Model.Avatar;
+
+    var bookCount = Model.Books?.Count ?? 0;
+}
+
+<style>
+    /* =========================================================
+           AUTHOR DELETE
+           ========================================================= */
+
+    .author-delete-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    .author-delete-card {
+        max-width: 720px;
+        margin: 20px auto 0;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, .06);
+        overflow: hidden;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .author-delete-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 22px 26px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+    .author-delete-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 21px;
+    }
+
+    .author-delete-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .author-delete-subtitle {
+        margin: 4px 0 0;
+        color: #64748b;
+        font-size: .82rem;
+    }
+
+    /* =========================================================
+           BODY
+           ========================================================= */
+
+    .author-delete-body {
+        padding: 26px;
+    }
+
+    .author-delete-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        margin-bottom: 22px;
+        padding: 15px 16px;
+        border: 1px solid #fde68a;
+        border-radius: 10px;
+        background: #fffbeb;
+        color: #92400e;
+    }
+
+    .author-delete-warning-icon {
+        margin-top: 1px;
+        color: #d97706;
+        font-size: 20px;
+    }
+
+    .author-delete-warning-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .author-delete-warning-title {
+        margin: 0 0 4px;
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .author-delete-warning-text {
+        margin: 0;
+        font-size: .82rem;
+        line-height: 1.55;
+    }
+
+    /* =========================================================
+           AUTHOR SUMMARY
+           ========================================================= */
+
+    .author-summary {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        padding: 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #f8fafc;
+        margin-bottom: 22px;
+    }
+
+    .author-summary-avatar {
+        width: 74px;
+        height: 74px;
+        min-width: 74px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid #dbeafe;
+        background: #eff6ff;
+    }
+
+    .author-summary-info {
+        min-width: 0;
+    }
+
+    .author-summary-name {
+        margin: 0 0 5px;
+        color: #1f2937;
+        font-size: 1rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .author-summary-meta {
+        margin: 0;
+        color: #64748b;
+        font-size: .78rem;
+    }
+
+        .author-summary-meta strong {
+            color: #334155;
+        }
+
+    /* =========================================================
+           DANGER NOTICE
+           ========================================================= */
+
+    .author-danger-notice {
+        margin-bottom: 22px;
+        padding: 13px 15px;
+        border-left: 3px solid #dc2626;
+        background: #fef2f2;
+        color: #991b1b;
+        font-size: .8rem;
+        line-height: 1.55;
+    }
+
+        .author-danger-notice strong {
+            font-weight: 700;
+        }
+
+    /* =========================================================
+           FOOTER
+           ========================================================= */
+
+    .author-delete-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 26px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+    .author-delete-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .83rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    .author-delete-confirm {
+        border: 1px solid #dc2626;
+        background: #dc2626;
+        color: #fff;
+    }
+
+        .author-delete-confirm:hover:not(:disabled) {
+            background: #b91c1c;
+            border-color: #b91c1c;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(220, 38, 38, .18);
+        }
+
+    .author-delete-cancel {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .author-delete-cancel:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+    .author-delete-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .author-delete-btn:focus-visible {
+        outline: 3px solid rgba(37, 99, 235, .18);
+        outline-offset: 2px;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .author-delete-page {
+            padding-top: 18px;
+        }
+
+        .author-delete-card {
+            margin-top: 10px;
+        }
+
+        .author-delete-header {
+            padding: 20px;
+        }
+
+        .author-delete-body {
+            padding: 20px;
+        }
+
+        .author-delete-footer {
+            padding: 16px 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .author-delete-footer {
+            flex-direction: column-reverse;
+        }
+
+        .author-delete-btn {
+            width: 100%;
+        }
+
+        .author-summary {
+            align-items: flex-start;
+        }
+    }
+</style>
+
+
+<div class="container-fluid author-delete-page">
+
+    <div class="author-delete-card">
+
+        <!-- =================================================
+             HEADER
+             ================================================= -->
+
+        <div class="author-delete-header">
+
+            <div class="author-delete-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-trash3"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="author-delete-title">
+                    Xóa tác giả
+                </h1>
+
+                <p class="author-delete-subtitle">
+                    Xác nhận thao tác xóa tác giả khỏi hệ thống.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             BODY
+             ================================================= -->
+
+        <div class="author-delete-body">
+
+            <!-- CẢNH BÁO -->
+
+            <div class="author-delete-warning">
+
+                <div class="author-delete-warning-icon"
+                     aria-hidden="true">
+
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+
+                </div>
+
+                <div class="author-delete-warning-content">
+
+                    <p class="author-delete-warning-title">
+                        Bạn có chắc chắn muốn xóa tác giả này?
+                    </p>
+
+                    <p class="author-delete-warning-text">
+                        Hãy kiểm tra lại thông tin trước khi xác nhận.
+                        Thao tác này không thể hoàn tác nếu tác giả chưa
+                        được sử dụng bởi tài liệu.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 AUTHOR SUMMARY
+                 ================================================= -->
+
+            <div class="author-summary">
+
+                <img src="@avatarUrl"
+                     alt="Ảnh đại diện @Model.Name"
+                     class="author-summary-avatar"
+                     onerror="this.src='/images/default-author.jpg';" />
+
+                <div class="author-summary-info">
+
+                    <h2 class="author-summary-name">
+                        @Model.Name
+                    </h2>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.AlternativeName))
+                    {
+                        <p class="author-summary-meta">
+                            Tên khác:
+                            <strong>
+                                @Model.AlternativeName
+                            </strong>
+                        </p>
+                    }
+
+                    <p class="author-summary-meta">
+                        Số tài liệu:
+                        <strong>
+                            @bookCount
+                        </strong>
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 BUSINESS RULE NOTICE
+                 ================================================= -->
+            @if (bookCount > 0)
+            {
+                <div class="author-danger-notice">
+
+                    <strong>
+                        Không thể xóa tác giả này.
+                    </strong>
+
+                    Tác giả đang được sử dụng bởi
+                    <strong>@bookCount</strong>
+                    tài liệu trong hệ thống.
+
+                    Bạn cần xử lý các tài liệu liên quan trước khi
+                    thực hiện thao tác xóa.
+
+                </div>
+            }
+            else
+            {
+                <div class="author-danger-notice">
+
+                    <strong>Lưu ý:</strong>
+
+                    Tác giả này hiện chưa có tài liệu liên kết.
+                    Sau khi xác nhận, bản ghi tác giả sẽ được xóa khỏi
+                    hệ thống.
+
+                </div>
+            }
+
+        </div>
+
+
+        <!-- =================================================
+             FORM
+             ================================================= -->
+
+        <form asp-controller="Authors"
+              asp-action="Delete"
+              method="post"
+              id="deleteAuthorForm">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   asp-for="Id" />
+
+
+            <div class="author-delete-footer">
+
+                <a asp-controller="Authors"
+                   asp-action="Index"
+                   class="author-delete-btn author-delete-cancel">
+
+                    <i class="bi bi-arrow-left"
+                       aria-hidden="true"></i>
+
+                    Hủy
+
+                </a>
+
+
+                @if (bookCount > 0)
+                {
+                    <button type="button"
+                            class="author-delete-btn author-delete-confirm"
+                            disabled
+                            title="Không thể xóa tác giả đang được sử dụng">
+
+                        <i class="bi bi-lock"
+                           aria-hidden="true"></i>
+
+                        Không thể xóa
+
+                    </button>
+                }
+                else
+                {
+                    <button type="submit"
+                            class="author-delete-btn author-delete-confirm"
+                            id="deleteAuthorButton">
+
+                        <i class="bi bi-trash3"
+                           aria-hidden="true"></i>
+
+                        Xác nhận xóa
+
+                    </button>
+                }
+
+            </div>
+
+        </form>
+
+    </div>
+
 </div>
 
-<form asp-action="DeleteConfirmed" method="post">
-    <input type="hidden" asp-for="Id" />
-    <button type="submit" class="btn btn-danger">Xóa</button>
-    <a href="/Authors" class="btn btn-secondary">Hủy</a>
-</form>
+
+<script>
+    (() => {
+
+        "use strict";
+
+        const form =
+            document.getElementById(
+                "deleteAuthorForm"
+            );
+
+        const deleteButton =
+            document.getElementById(
+                "deleteAuthorButton"
+            );
+
+        if (!form || !deleteButton) {
+            return;
+        }
+
+        form.addEventListener(
+            "submit",
+            function (event) {
+
+                const confirmed =
+                    window.confirm(
+                        "Bạn có chắc chắn muốn xóa tác giả này không?"
+                    );
+
+                if (!confirmed) {
+
+                    event.preventDefault();
+
+                    return;
+                }
+
+                deleteButton.disabled =
+                    true;
+
+                deleteButton.setAttribute(
+                    "aria-busy",
+                    "true"
+                );
+
+                deleteButton.innerHTML = `
+                    <span class="spinner-border spinner-border-sm"
+                          role="status"
+                          aria-hidden="true"></span>
+                    <span>Đang xóa...</span>
+                `;
+
+            }
+        );
+
+    })();
+</script>

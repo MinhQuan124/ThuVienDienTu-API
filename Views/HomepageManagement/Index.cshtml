@@ -1,0 +1,1160 @@
+﻿@using System.Text.Json
+@using System.Text.Json.Nodes
+
+@{
+    ViewData["Title"] = "Quản lý trang chủ";
+
+    var configurationJson = ViewBag.ConfigurationJson as string ?? "{}";
+    JsonObject configuration;
+
+    try
+    {
+        configuration = JsonNode.Parse(configurationJson) as JsonObject
+            ?? new JsonObject();
+    }
+    catch
+    {
+        configuration = new JsonObject();
+    }
+
+    string GetString(string key, string fallback = "")
+    {
+        var node = configuration[key];
+
+        if (node == null)
+            return fallback;
+
+        try
+        {
+            return node.GetValue<string>() ?? fallback;
+        }
+        catch
+        {
+            return fallback;
+        }
+    }
+
+    string heroEyebrow = GetString("HeroEyebrow", "THƯ VIỆN ĐIỆN TỬ");
+    string heroTitle = GetString("HeroTitle", "Khám phá kho tàng tri thức");
+    string heroSubtitle = GetString("HeroSubtitle", "Tri thức mở ra tương lai");
+    string heroDescription = GetString(
+        "HeroDescription",
+        "Khám phá sách điện tử, tài liệu nghiên cứu và nguồn học liệu phục vụ học tập, nghiên cứu.");
+
+    string heroImageUrl = GetString("HeroImageUrl");
+    string heroSearchPlaceholder = GetString(
+        "HeroSearchPlaceholder",
+        "Tìm kiếm sách, tác giả, tài liệu...");
+
+    string heroSearchButtonText = GetString(
+        "HeroSearchButtonText",
+        "Tìm kiếm");
+
+    var popularKeywords = new List<string>();
+
+    if (configuration["PopularKeywords"] is JsonArray keywordArray)
+    {
+        foreach (var item in keywordArray)
+        {
+            if (item == null)
+                continue;
+
+            try
+            {
+                var keyword = item.GetValue<string>();
+
+                if (!string.IsNullOrWhiteSpace(keyword))
+                    popularKeywords.Add(keyword.Trim());
+            }
+            catch
+            {
+                // Bỏ qua phần tử không phải chuỗi.
+            }
+        }
+    }
+
+    if (popularKeywords.Count == 0)
+    {
+        popularKeywords.AddRange(new[]
+        {
+            "Sách mới",
+            "Văn học",
+            "Lịch sử Phú Thọ"
+        });
+    }
+
+    var serializedConfiguration = JsonSerializer.Serialize(
+        configuration,
+        new JsonSerializerOptions
+        {
+            WriteIndented = false,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
+        });
+}
+
+@section Styles {
+    <style>
+        .homepage-management {
+            --hp-primary: #2457a7;
+            --hp-primary-dark: #194687;
+            --hp-border: #e5eaf1;
+            --hp-muted: #64748b;
+            color: #1e293b;
+        }
+
+            .homepage-management *,
+            .homepage-management *::before,
+            .homepage-management *::after {
+                box-sizing: border-box;
+            }
+
+            .homepage-management .page-heading {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+                margin-bottom: 24px;
+            }
+
+            .homepage-management .page-title {
+                margin: 0;
+                color: #172b4d;
+                font-size: 1.65rem;
+                font-weight: 750;
+                letter-spacing: -.025em;
+            }
+
+            .homepage-management .page-description {
+                max-width: 850px;
+                margin: 7px 0 0;
+                color: var(--hp-muted);
+                font-size: .94rem;
+                line-height: 1.7;
+            }
+
+            .homepage-management .status-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                border: 1px solid #dbeafe;
+                border-radius: 999px;
+                background: #eff6ff;
+                color: #1d4ed8;
+                font-size: .78rem;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .homepage-management .status-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #3b82f6;
+            }
+
+            .homepage-management .hp-panel {
+                margin-bottom: 22px;
+                overflow: hidden;
+                border: 1px solid var(--hp-border);
+                border-radius: 16px;
+                background: #fff;
+                box-shadow: 0 3px 14px rgba(15, 23, 42, .035);
+            }
+
+            .homepage-management .hp-panel-header {
+                display: flex;
+                align-items: flex-start;
+                gap: 13px;
+                padding: 20px 22px;
+                border-bottom: 1px solid var(--hp-border);
+                background: #fbfdff;
+            }
+
+            .homepage-management .hp-panel-icon {
+                display: inline-flex;
+                flex: 0 0 42px;
+                width: 42px;
+                height: 42px;
+                align-items: center;
+                justify-content: center;
+                border-radius: 12px;
+                background: #eff6ff;
+                color: var(--hp-primary);
+                font-size: 1.05rem;
+            }
+
+            .homepage-management .hp-panel-title {
+                margin: 0;
+                color: #24344d;
+                font-size: 1.02rem;
+                font-weight: 750;
+            }
+
+            .homepage-management .hp-panel-description {
+                margin: 5px 0 0;
+                color: var(--hp-muted);
+                font-size: .86rem;
+                line-height: 1.6;
+            }
+
+            .homepage-management .hp-panel-body {
+                padding: 24px;
+            }
+
+            .homepage-management .form-label {
+                margin-bottom: 7px;
+                color: #334155;
+                font-size: .88rem;
+                font-weight: 700;
+            }
+
+            .homepage-management .form-control {
+                min-height: 43px;
+                border-color: #dbe3ed;
+                border-radius: 9px;
+                color: #1e293b;
+                font-size: .9rem;
+            }
+
+            .homepage-management textarea.form-control {
+                min-height: 115px;
+                resize: vertical;
+            }
+
+            .homepage-management .form-control:focus {
+                border-color: #80a9e8;
+                box-shadow: 0 0 0 .2rem rgba(36, 87, 167, .12);
+            }
+
+            .homepage-management .form-text {
+                margin-top: 6px;
+                color: var(--hp-muted);
+                font-size: .79rem;
+                line-height: 1.5;
+            }
+
+            .homepage-management .hero-preview {
+                position: relative;
+                display: flex;
+                min-height: 260px;
+                align-items: center;
+                overflow: hidden;
+                padding: 28px;
+                border: 1px solid #dbe3ed;
+                border-radius: 14px;
+                background: linear-gradient(120deg, #eff6ff, #f8fafc);
+                isolation: isolate;
+            }
+
+                .homepage-management .hero-preview.has-image {
+                    background-position: center;
+                    background-size: cover;
+                }
+
+                    .homepage-management .hero-preview.has-image::before {
+                        position: absolute;
+                        z-index: -1;
+                        inset: 0;
+                        background: linear-gradient( 90deg, rgba(15, 23, 42, .84), rgba(15, 23, 42, .48) 70%, rgba(15, 23, 42, .2) );
+                        content: "";
+                    }
+
+            .homepage-management .hero-preview-content {
+                width: 100%;
+                max-width: 650px;
+                color: #1e293b;
+            }
+
+            .homepage-management .hero-preview.has-image .hero-preview-content {
+                color: #fff;
+            }
+
+            .homepage-management .preview-eyebrow {
+                margin-bottom: 12px;
+                font-size: .75rem;
+                font-weight: 800;
+                letter-spacing: .12em;
+            }
+
+            .homepage-management .preview-title {
+                margin: 0 0 12px;
+                font-size: clamp(1.5rem, 3vw, 2.3rem);
+                font-weight: 800;
+                line-height: 1.25;
+                overflow-wrap: anywhere;
+            }
+
+            .homepage-management .preview-subtitle {
+                margin: 0 0 8px;
+                font-size: 1rem;
+                font-weight: 700;
+            }
+
+            .homepage-management .preview-description {
+                margin: 0;
+                font-size: .88rem;
+                line-height: 1.7;
+                overflow-wrap: anywhere;
+            }
+
+            .homepage-management .preview-search {
+                display: flex;
+                gap: 8px;
+                margin-top: 22px;
+            }
+
+                .homepage-management .preview-search input {
+                    min-width: 0;
+                    flex: 1;
+                    padding: 10px 12px;
+                    border: 1px solid #dbe3ed;
+                    border-radius: 8px;
+                    background: #fff;
+                    color: #64748b;
+                    font-size: .82rem;
+                }
+
+                .homepage-management .preview-search button {
+                    flex-shrink: 0;
+                    padding: 10px 14px;
+                    border: 0;
+                    border-radius: 8px;
+                    background: #2457a7;
+                    color: #fff;
+                    font-size: .82rem;
+                    font-weight: 700;
+                }
+
+            .homepage-management .keyword-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 12px;
+            }
+
+            .homepage-management .keyword-item {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 7px 10px;
+                border: 1px solid #dbeafe;
+                border-radius: 999px;
+                background: #eff6ff;
+                color: #1d4ed8;
+                font-size: .82rem;
+            }
+
+            .homepage-management .keyword-remove {
+                display: inline-flex;
+                width: 20px;
+                height: 20px;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border: 0;
+                border-radius: 50%;
+                background: transparent;
+                color: #1d4ed8;
+                cursor: pointer;
+            }
+
+                .homepage-management .keyword-remove:hover {
+                    background: #dbeafe;
+                }
+
+            .homepage-management .notice {
+                padding: 15px 18px;
+                border: 1px solid #bfdbfe;
+                border-radius: 12px;
+                background: #eff6ff;
+                color: #1e40af;
+                font-size: .87rem;
+                line-height: 1.7;
+            }
+
+            .homepage-management .action-bar {
+                position: sticky;
+                z-index: 5;
+                bottom: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-top: 22px;
+                padding: 14px 18px;
+                border: 1px solid var(--hp-border);
+                border-radius: 12px;
+                background: rgba(255, 255, 255, .96);
+                box-shadow: 0 -5px 20px rgba(15, 23, 42, .04);
+                backdrop-filter: blur(8px);
+            }
+
+            .homepage-management .action-buttons {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .homepage-management .btn-primary {
+                background: var(--hp-primary);
+                border-color: var(--hp-primary);
+            }
+
+                .homepage-management .btn-primary:hover {
+                    background: var(--hp-primary-dark);
+                    border-color: var(--hp-primary-dark);
+                }
+
+            .homepage-management .last-updated {
+                color: var(--hp-muted);
+                font-size: .8rem;
+            }
+
+        @@media (max-width: 767.98px) {
+            .homepage-management .page-title {
+                font-size: 1.4rem;
+            }
+
+            .homepage-management .hp-panel-body {
+                padding: 18px;
+            }
+
+            .homepage-management .hp-panel-header {
+                padding: 17px 18px;
+            }
+
+            .homepage-management .hero-preview {
+                min-height: 230px;
+                padding: 20px;
+            }
+
+            .homepage-management .action-bar {
+                position: static;
+            }
+
+            .homepage-management .action-buttons {
+                width: 100%;
+            }
+
+                .homepage-management .action-buttons .btn {
+                    flex: 1;
+                }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .homepage-management *,
+            .homepage-management *::before,
+            .homepage-management *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+    </style>
+}
+
+<div class="homepage-management">
+    <div class="page-heading">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-home me-2 text-primary" aria-hidden="true"></i>
+                Quản lý trang chủ
+            </h1>
+
+            <p class="page-description">
+                Cấu hình phần giới thiệu, ảnh bìa và nội dung tìm kiếm trên trang chủ
+                Thư viện điện tử tỉnh Phú Thọ.
+            </p>
+        </div>
+
+        <span class="status-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            Cấu hình trang chủ
+        </span>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2" aria-hidden="true"></i>
+            @successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"
+                    aria-label="Đóng thông báo"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2" aria-hidden="true"></i>
+            @errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"
+                    aria-label="Đóng thông báo"></button>
+        </div>
+    }
+
+    <div class="notice mb-4" role="note">
+        <strong>
+            <i class="fas fa-info-circle me-1" aria-hidden="true"></i>
+            Phạm vi cấu hình
+        </strong>
+        <br />
+        Trang này chỉ quản lý phần giới thiệu, ảnh bìa và khu vực tìm kiếm ở đầu trang chủ.
+        Danh sách sách, tác giả, tin tức, bảng xếp hạng và diễn đàn tiếp tục lấy
+        dữ liệu từ các API riêng, không bị ghi đè bởi cấu hình này.
+    </div>
+
+    <form id="homepageConfigurationForm"
+          asp-controller="HomepageManagement"
+          asp-action="Save"
+          method="post"
+          autocomplete="off">
+
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="configurationJson" name="configurationJson" value="" />
+
+        <section class="hp-panel">
+            <div class="hp-panel-header">
+                <div class="hp-panel-icon" aria-hidden="true">
+                    <i class="fas fa-images"></i>
+                </div>
+                <div>
+                    <h2 class="hp-panel-title">Ảnh bìa và phần giới thiệu</h2>
+                    <p class="hp-panel-description">
+                        Thiết lập nội dung xuất hiện ở khu vực đầu trang chủ.
+                    </p>
+                </div>
+            </div>
+
+            <div class="hp-panel-body">
+                <div class="row g-4">
+                    <div class="col-12">
+                        <label class="form-label" for="heroImageUrl">
+                            Đường dẫn ảnh bìa
+                        </label>
+
+                        <input class="form-control"
+                               id="heroImageFile"
+                               type="file"
+                               accept=".jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff" />
+                        <input type="hidden" id="heroImageUrl" value="@heroImageUrl" />
+                        <div class="form-text">
+                            Chấp nhận ảnh JPG, JPEG, PNG, WebP, GIF, BMP và TIFF, dung lượng tối đa 15 MB. Ảnh sẽ được tải lên máy chủ khi bấm “Tải ảnh lên”.
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                            <button type="button" id="uploadHeroImageButton" class="btn btn-outline-primary">
+                                <i class="fas fa-upload me-1" aria-hidden="true"></i>Tải ảnh lên
+                            </button>
+                            <span id="heroUploadStatus" class="small text-muted" role="status" aria-live="polite"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="heroEyebrow">
+                            Dòng chữ nhỏ phía trên
+                        </label>
+
+                        <input class="form-control"
+                               id="heroEyebrow"
+                               type="text"
+                               maxlength="150"
+                               value="@heroEyebrow" />
+                    </div>
+
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label" for="heroTitle">
+                            Tiêu đề chính <span class="text-danger">*</span>
+                        </label>
+
+                        <input class="form-control"
+                               id="heroTitle"
+                               type="text"
+                               maxlength="250"
+                               required
+                               value="@heroTitle" />
+                    </div>
+
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label" for="heroSubtitle">
+                            Tiêu đề phụ
+                        </label>
+
+                        <input class="form-control"
+                               id="heroSubtitle"
+                               type="text"
+                               maxlength="250"
+                               value="@heroSubtitle" />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="heroDescription">
+                            Nội dung giới thiệu
+                        </label>
+
+                        <textarea class="form-control"
+                                  id="heroDescription"
+                                  maxlength="2000"
+                                  rows="4">@heroDescription</textarea>
+
+                        <div class="form-text">
+                            Nên viết ngắn gọn, dễ đọc trên máy tính và điện thoại.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="hp-panel">
+            <div class="hp-panel-header">
+                <div class="hp-panel-icon" aria-hidden="true">
+                    <i class="fas fa-search"></i>
+                </div>
+                <div>
+                    <h2 class="hp-panel-title">Khu vực tìm kiếm</h2>
+                    <p class="hp-panel-description">
+                        Điều chỉnh dòng gợi ý và chữ trên nút tìm kiếm.
+                        Chức năng tìm kiếm thực tế vẫn được xử lý bởi hệ thống tìm kiếm của website.
+                    </p>
+                </div>
+            </div>
+
+            <div class="hp-panel-body">
+                <div class="row g-4">
+                    <div class="col-12 col-lg-8">
+                        <label class="form-label" for="heroSearchPlaceholder">
+                            Nội dung gợi ý trong ô tìm kiếm
+                        </label>
+
+                        <input class="form-control"
+                               id="heroSearchPlaceholder"
+                               type="text"
+                               maxlength="200"
+                               value="@heroSearchPlaceholder" />
+                    </div>
+
+                    <div class="col-12 col-lg-4">
+                        <label class="form-label" for="heroSearchButtonText">
+                            Nội dung nút tìm kiếm
+                        </label>
+
+                        <input class="form-control"
+                               id="heroSearchButtonText"
+                               type="text"
+                               maxlength="80"
+                               value="@heroSearchButtonText" />
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <label class="form-label" for="newKeyword">
+                        Từ khóa phổ biến
+                    </label>
+
+                    <div class="row g-2">
+                        <div class="col">
+                            <input class="form-control"
+                                   id="newKeyword"
+                                   type="text"
+                                   maxlength="80"
+                                   placeholder="Nhập từ khóa rồi nhấn Thêm" />
+                        </div>
+
+                        <div class="col-auto">
+                            <button class="btn btn-outline-primary h-100"
+                                    id="addKeywordButton"
+                                    type="button">
+                                <i class="fas fa-plus me-1" aria-hidden="true"></i>
+                                Thêm
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="keywordList" class="keyword-list" aria-live="polite">
+                        @foreach (var keyword in popularKeywords)
+                        {
+                            <span class="keyword-item" data-keyword="@keyword">
+                                <span class="keyword-text">@keyword</span>
+                                <button class="keyword-remove"
+                                        type="button"
+                                        aria-label="Xóa từ khóa @keyword"
+                                        title="Xóa từ khóa">
+                                    <i class="fas fa-times" aria-hidden="true"></i>
+                                </button>
+                            </span>
+                        }
+                    </div>
+
+                    <div class="form-text">
+                        Tối đa 20 từ khóa. Các từ khóa này chỉ là nội dung gợi ý;
+                        chức năng tìm kiếm thực tế vẫn phụ thuộc frontend.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="hp-panel">
+            <div class="hp-panel-header">
+                <div class="hp-panel-icon" aria-hidden="true">
+                    <i class="fas fa-desktop"></i>
+                </div>
+                <div>
+                    <h2 class="hp-panel-title">Xem thử giao diện</h2>
+                    <p class="hp-panel-description">
+                        Kiểm tra nội dung trước khi lưu. Đây là bản xem trước gần đúng,
+                        không thay thế giao diện thực tế trên frontend.
+                    </p>
+                </div>
+            </div>
+
+            <div class="hp-panel-body">
+                <div id="heroPreview" class="hero-preview">
+                    <div class="hero-preview-content">
+                        <div id="previewEyebrow" class="preview-eyebrow"></div>
+                        <h3 id="previewTitle" class="preview-title"></h3>
+                        <p id="previewSubtitle" class="preview-subtitle"></p>
+                        <p id="previewDescription" class="preview-description"></p>
+
+                        <div class="preview-search">
+                            <input id="previewSearchPlaceholder"
+                                   type="text"
+                                   readonly
+                                   aria-label="Xem thử giao diện ô tìm kiếm" />
+
+                            <button id="previewSearchButton" type="button" disabled>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="previewImageError"
+                     class="form-text text-danger mt-2"
+                     role="status"
+                     hidden>
+                    Không thể hiển thị ảnh. Vui lòng kiểm tra ảnh đã chọn.
+                </div>
+            </div>
+        </section>
+
+        <div class="action-bar">
+            <div class="last-updated">
+                @if (ViewBag.LastUpdatedAt != null)
+                {
+                    <span>
+                        Cập nhật lần cuối:
+                        @(((DateTime)ViewBag.LastUpdatedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                    </span>
+                }
+                else
+                {
+                    <span>Cấu hình chưa có thông tin cập nhật.</span>
+                }
+            </div>
+
+            <div class="action-buttons">
+                <a asp-controller="SiteAppearance"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>
+                    Quay lại
+                </a>
+
+                <button type="button"
+                        id="resetFormButton"
+                        class="btn btn-outline-primary">
+                    <i class="fas fa-undo me-1" aria-hidden="true"></i>
+                    Khôi phục dữ liệu ban đầu
+                </button>
+
+                <button type="submit"
+                        id="saveConfigurationButton"
+                        class="btn btn-primary">
+                    <i class="fas fa-save me-1" aria-hidden="true"></i>
+                    Lưu cấu hình
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            "use strict";
+
+            const form = document.getElementById("homepageConfigurationForm");
+            if (!form) return;
+
+            const fields = {
+                HeroEyebrow: document.getElementById("heroEyebrow"),
+                HeroTitle: document.getElementById("heroTitle"),
+                HeroSubtitle: document.getElementById("heroSubtitle"),
+                HeroDescription: document.getElementById("heroDescription"),
+                HeroImageUrl: document.getElementById("heroImageUrl"),
+                HeroSearchPlaceholder: document.getElementById("heroSearchPlaceholder"),
+                HeroSearchButtonText: document.getElementById("heroSearchButtonText")
+            };
+
+            const keywordList = document.getElementById("keywordList");
+            const newKeywordInput = document.getElementById("newKeyword");
+            const addKeywordButton = document.getElementById("addKeywordButton");
+            const configurationInput = document.getElementById("configurationJson");
+            const saveButton = document.getElementById("saveConfigurationButton");
+            const uploadButton = document.getElementById("uploadHeroImageButton");
+            const imageFileInput = document.getElementById("heroImageFile");
+            const uploadStatus = document.getElementById("heroUploadStatus");
+            const uploadUrl = '@Url.Action("UploadHeroImage", "HomepageManagement")';
+
+            const preview = {
+                container: document.getElementById("heroPreview"),
+                eyebrow: document.getElementById("previewEyebrow"),
+                title: document.getElementById("previewTitle"),
+                subtitle: document.getElementById("previewSubtitle"),
+                description: document.getElementById("previewDescription"),
+                placeholder: document.getElementById("previewSearchPlaceholder"),
+                button: document.getElementById("previewSearchButton"),
+                imageError: document.getElementById("previewImageError")
+            };
+
+            const originalConfiguration = @Html.Raw(serializedConfiguration);
+
+            function getKeywords() {
+                return Array.from(
+                    keywordList.querySelectorAll(".keyword-item")
+                )
+                .map(item => item.dataset.keyword?.trim())
+                .filter(Boolean);
+            }
+
+            function createKeywordElement(keyword) {
+                const item = document.createElement("span");
+                item.className = "keyword-item";
+                item.dataset.keyword = keyword;
+
+                const text = document.createElement("span");
+                text.className = "keyword-text";
+                text.textContent = keyword;
+
+                const button = document.createElement("button");
+                button.className = "keyword-remove";
+                button.type = "button";
+                button.title = "Xóa từ khóa";
+                button.setAttribute("aria-label", "Xóa từ khóa " + keyword);
+
+                const icon = document.createElement("i");
+                icon.className = "fas fa-times";
+                icon.setAttribute("aria-hidden", "true");
+
+                button.appendChild(icon);
+                item.appendChild(text);
+                item.appendChild(button);
+
+                return item;
+            }
+
+            function addKeyword() {
+                const keyword = newKeywordInput.value.trim();
+
+                if (!keyword) {
+                    newKeywordInput.focus();
+                    return;
+                }
+
+                if (keyword.length > 80) {
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Từ khóa quá dài",
+                        text: "Từ khóa không được vượt quá 80 ký tự."
+                    });
+                    return;
+                }
+
+                const currentKeywords = getKeywords();
+
+                if (currentKeywords.some(
+                    item => item.toLocaleLowerCase() === keyword.toLocaleLowerCase()
+                )) {
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Từ khóa đã tồn tại",
+                        text: "Vui lòng nhập một từ khóa khác."
+                    });
+                    newKeywordInput.focus();
+                    return;
+                }
+
+                if (currentKeywords.length >= 20) {
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Đã đạt giới hạn",
+                        text: "Chỉ được cấu hình tối đa 20 từ khóa."
+                    });
+                    return;
+                }
+
+                keywordList.appendChild(createKeywordElement(keyword));
+                newKeywordInput.value = "";
+                updatePreview();
+            }
+
+            function updatePreview() {
+                preview.eyebrow.textContent = fields.HeroEyebrow.value.trim();
+                preview.title.textContent = fields.HeroTitle.value.trim();
+                preview.subtitle.textContent = fields.HeroSubtitle.value.trim();
+                preview.description.textContent = fields.HeroDescription.value.trim();
+                preview.placeholder.value = fields.HeroSearchPlaceholder.value.trim();
+                preview.button.textContent = fields.HeroSearchButtonText.value.trim();
+
+                const imageUrl = fields.HeroImageUrl.value.trim();
+
+                preview.container.classList.remove("has-image");
+                preview.container.style.backgroundImage = "none";
+                preview.imageError.hidden = true;
+
+                if (!imageUrl) return;
+
+                // Chỉ cho phép URL HTTP/HTTPS hoặc đường dẫn tương đối nội bộ.
+                const isSafePath =
+                    imageUrl.startsWith("/") &&
+                    !imageUrl.startsWith("//");
+
+                let isSafeUrl = false;
+
+                try {
+                    const url = new URL(imageUrl, window.location.origin);
+                    isSafeUrl =
+                        url.protocol === "http:" ||
+                        url.protocol === "https:";
+                } catch {
+                    isSafeUrl = false;
+                }
+
+                if (!isSafePath && !isSafeUrl) {
+                    preview.imageError.hidden = false;
+                    return;
+                }
+
+                const image = new Image();
+
+                image.onload = () => {
+                    preview.container.style.backgroundImage =
+                        `url("${image.src.replace(/"/g, "%22")}")`;
+
+                    preview.container.classList.add("has-image");
+                    preview.imageError.hidden = true;
+                };
+
+                image.onerror = () => {
+                    preview.imageError.hidden = false;
+                };
+
+                image.src = imageUrl;
+            }
+
+            function buildConfiguration() {
+                // Giữ nguyên các thuộc tính Homepage khác mà màn hình này
+                // không quản lý, tránh vô tình xóa cấu hình của module khác.
+                return {
+                    ...originalConfiguration,
+                    HeroEyebrow: fields.HeroEyebrow.value.trim(),
+                    HeroTitle: fields.HeroTitle.value.trim(),
+                    HeroSubtitle: fields.HeroSubtitle.value.trim(),
+                    HeroDescription: fields.HeroDescription.value.trim(),
+                    HeroImageUrl: fields.HeroImageUrl.value.trim(),
+                    HeroSearchPlaceholder: fields.HeroSearchPlaceholder.value.trim(),
+                    HeroSearchButtonText: fields.HeroSearchButtonText.value.trim(),
+                    PopularKeywords: getKeywords()
+                };
+            }
+
+            for (const input of Object.values(fields)) {
+                input.addEventListener("input", updatePreview);
+            }
+
+            addKeywordButton.addEventListener("click", addKeyword);
+
+            newKeywordInput.addEventListener("keydown", event => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    addKeyword();
+                }
+            });
+
+            keywordList.addEventListener("click", event => {
+                const button = event.target.closest(".keyword-remove");
+
+                if (!button) return;
+
+                const item = button.closest(".keyword-item");
+
+                if (item) {
+                    item.remove();
+                    updatePreview();
+                }
+            });
+
+            document.getElementById("resetFormButton")
+                .addEventListener("click", async () => {
+                    const result = await Swal.fire({
+                        icon: "question",
+                        title: "Khôi phục cấu hình?",
+                        text: "Các thay đổi chưa lưu sẽ bị mất.",
+                        showCancelButton: true,
+                        confirmButtonText: "Khôi phục",
+                        cancelButtonText: "Hủy",
+                        reverseButtons: true
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    for (const [key, input] of Object.entries(fields)) {
+                        const value = originalConfiguration[key];
+                        input.value = typeof value === "string" ? value : "";
+                    }
+
+                    keywordList.replaceChildren();
+
+                    const keywords = Array.isArray(originalConfiguration.PopularKeywords)
+                        ? originalConfiguration.PopularKeywords
+                        : [];
+
+                    keywords.forEach(keyword => {
+                        if (typeof keyword === "string" && keyword.trim()) {
+                            keywordList.appendChild(createKeywordElement(keyword.trim()));
+                        }
+                    });
+
+                    updatePreview();
+                    await Swal.fire({
+                        icon: "success",
+                        title: "Đã khôi phục",
+                        text: "Đã khôi phục dữ liệu về cấu hình đã tải.",
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                });
+
+            uploadButton.addEventListener("click", async () => {
+                const file = imageFileInput.files && imageFileInput.files[0];
+                if (!file) {
+                    uploadStatus.textContent = "Vui lòng chọn ảnh trước.";
+                    imageFileInput.focus();
+                    return;
+                }
+                const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
+                if (file.size > MAX_IMAGE_SIZE) {
+                    uploadStatus.textContent = "Ảnh vượt quá giới hạn 15 MB.";
+                    return;
+                }
+
+                // Một số trình duyệt có thể không cung cấp MIME type chính xác.
+                // Vì vậy kiểm tra cả MIME type và phần mở rộng; máy chủ vẫn phải
+                // xác thực chữ ký/nội dung thực tế của ảnh.
+                const allowedTypes = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                    "image/gif",
+                    "image/bmp",
+                    "image/tiff"
+                ];
+                const allowedExtensions = [
+                    ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"
+                ];
+                const fileName = file.name.toLowerCase();
+                const hasAllowedExtension = allowedExtensions.some(
+                    extension => fileName.endsWith(extension)
+                );
+
+                if (!allowedTypes.includes(file.type) && !hasAllowedExtension) {
+                    uploadStatus.textContent =
+                        "Định dạng không được hỗ trợ. Vui lòng chọn JPG, PNG, WebP, GIF, BMP hoặc TIFF.";
+                    return;
+                }
+                const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                const data = new FormData();
+                data.append("image", file);
+                uploadButton.disabled = true;
+                uploadStatus.textContent = "Đang tải ảnh lên...";
+                try {
+                    const response = await fetch(uploadUrl, {
+                        method: "POST",
+                        body: data,
+                        credentials: "same-origin",
+                        headers: token ? { "RequestVerificationToken": token } : {}
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(result.message || "Không thể tải ảnh lên.");
+                    const imageUrl = result.imageUrl || result.url || result.heroImageUrl;
+                    if (!imageUrl) throw new Error("Máy chủ không trả về đường dẫn ảnh.");
+                    fields.HeroImageUrl.value = imageUrl;
+                    updatePreview();
+                    uploadStatus.textContent = "Tải ảnh lên thành công. Hãy bấm “Lưu cấu hình” để áp dụng.";
+                    imageFileInput.value = "";
+                } catch (error) {
+                    uploadStatus.textContent = error instanceof Error ? error.message : "Có lỗi khi tải ảnh lên.";
+                } finally {
+                    uploadButton.disabled = false;
+                }
+            });
+
+            form.addEventListener("submit", event => {
+                if (!form.reportValidity()) {
+                    event.preventDefault();
+                    return;
+                }
+
+                const title = fields.HeroTitle.value.trim();
+
+                if (!title) {
+                    event.preventDefault();
+                    fields.HeroTitle.focus();
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Thiếu tiêu đề",
+                        text: "Vui lòng nhập tiêu đề chính."
+                    });
+                    return;
+                }
+
+                // MVC model binding cần các trường dữ liệu mà máy chủ tiếp nhận.
+                form.querySelectorAll(".generated-homepage-field").forEach(node => node.remove());
+                const configuration = buildConfiguration();
+
+                // Gửi toàn bộ cấu hình dưới dạng JSON để máy chủ lưu đúng dữ liệu.
+                if (!configurationInput) {
+                    event.preventDefault();
+                    Swal.fire({
+                        icon: "error",
+                        title: "Không thể lưu cấu hình",
+                        text: "Không tìm thấy trường dữ liệu cấu hình. Vui lòng tải lại trang."
+                    });
+                    return;
+                }
+                configurationInput.value = JSON.stringify(configuration);
+
+                const appendHidden = (name, value) => {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = name;
+                    input.value = value ?? "";
+                    input.className = "generated-homepage-field";
+                    form.appendChild(input);
+                };
+                for (const key of ["HeroEyebrow", "HeroTitle", "HeroSubtitle", "HeroDescription", "HeroImageUrl", "HeroSearchPlaceholder", "HeroSearchButtonText"]) {
+                    appendHidden(key, configuration[key]);
+                }
+                configuration.PopularKeywords.forEach((keyword, index) => appendHidden(`PopularKeywords[${index}]`, keyword));
+
+                saveButton.disabled = true;
+                saveButton.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" ' +
+                    'role="status" aria-hidden="true"></span>Đang lưu...';
+            });
+
+            updatePreview();
+        })();
+    </script>
+}

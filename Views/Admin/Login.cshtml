@@ -1,73 +1,1808 @@
 ﻿@{
     Layout = "~/Views/Shared/_AuthLayout.cshtml";
-    ViewData["Title"] = "Đăng nhập";
+    ViewData["Title"] = "Đăng nhập quản trị";
+
+    var hasModelErrors = !ViewData.ModelState.IsValid &&
+                         ViewData.ModelState.Values.Any(v => v.Errors.Count > 0);
+
+    var serverError = ViewData["Error"]?.ToString();
+    var showGenericError = string.IsNullOrWhiteSpace(serverError) && hasModelErrors;
 }
 
-<div class="d-flex justify-content-center align-items-center min-vh-100 bg-light">
-    <div class="card shadow-lg p-4 border-0 rounded-4" style="max-width: 420px; width: 100%;">
-        <div class="text-center mb-4">
-            <img src="~/images/logo-tv-vp.webp" alt="Logo" style="width: 80px;" />
-            <h4 class="mt-3 fw-bold text-primary">Đăng nhập tài khoản</h4>
-        </div>
+<div class="admin-login-page">
 
-        <form asp-action="Login" method="post">
-            <div class="mb-3">
-                <label class="form-label fw-semibold">Email</label>
-                <input type="email" name="email"
-                       class="form-control @(ViewData["ErrorEmail"] != null ? "is-invalid" : "")"
-                       placeholder="Nhập email" value="@(ViewData["Email"] ?? "")"
-                       required />
-                @if (ViewData["ErrorEmail"] != null)
-                {
-                    <div class="invalid-feedback">
-                        @ViewData["ErrorEmail"]
+    <div class="login-background">
+        <div class="login-orb login-orb-1"></div>
+        <div class="login-orb login-orb-2"></div>
+        <div class="login-grid"></div>
+    </div>
+
+    <main class="login-wrapper">
+
+        <!-- LEFT PANEL -->
+        <section class="login-intro">
+
+            <header class="brand-header">
+                <div class="brand-logo">
+                    <img src="~/images/logo-pt.jpg"
+                         alt="Logo Thư viện tỉnh Phú Thọ" />
+                </div>
+
+                <div class="brand-name">
+                    <span>HỆ THỐNG THƯ VIỆN SỐ</span>
+                    <strong>PHÚ THỌ</strong>
+                </div>
+            </header>
+
+            <div class="intro-content">
+
+                <div class="intro-label">
+                    <span class="intro-label-dot"></span>
+                    CỔNG QUẢN TRỊ HỆ THỐNG
+                </div>
+
+                <h1>
+                    Không gian quản trị
+                    <span>thư viện điện tử</span>
+                </h1>
+
+                <p class="intro-description">
+                    Hệ thống quản lý và vận hành thư viện điện tử tỉnh Phú Thọ.
+                    Nơi kết nối tri thức, quản lý tài nguyên số và nâng cao
+                    hiệu quả phục vụ bạn đọc.
+                </p>
+
+                <div class="intro-features">
+
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="bi bi-shield-lock"></i>
+                        </div>
+                        <div class="feature-text">
+                            <strong>Bảo mật hệ thống</strong>
+                            <span>Kiểm soát truy cập và phân quyền</span>
+                        </div>
                     </div>
-                }
+
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="bi bi-journal-richtext"></i>
+                        </div>
+                        <div class="feature-text">
+                            <strong>Quản lý tài nguyên số</strong>
+                            <span>Quản lý kho tài liệu tập trung</span>
+                        </div>
+                    </div>
+
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
+                        <div class="feature-text">
+                            <strong>Vận hành thông minh</strong>
+                            <span>Theo dõi và quản lý hoạt động</span>
+                        </div>
+                    </div>
+
+                </div>
             </div>
 
-            <div class="mb-3">
-                <label for="passwordInput" class="form-label fw-semibold">Mật khẩu</label>
-                <div class="input-group">
-                    <input type="password" name="password" id="passwordInput"
-                           class="form-control rounded-start @(ViewData["ErrorPassword"] != null ? "is-invalid" : "")"
-                           placeholder="••••••••" required />
-                    <span class="input-group-text bg-white border-start-0 rounded-end" style="cursor: pointer;">
-                        <i id="togglePassword" class="bi bi-eye-slash text-secondary fs-5"></i>
+            <footer class="intro-footer">
+                <span>THƯ VIỆN TỈNH PHÚ THỌ</span>
+                <span class="footer-dot"></span>
+                <span>HỆ THỐNG QUẢN TRỊ</span>
+            </footer>
+
+        </section>
+
+        <!-- RIGHT PANEL -->
+        <section class="login-panel">
+
+            <div class="login-card">
+
+                <div class="mobile-brand">
+                    <div class="brand-logo">
+                        <img src="~/images/logo-pt.jpg"
+                             alt="Logo Thư viện tỉnh Phú Thọ" />
+                    </div>
+                    <strong>THƯ VIỆN ĐIỆN TỬ PHÚ THỌ</strong>
+                </div>
+
+                <!-- HEADING -->
+                <div class="login-heading">
+
+                    <div class="login-heading-icon">
+                        <i class="bi bi-person-lock"></i>
+                    </div>
+
+                    <div class="login-subtitle">
+                        ADMINISTRATION PORTAL
+                    </div>
+
+                    <h2>Chào mừng trở lại!</h2>
+
+                    <p>
+                        Vui lòng đăng nhập để tiếp tục quản trị hệ thống.
+                    </p>
+
+                </div>
+
+                <!-- ERROR / LOCKOUT COUNTDOWN -->
+                @{
+                    var lockoutEndUtc = ViewData["LockoutEndUtc"]?.ToString();
+                }
+
+                @if (!string.IsNullOrWhiteSpace(lockoutEndUtc))
+                {
+                    <div class="lockout-countdown"
+                         id="lockoutCountdown"
+                         data-lockout-end="@lockoutEndUtc"
+                         role="alert"
+                         aria-live="polite">
+
+                        <div class="lockout-icon">
+                            <i class="bi bi-shield-lock-fill"></i>
+                        </div>
+
+                        <div class="lockout-content">
+                            <strong>Đăng nhập tạm thời bị khóa</strong>
+                            <span>
+                                Bạn đã vượt quá số lần đăng nhập không thành công.
+                                Vui lòng chờ hết thời gian khóa.
+                            </span>
+
+                            <div class="lockout-timer">
+                                <i class="bi bi-clock-history"></i>
+                                <span>Thời gian còn lại:</span>
+                                <strong id="lockoutTimer">--:--</strong>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (!string.IsNullOrWhiteSpace(serverError))
+                {
+                    <div class="login-alert" role="alert" aria-live="polite">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span>@serverError</span>
+                    </div>
+                }
+                else if (showGenericError)
+                {
+                    <div class="login-alert" role="alert" aria-live="polite">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span>
+                            Thông tin đăng nhập chưa hợp lệ. Vui lòng kiểm tra lại.
+                        </span>
+                    </div>
+                }
+
+                <!-- FORM -->
+                <form asp-action="Login"
+                      method="post"
+                      id="loginForm"
+                      autocomplete="on"
+                      novalidate>
+
+                    @Html.AntiForgeryToken()
+
+
+                    <!-- EMAIL -->
+                    <div class="login-field">
+
+                        <label for="emailInput">Địa chỉ email</label>
+
+                        <div class="login-input-wrap">
+                            <i class="bi bi-envelope input-icon"></i>
+
+                            <input type="email"
+                                   id="emailInput"
+                                   name="email"
+                                   value="@(ViewData["Email"] ?? "")"
+                                   placeholder="Nhập địa chỉ email"
+                                   maxlength="255"
+                                   autocomplete="username"
+                                   inputmode="email"
+                                   spellcheck="false"
+                                   autocapitalize="none"
+                                   aria-label="Email"
+                                   autofocus />
+                        </div>
+
+                    </div>
+
+                    <!-- PASSWORD -->
+                    <div class="login-field">
+
+                        <label for="passwordInput">Mật khẩu</label>
+
+                        <div class="login-input-wrap">
+
+                            <i class="bi bi-lock input-icon"></i>
+
+                            <input type="password"
+                                   id="passwordInput"
+                                   name="password"
+                                   placeholder="Nhập mật khẩu"
+                                   maxlength="256"
+                                   autocomplete="current-password"
+                                   aria-label="Mật khẩu" />
+
+                            <button type="button"
+                                    id="togglePasswordIcon"
+                                    class="password-toggle"
+                                    aria-label="Hiện mật khẩu"
+                                    aria-pressed="false"
+                                    title="Hiện mật khẩu">
+
+                                <i class="bi bi-eye"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CAPTCHA -->
+                    <div class="login-field captcha-field">
+
+                        <label for="captchaAnswer">Mã xác nhận</label>
+
+                        <div class="captcha-container">
+
+                            <div class="captcha-image-wrapper">
+                                <img id="captchaImage"
+                                     src=""
+                                     alt="Mã xác nhận CAPTCHA"
+                                     draggable="false" />
+                            </div>
+
+                            <button type="button"
+                                    id="refreshCaptcha"
+                                    class="captcha-refresh"
+                                    title="Đổi mã xác nhận"
+                                    aria-label="Đổi mã xác nhận">
+
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+
+                        </div>
+
+                        <input type="hidden"
+                               id="captchaId"
+                               name="captchaId"
+                               value="" />
+
+                        <div class="login-input-wrap captcha-input-wrap">
+
+                            <i class="bi bi-shield-check input-icon"></i>
+
+                            <input type="text"
+                                   id="captchaAnswer"
+                                   name="captchaAnswer"
+                                   placeholder="Nhập mã trong hình"
+                                   maxlength="6"
+                                   autocomplete="off"
+                                   autocapitalize="characters"
+                                   spellcheck="false"
+                                   required
+                                   aria-label="Mã xác nhận" />
+
+                        </div>
+
+                        <small class="captcha-hint">
+                            Nhập chính xác 6 ký tự hiển thị trong hình.
+                        </small>
+
+                        <div id="captchaError"
+                             class="captcha-error"
+                             role="alert"
+                             aria-live="polite">
+                        </div>
+
+                    </div>
+
+                    <!-- OPTIONS -->
+                    <div class="login-options">
+
+                        <label class="remember-option" for="rememberMe">
+
+                            <input type="checkbox"
+                                   id="rememberMe"
+                                   name="rememberMe"
+                                   value="true"
+                                   checked="@(ViewData["RememberMe"] is bool rememberMe && rememberMe)" />
+
+                            <span class="custom-checkbox">
+                                <i class="bi bi-check"></i>
+                            </span>
+
+                            <span>Ghi nhớ đăng nhập</span>
+
+                        </label>
+
+                        <span class="security-label">
+                            <i class="bi bi-shield-check"></i>
+                            Secure Login
+                        </span>
+
+                    </div>
+
+                    <!-- BUTTON -->
+                    <button type="submit"
+                            id="loginButton"
+                            class="login-submit">
+
+                        <span class="button-content">
+                            Đăng nhập hệ thống
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+
+                        <span class="button-loading">
+                            <span class="spinner-border spinner-border-sm"
+                                  aria-hidden="true"></span>
+                            Đang xác thực...
+                        </span>
+
+                    </button>
+
+                </form>
+
+                <!-- SECURITY NOTE -->
+                <div class="login-security-note">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    <span>
+                        Khu vực dành riêng cho cán bộ quản trị được cấp quyền.
                     </span>
                 </div>
-                @if (ViewData["ErrorPassword"] != null)
-                {
-                    <div class="invalid-feedback d-block">
-                        @ViewData["ErrorPassword"]
-                    </div>
-                }
+
+                <div class="login-divider"></div>
+
+                <!-- COPYRIGHT -->
+                <footer class="login-bottom">
+                    <span>© @DateTime.Now.Year Thư viện tỉnh Phú Thọ</span>
+                    <span>All rights reserved.</span>
+                </footer>
+
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" name="rememberMe" id="rememberMe">
-                    <label class="form-check-label" for="rememberMe">
-                        Nhớ đăng nhập
-                    </label>
-                </div>
-            </div>
+        </section>
 
-            <button type="submit" class="btn btn-primary w-100 rounded-3 py-2 fw-semibold">Đăng nhập</button>
-        </form>
-    </div>
+    </main>
+
 </div>
 
 @section Scripts {
+
     <script>
-        const togglePassword = document.getElementById('togglePassword');
-        const passwordInput = document.getElementById('passwordInput');
+        (() => {
+            "use strict";
 
-        togglePassword.addEventListener('click', function () {
-            const isHidden = passwordInput.type === 'password';
-            passwordInput.type = isHidden ? 'text' : 'password';
+            const passwordInput = document.getElementById("passwordInput");
+            const toggleButton = document.getElementById("togglePasswordIcon");
+            const loginForm = document.getElementById("loginForm");
+            const loginButton = document.getElementById("loginButton");
 
-            this.classList.toggle('bi-eye');
-            this.classList.toggle('bi-eye-slash');
-        });
-    </script>
+            // CAPTCHA
+            const captchaImage = document.getElementById("captchaImage");
+            const captchaIdInput = document.getElementById("captchaId");
+            const captchaAnswerInput = document.getElementById("captchaAnswer");
+            const refreshCaptchaButton = document.getElementById("refreshCaptcha");
+            const captchaError = document.getElementById("captchaError");
+
+            const captchaUrl = '@Url.Action("NewCaptcha", "Admin")';
+
+            let captchaLoading = false;
+
+            const loadCaptcha = async () => {
+                if (captchaLoading) return;
+
+                captchaLoading = true;
+
+                if (refreshCaptchaButton) {
+                    refreshCaptchaButton.disabled = true;
+                }
+
+                if (captchaError) {
+                    captchaError.textContent = "";
+                }
+
+                try {
+                    const response = await fetch(captchaUrl, {
+                        method: "GET",
+                        cache: "no-store",
+                        credentials: "same-origin",
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Không thể tải mã xác nhận.");
+                    }
+
+                    const data = await response.json();
+
+                    if (!data.id || !data.image) {
+                        throw new Error("Dữ liệu CAPTCHA không hợp lệ.");
+                    }
+
+                    captchaIdInput.value = data.id;
+                    captchaImage.src = data.image;
+
+                    captchaAnswerInput.value = "";
+
+                } catch (error) {
+                    console.error("CAPTCHA error:", error);
+
+                    captchaIdInput.value = "";
+                    captchaImage.removeAttribute("src");
+
+                    if (captchaError) {
+                        captchaError.textContent =
+                            "Không tải được mã xác nhận. Vui lòng thử tải lại.";
+                    }
+
+                } finally {
+                    captchaLoading = false;
+
+                    if (refreshCaptchaButton) {
+                        refreshCaptchaButton.disabled = false;
+                    }
+                }
+            };
+
+            refreshCaptchaButton?.addEventListener("click", loadCaptcha);
+
+            // Tải CAPTCHA ngay khi mở trang đăng nhập.
+            loadCaptcha();
+
+
+            let isSubmitting = false;
+
+            const countdownElement =
+                document.getElementById("lockoutCountdown");
+
+            const timerElement =
+                document.getElementById("lockoutTimer");
+
+            const lockoutEnd = countdownElement
+                ? Date.parse(countdownElement.dataset.lockoutEnd || "")
+                : NaN;
+
+            const hasValidLockout = Number.isFinite(lockoutEnd);
+
+            // Hiện / ẩn mật khẩu
+            toggleButton?.addEventListener("click", () => {
+
+                if (!passwordInput) return;
+
+                const shouldShow = passwordInput.type === "password";
+
+                passwordInput.type = shouldShow ? "text" : "password";
+
+                toggleButton.innerHTML = shouldShow
+                    ? '<i class="bi bi-eye-slash"></i>'
+                    : '<i class="bi bi-eye"></i>';
+
+                const label = shouldShow ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+
+                toggleButton.setAttribute("aria-label", label);
+                toggleButton.setAttribute("title", label);
+                toggleButton.setAttribute(
+                    "aria-pressed",
+                    shouldShow ? "true" : "false"
+                );
+
+            });
+
+            // Đồng hồ khóa đăng nhập: thời điểm kết thúc do server cung cấp.
+            const updateLockoutCountdown = () => {
+                if (!hasValidLockout || !timerElement) {
+                    return false;
+                }
+
+                const remaining = Math.max(
+                    0,
+                    Math.ceil((lockoutEnd - Date.now()) / 1000)
+                );
+
+                const hours = Math.floor(remaining / 3600);
+                const minutes = Math.floor((remaining % 3600) / 60);
+                const seconds = remaining % 60;
+
+                const format = value => String(value).padStart(2, "0");
+
+                timerElement.textContent = hours > 0
+                    ? `${format(hours)}:${format(minutes)}:${format(seconds)}`
+                    : `${format(minutes)}:${format(seconds)}`;
+
+                const isLocked = remaining > 0;
+
+                if (countdownElement) {
+                    countdownElement.classList.toggle("is-expired", !isLocked);
+                }
+
+                if (!isLocked && countdownElement) {
+                    const description = countdownElement.querySelector(
+                        ".lockout-content > span"
+                    );
+
+                    if (description) {
+                        description.textContent =
+                            "Thời gian khóa đã kết thúc. Bạn có thể thử đăng nhập lại.";
+                    }
+                }
+
+                if (loginButton && !isSubmitting) {
+                    loginButton.disabled = isLocked;
+                }
+
+                return isLocked;
+            };
+
+            if (hasValidLockout) {
+                updateLockoutCountdown();
+
+                const countdownInterval = window.setInterval(() => {
+                    if (!updateLockoutCountdown()) {
+                        window.clearInterval(countdownInterval);
+                    }
+                }, 1000);
+            }
+
+            // Chống submit nhiều lần và không cho gửi form khi đồng hồ còn khóa.
+            loginForm?.addEventListener("submit", (event) => {
+                if (captchaLoading || !captchaIdInput.value) {
+    event.preventDefault();
+
+    if (captchaError) {
+        captchaError.textContent =
+            "Mã xác nhận chưa sẵn sàng. Vui lòng thử lại.";
+    }
+
+    return;
 }
+
+if (!captchaAnswerInput.value.trim()) {
+    event.preventDefault();
+    captchaAnswerInput.focus();
+
+    if (captchaError) {
+        captchaError.textContent =
+            "Vui lòng nhập mã xác nhận.";
+    }
+
+    return;
+}
+
+                if (hasValidLockout && Date.now() < lockoutEnd) {
+                    event.preventDefault();
+                    updateLockoutCountdown();
+                    return;
+                }
+
+                if (isSubmitting) {
+                    event.preventDefault();
+                    return;
+                }
+
+                isSubmitting = true;
+
+                if (loginButton) {
+                    loginButton.disabled = true;
+                    loginButton.classList.add("is-loading");
+                    loginButton.setAttribute("aria-busy", "true");
+                }
+            });
+
+            // Khôi phục trạng thái nút khi trình duyệt khôi phục trang.
+            window.addEventListener("pageshow", () => {
+
+                isSubmitting = false;
+
+                if (loginButton) {
+                    loginButton.classList.remove("is-loading");
+                    loginButton.removeAttribute("aria-busy");
+                }
+
+                if (hasValidLockout) {
+                    updateLockoutCountdown();
+                } else if (loginButton) {
+                    loginButton.disabled = false;
+                }
+            });
+
+        })();
+    </script>
+
+}
+
+<style>
+
+    /* =========================================
+               1. GLOBAL
+            ========================================= */
+
+    .admin-login-page,
+    .admin-login-page * {
+        box-sizing: border-box;
+    }
+
+    .admin-login-page {
+        --primary: #1765b5;
+        --primary-dark: #104b91;
+        --text: #173354;
+        --muted: #8493a8;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 36px 24px;
+        background: #f3f6fb;
+        font-family: inherit;
+    }
+
+    /* =========================================
+               2. BACKGROUND
+            ========================================= */
+
+    .login-background {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        background: linear-gradient( 125deg, #071b3c 0%, #103c78 48%, #1762ad 100% );
+    }
+
+    .login-orb {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .login-orb-1 {
+        width: 550px;
+        height: 550px;
+        right: -150px;
+        top: -250px;
+        background: rgba(71,154,255,.17);
+    }
+
+    .login-orb-2 {
+        width: 450px;
+        height: 450px;
+        left: -180px;
+        bottom: -260px;
+        background: rgba(56,189,248,.12);
+    }
+
+    .login-grid {
+        position: absolute;
+        inset: 0;
+        opacity: .055;
+        background-image: linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.3) 1px, transparent 1px);
+        background-size: 45px 45px;
+        pointer-events: none;
+    }
+
+    /* =========================================
+               3. MAIN LAYOUT
+            ========================================= */
+
+    .login-wrapper {
+        width: 100%;
+        max-width: 1120px;
+        min-height: 760px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        position: relative;
+        z-index: 1;
+        overflow: hidden;
+        border-radius: 25px;
+        background: #fff;
+        box-shadow: 0 30px 80px rgba(0,12,35,.28);
+        animation: loginAppear .5s ease both;
+    }
+
+    @@keyframes loginAppear {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* =========================================
+               4. LEFT PANEL
+            ========================================= */
+
+    .login-intro {
+        min-width: 0;
+        min-height: 100%;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        position: relative;
+        overflow: hidden;
+        padding: 48px 48px 34px;
+        color: #fff;
+        background: linear-gradient( 150deg, #102b50 0%, #1c4878 65%, #24578b 100% );
+    }
+
+        .login-intro::after {
+            content: "";
+            position: absolute;
+            width: 370px;
+            height: 370px;
+            right: -180px;
+            bottom: -180px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 50%;
+            box-shadow: 0 0 0 35px rgba(255,255,255,.025), 0 0 0 75px rgba(255,255,255,.02);
+            pointer-events: none;
+        }
+
+    /* BRAND */
+
+    .brand-header {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .brand-logo {
+        width: 66px;
+        height: 66px;
+        flex: 0 0 66px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 5px;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 5px 20px rgba(0,0,0,.15);
+    }
+
+        .brand-logo img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 10px;
+        }
+
+    .brand-name {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+    }
+
+        .brand-name span {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.7px;
+            color: rgba(255,255,255,.7);
+        }
+
+        .brand-name strong {
+            font-size: 21px;
+            line-height: 1.3;
+            font-weight: 800;
+            letter-spacing: .5px;
+            color: #fff;
+        }
+
+    /* INTRO CONTENT */
+
+    .intro-content {
+        width: 100%;
+        max-width: 440px;
+        align-self: center;
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        padding: 35px 0;
+    }
+
+    .intro-label {
+        width: fit-content;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 7px 13px;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 30px;
+        background: rgba(255,255,255,.07);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: #d4eaff;
+    }
+
+    .intro-label-dot {
+        width: 7px;
+        height: 7px;
+        flex: 0 0 7px;
+        border-radius: 50%;
+        background: #50e3a4;
+        box-shadow: 0 0 10px rgba(80,227,164,.6);
+    }
+
+    .intro-content h1 {
+        margin: 25px 0 17px;
+        font-size: clamp(30px, 3vw, 39px);
+        line-height: 1.3;
+        font-weight: 800;
+        letter-spacing: -.8px;
+        color: #fff;
+    }
+
+        .intro-content h1 span {
+            display: block;
+            color: #78c2ff;
+        }
+
+    .intro-description {
+        max-width: 100%;
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.9;
+        color: rgba(255,255,255,.76);
+    }
+
+    /* FEATURES */
+
+    .intro-features {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        margin-top: 34px;
+    }
+
+    .feature-item {
+        width: 100%;
+        min-height: 49px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .feature-icon {
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(255,255,255,.15);
+        border-radius: 13px;
+        background: rgba(255,255,255,.09);
+        color: #91ceff;
+        font-size: 19px;
+    }
+
+    .feature-text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+    }
+
+        .feature-text strong {
+            font-size: 13px;
+            line-height: 1.5;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .feature-text span {
+            font-size: 11px;
+            line-height: 1.5;
+            color: rgba(255,255,255,.65);
+        }
+
+    /* LEFT FOOTER */
+
+    .intro-footer {
+        width: 100%;
+        min-height: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        position: relative;
+        z-index: 1;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: rgba(255,255,255,.57);
+    }
+
+    .footer-dot {
+        width: 4px;
+        height: 4px;
+        flex: 0 0 4px;
+        border-radius: 50%;
+        background: #70bdff;
+    }
+
+    /* =========================================
+               5. RIGHT PANEL
+            ========================================= */
+
+    .login-panel {
+        min-width: 0;
+        min-height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 50px 55px;
+        background: #fff;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 400px;
+        min-width: 0;
+        margin: auto;
+    }
+
+    .mobile-brand {
+        display: none;
+    }
+
+    /* HEADING */
+
+    .login-heading {
+        width: 100%;
+        margin-bottom: 27px;
+    }
+
+    .login-heading-icon {
+        width: 51px;
+        height: 51px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 19px;
+        border-radius: 15px;
+        background: #edf5ff;
+        color: #1763b4;
+        font-size: 22px;
+    }
+
+    .login-subtitle {
+        margin-bottom: 9px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.7px;
+        color: #357bc2;
+    }
+
+    .login-heading h2 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.35;
+        font-weight: 800;
+        letter-spacing: -.6px;
+        color: #142c4d;
+    }
+
+    .login-heading p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.7;
+        color: #8793a5;
+    }
+
+    /* ERROR */
+
+    .login-alert {
+        width: 100%;
+        min-height: 54px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 12px 15px;
+        margin-bottom: 22px;
+        border: 1px solid #fecaca;
+        border-radius: 11px;
+        background: #fff4f4;
+        color: #b42318;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+        .login-alert i {
+            flex: 0 0 auto;
+            font-size: 16px;
+        }
+
+    /* FORM */
+
+    #loginForm {
+        width: 100%;
+        margin: 0;
+    }
+
+    .login-field {
+        width: 100%;
+        margin-bottom: 21px;
+    }
+
+        .login-field > label {
+            display: block;
+            margin: 0 0 9px;
+            font-size: 12px;
+            line-height: 1.5;
+            font-weight: 700;
+            color: #263c59;
+        }
+
+    /* INPUT */
+
+    .login-input-wrap {
+        width: 100%;
+        height: 54px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        border: 1px solid #dce4ef;
+        border-radius: 11px;
+        background: #f9fbfe;
+        transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+        .login-input-wrap:focus-within {
+            border-color: #3c8ce0;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(46,130,218,.1);
+        }
+
+        .login-input-wrap .input-icon {
+            width: 47px;
+            height: 100%;
+            flex: 0 0 47px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #91a2b9;
+            font-size: 17px;
+        }
+
+        .login-input-wrap input {
+            flex: 1 1 auto;
+            width: 0;
+            min-width: 0;
+            height: 100%;
+            padding: 0 10px 0 0;
+            border: 0 !important;
+            outline: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #1d3555;
+            font-family: inherit;
+            font-size: 13px;
+            line-height: normal;
+        }
+
+            .login-input-wrap input::placeholder {
+                color: #aab5c4;
+                opacity: 1;
+            }
+
+    /* PASSWORD TOGGLE */
+
+    .password-toggle {
+        width: 46px;
+        height: 100%;
+        flex: 0 0 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #8a9ab0;
+        font-size: 17px;
+        cursor: pointer;
+        transition: color .2s ease;
+    }
+
+        .password-toggle:hover {
+            color: #1763b4;
+        }
+
+        .password-toggle:focus-visible {
+            outline: 2px solid #1763b4;
+            outline-offset: -4px;
+        }
+
+    /* =========================================
+               6. OPTIONS
+            ========================================= */
+
+    .login-options {
+        width: 100%;
+        min-height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 2px 0 25px;
+    }
+
+    .remember-option {
+        min-width: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        font-weight: 500;
+        color: #607087;
+        cursor: pointer;
+        user-select: none;
+    }
+
+        .remember-option input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+    .custom-checkbox {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 5px;
+        background: #fff;
+        color: transparent;
+        font-size: 13px;
+        transition: all .2s ease;
+    }
+
+    .remember-option input:checked + .custom-checkbox {
+        border-color: #176bc0;
+        background: #176bc0;
+        color: #fff;
+    }
+
+    .remember-option input:focus-visible + .custom-checkbox {
+        outline: 3px solid rgba(23,107,192,.2);
+        outline-offset: 2px;
+    }
+
+    .security-label {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        line-height: 1.5;
+        font-weight: 700;
+        color: #23976b;
+    }
+
+        .security-label i {
+            font-size: 14px;
+        }
+
+    /* =========================================
+               7. SUBMIT
+            ========================================= */
+
+    .login-submit {
+        width: 100%;
+        height: 55px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 11px;
+        background: linear-gradient( 110deg, #1455a0, #267fd0 );
+        color: #fff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 7px 17px rgba(25,100,181,.2);
+        transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+    }
+
+        .login-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 23px rgba(25,100,181,.3);
+        }
+
+        .login-submit:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .login-submit:focus-visible {
+            outline: 3px solid rgba(38,127,208,.3);
+            outline-offset: 3px;
+        }
+
+    .button-content,
+    .button-loading {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+
+        .button-content i {
+            font-size: 17px;
+            transition: transform .2s ease;
+        }
+
+    .login-submit:hover .button-content i {
+        transform: translateX(4px);
+    }
+
+    .button-loading {
+        display: none;
+    }
+
+    .login-submit.is-loading .button-content {
+        display: none;
+    }
+
+    .login-submit.is-loading .button-loading {
+        display: inline-flex;
+    }
+
+    .login-submit:disabled {
+        opacity: .75;
+        cursor: wait;
+        transform: none;
+    }
+
+    /* =========================================
+               8. SECURITY NOTE + COPYRIGHT
+            ========================================= */
+
+    .login-security-note {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 23px;
+        font-size: 10px;
+        line-height: 1.7;
+        text-align: center;
+        color: #8b98aa;
+    }
+
+        .login-security-note i {
+            flex: 0 0 auto;
+            color: #3a9b76;
+            font-size: 13px;
+        }
+
+    .login-divider {
+        width: 100%;
+        height: 1px;
+        margin: 25px 0 17px;
+        background: #edf0f4;
+    }
+
+    .login-bottom {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 9px;
+        line-height: 1.6;
+        color: #a2adbc;
+    }
+
+    /* =========================================
+               9. TABLET
+            ========================================= */
+
+    @@media (max-width: 991.98px) and (min-width: 768px) {
+
+        .admin-login-page {
+            padding: 25px 18px;
+        }
+
+        .login-wrapper {
+            min-height: 690px;
+        }
+
+        .login-intro {
+            padding: 38px 30px 28px;
+        }
+
+        .login-panel {
+            padding: 35px 30px;
+        }
+
+        .intro-content h1 {
+            font-size: 30px;
+        }
+
+        .intro-description {
+            font-size: 12px;
+        }
+
+        .intro-features {
+            gap: 16px;
+            margin-top: 27px;
+        }
+
+        .brand-logo {
+            width: 58px;
+            height: 58px;
+            flex-basis: 58px;
+        }
+
+        .brand-name strong {
+            font-size: 18px;
+        }
+
+        .login-heading h2 {
+            font-size: 25px;
+        }
+    }
+
+    /* =========================================
+               10. MOBILE
+            ========================================= */
+
+    @@media (max-width: 767.98px) {
+
+        .admin-login-page {
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 24px 15px;
+            align-items: center;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 460px;
+            min-height: auto;
+            grid-template-columns: minmax(0, 1fr);
+            border-radius: 21px;
+        }
+
+        .login-intro {
+            display: none;
+        }
+
+        .login-panel {
+            width: 100%;
+            min-height: auto;
+            padding: 32px 28px;
+        }
+
+        .login-card {
+            max-width: 100%;
+        }
+
+        .mobile-brand {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            text-align: center;
+            color: #173d6b;
+            font-size: 12px;
+            letter-spacing: .7px;
+        }
+
+            .mobile-brand .brand-logo {
+                width: 70px;
+                height: 70px;
+                flex-basis: 70px;
+                border: 1px solid #e7edf5;
+            }
+
+        .login-heading {
+            margin-bottom: 25px;
+        }
+
+        .login-heading-icon {
+            width: 47px;
+            height: 47px;
+            margin-bottom: 17px;
+        }
+
+        .login-heading h2 {
+            font-size: 25px;
+        }
+    }
+
+    @@media (max-width: 380px) {
+
+        .login-panel {
+            padding: 27px 20px;
+        }
+
+        .login-heading h2 {
+            font-size: 23px;
+        }
+
+        .login-options {
+            gap: 7px;
+        }
+
+        .remember-option {
+            font-size: 11px;
+        }
+
+        .security-label {
+            font-size: 9px;
+        }
+
+        .login-bottom {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+    }
+
+    /* =========================================
+               11. SHORT SCREENS
+            ========================================= */
+
+    @@media (min-width: 768px) and (max-height: 800px) {
+
+        .admin-login-page {
+            padding-top: 20px;
+            padding-bottom: 20px;
+        }
+
+        .login-wrapper {
+            min-height: 680px;
+        }
+
+        .login-intro {
+            padding-top: 35px;
+            padding-bottom: 28px;
+        }
+
+        .intro-content {
+            padding: 20px 0;
+        }
+
+        .intro-features {
+            margin-top: 25px;
+            gap: 15px;
+        }
+
+        .login-panel {
+            padding-top: 35px;
+            padding-bottom: 35px;
+        }
+
+        .login-heading {
+            margin-bottom: 22px;
+        }
+
+        .login-field {
+            margin-bottom: 17px;
+        }
+
+        .login-security-note {
+            margin-top: 17px;
+        }
+
+        .login-divider {
+            margin-top: 18px;
+        }
+    }
+
+    /* =========================================
+               12. ACCESSIBILITY
+            ========================================= */
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        .login-wrapper {
+            animation: none;
+        }
+
+            .login-wrapper *,
+            .login-wrapper *::before,
+            .login-wrapper *::after {
+                transition: none !important;
+            }
+    }
+
+
+
+    /* =========================================
+           13. TYPOGRAPHY REFINEMENT
+           Dùng font hệ thống, không tải font từ Internet.
+        ========================================= */
+
+    .admin-login-page {
+        font-family: system-ui, "Segoe UI", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    .intro-content h1 {
+        font-size: clamp(32px, 3vw, 40px);
+        line-height: 1.28;
+        letter-spacing: -0.55px;
+    }
+
+    .intro-description {
+        font-size: 14px;
+        line-height: 1.85;
+    }
+
+    .feature-text strong {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .feature-text span {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .brand-name span,
+    .intro-label,
+    .login-subtitle {
+        font-size: 11px;
+    }
+
+    .login-heading h2 {
+        font-size: 29px;
+        line-height: 1.3;
+    }
+
+    .login-heading p {
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .login-field > label {
+        font-size: 13px;
+    }
+
+    .login-input-wrap input {
+        font-size: 14px;
+    }
+
+    .login-alert,
+    .remember-option {
+        font-size: 13px;
+    }
+
+    .security-label {
+        font-size: 11px;
+    }
+
+    .login-submit {
+        font-size: 14px;
+    }
+
+    .login-security-note {
+        font-size: 12px;
+    }
+
+    /* =========================================
+           14. LOCKOUT COUNTDOWN
+        ========================================= */
+
+    .lockout-countdown {
+        width: 100%;
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        padding: 15px;
+        margin-bottom: 22px;
+        border: 1px solid #fecaca;
+        border-radius: 11px;
+        background: #fff5f5;
+        color: #991b1b;
+    }
+
+    .lockout-icon {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #fee2e2;
+        color: #c62828;
+        font-size: 18px;
+    }
+
+    .lockout-content {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+        .lockout-content > strong {
+            font-size: 14px;
+            line-height: 1.5;
+            font-weight: 750;
+            color: #991b1b;
+        }
+
+        .lockout-content > span {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #854d4d;
+        }
+
+    .lockout-timer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 5px;
+        font-size: 13px;
+        color: #7f1d1d;
+    }
+
+        .lockout-timer > strong {
+            font-size: 19px;
+            line-height: 1.3;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 1px;
+            color: #c62828;
+        }
+
+    .lockout-countdown.is-expired {
+        border-color: #bbebd1;
+        background: #f0fdf5;
+    }
+
+        .lockout-countdown.is-expired .lockout-icon {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .lockout-countdown.is-expired .lockout-content > strong,
+        .lockout-countdown.is-expired .lockout-content > span,
+        .lockout-countdown.is-expired .lockout-timer,
+        .lockout-countdown.is-expired .lockout-timer > strong {
+            color: #166534;
+        }
+
+    @@media (max-width: 767.98px) {
+        .intro-content h1
+
+    {
+        font-size: 32px;
+    }
+
+    .login-heading h2 {
+        font-size: 26px;
+    }
+
+    }
+
+
+    /* =========================================
+       CAPTCHA
+    ========================================= */
+
+    .captcha-field {
+        margin-top: 2px;
+    }
+
+    .captcha-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .captcha-image-wrapper {
+        width: 180px;
+        height: 60px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #dce4ef;
+        border-radius: 9px;
+        background: #f8fafc;
+    }
+
+        .captcha-image-wrapper img {
+            display: block;
+            width: 180px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+    .captcha-refresh {
+        width: 43px;
+        height: 43px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #dce4ef;
+        border-radius: 10px;
+        background: #f8fbff;
+        color: #1765b5;
+        font-size: 19px;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+        .captcha-refresh:hover:not(:disabled) {
+            background: #eaf3ff;
+            border-color: #8bb9e8;
+            transform: rotate(15deg);
+        }
+
+        .captcha-refresh:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+    .captcha-input-wrap {
+        margin-top: 0;
+    }
+
+        .captcha-input-wrap input {
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+
+    .captcha-hint {
+        display: block;
+        margin-top: 7px;
+        font-size: 11px;
+        color: #8793a5;
+    }
+
+    .captcha-error {
+        display: none;
+        margin-top: 6px;
+        color: #b42318;
+        font-size: 12px;
+    }
+
+        .captcha-error:not(:empty) {
+            display: block;
+        }
+</style>

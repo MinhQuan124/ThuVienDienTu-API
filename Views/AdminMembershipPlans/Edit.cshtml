@@ -1,0 +1,483 @@
+﻿@model ThuVienDienTuApi.Models.Membership.MembershipPlan
+
+@{
+    ViewData["Title"] = "Chỉnh sửa gói thẻ thư viện";
+}
+
+<h2 class="mb-4">
+    <i class="fas fa-edit me-2"></i>
+    Chỉnh sửa gói thẻ thư viện
+</h2>
+
+<form asp-action="Edit"
+      asp-route-id="@Model.Id"
+      method="post">
+
+    @Html.AntiForgeryToken()
+
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="PlanCode" />
+
+    <div asp-validation-summary="All"
+         class="text-danger mb-3">
+    </div>
+
+    <!-- ================= THÔNG TIN ================= -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <strong>Thông tin gói thẻ</strong>
+        </div>
+
+        <div class="card-body row g-3">
+
+            <!-- MÃ -->
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Mã gói
+                </label>
+
+                <input class="form-control"
+                       value="@Model.PlanCode"
+                       readonly />
+
+                <small class="text-muted">
+                    Dùng cho quản lý nội bộ
+                </small>
+
+            </div>
+
+            <!-- LOẠI -->
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Loại gói
+                </label>
+
+                <select asp-for="Type"
+                        class="form-select"
+                        id="planType">
+
+                    <option value="Individual">
+                        Cá nhân
+                    </option>
+
+                    <option value="Organization">
+                        Tổ chức
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- TRẠNG THÁI -->
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Trạng thái áp dụng
+                </label>
+
+                <select asp-for="IsActive"
+                        class="form-select">
+
+                    <option value="true">
+                        Đang áp dụng
+                    </option>
+
+                    <option value="false">
+                        Tạm ngừng
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- TÊN -->
+            <div class="col-md-6">
+
+                <label class="form-label">
+                    Tên gói thẻ
+                </label>
+
+                <input asp-for="Name"
+                       class="form-control"
+                       required />
+
+                <span asp-validation-for="Name"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <!-- PHÍ -->
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Mức phí
+                </label>
+
+                <input asp-for="Price"
+                       type="number"
+                       min="0"
+                       class="form-control"
+                       required />
+
+                <small class="text-muted">
+                    Đơn vị: xu
+                </small>
+
+            </div>
+
+            <!-- BẬC -->
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Bậc gói
+                </label>
+
+                <input asp-for="Rank"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+                <small class="text-muted">
+                    Dùng để xác định nâng cấp / hạ gói
+                </small>
+
+            </div>
+
+            <!-- THỜI HẠN -->
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Thời hạn sử dụng
+                </label>
+
+                <input asp-for="DurationDays"
+                       type="number"
+                       min="1"
+                       class="form-control"
+                       placeholder="30, 90, 365..." />
+
+                <small class="text-muted">
+                    30 ngày = tháng, 90 ngày = quý
+                </small>
+
+            </div>
+
+            <!-- THỨ TỰ -->
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Thứ tự hiển thị
+                </label>
+
+                <input asp-for="SortOrder"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+            </div>
+
+            <!-- MÀU -->
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Màu nhãn
+                </label>
+
+                <select asp-for="BadgeColor"
+                        class="form-select">
+
+                    <option value="#6b7280">Xám</option>
+                    <option value="#22c55e">Xanh lá</option>
+                    <option value="#f59e0b">Vàng</option>
+                    <option value="#3b82f6">Xanh dương</option>
+                    <option value="#ef4444">Đỏ</option>
+                    <option value="#8b5cf6">Tím</option>
+
+                </select>
+
+            </div>
+
+            <!-- BIỂU TƯỢNG -->
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Biểu tượng
+                </label>
+
+                <select asp-for="Icon"
+                        class="form-select">
+
+                    <option value="book">Sách</option>
+                    <option value="crown">Cao cấp</option>
+                    <option value="gem">Kim cương</option>
+                    <option value="user-graduate">Học sinh</option>
+                    <option value="school">Trường học</option>
+                    <option value="building">Tổ chức</option>
+
+                </select>
+
+            </div>
+
+            <!-- MÔ TẢ -->
+            <div class="col-md-12">
+
+                <label class="form-label">
+                    Mô tả
+                </label>
+
+                <textarea asp-for="Description"
+                          rows="3"
+                          class="form-control">
+                </textarea>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ================= SÁCH ĐIỆN TỬ ================= -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <strong>Sách điện tử</strong>
+        </div>
+
+        <div class="card-body row g-3">
+
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Số sách đọc cùng lúc
+                </label>
+
+                <input asp-for="MaxConcurrentReading"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Lượt mượn mỗi tháng
+                </label>
+
+                <input asp-for="MaxBooksPerMonth"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+            </div>
+
+            <div class="col-md-4 form-check mt-4">
+
+                <input type="hidden"
+                       name="AllowVipBooks"
+                       value="false" />
+
+                <input asp-for="AllowVipBooks"
+                       class="form-check-input" />
+
+                <label class="form-check-label">
+                    Cho phép tài liệu đặc biệt
+                </label>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ================= SÁCH GIẤY ================= -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <strong>Sách giấy</strong>
+        </div>
+
+        <div class="card-body row g-3">
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Số sách mượn cùng lúc
+                </label>
+
+                <input asp-for="MaxPhysicalBooks"
+                       type="number"
+                       min="0"
+                       class="form-control physical-field" />
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Số ngày mượn
+                </label>
+
+                <input asp-for="MaxBorrowDays"
+                       type="number"
+                       min="0"
+                       class="form-control physical-field" />
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Số lượt đặt trước
+                </label>
+
+                <input asp-for="MaxReservations"
+                       type="number"
+                       min="0"
+                       class="form-control physical-field" />
+
+            </div>
+
+            <div class="col-md-3 form-check mt-4">
+
+                <input type="hidden"
+                       name="AllowPhysicalBooks"
+                       value="false" />
+
+                <input asp-for="AllowPhysicalBooks"
+                       id="allowPhysical"
+                       class="form-check-input" />
+
+                <label class="form-check-label">
+                    Cho phép mượn sách giấy
+                </label>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ================= CỘNG ĐỒNG ================= -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <strong>Cộng đồng</strong>
+        </div>
+
+        <div class="card-body row g-3">
+
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Số bạn bè tối đa
+                </label>
+
+                <input asp-for="MaxFriends"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Bài viết mỗi tuần
+                </label>
+
+                <input asp-for="MaxTopicsPerWeek"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label class="form-label">
+                    Xu hỗ trợ mỗi tháng
+                </label>
+
+                <input asp-for="MonthlyCoins"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- NÚT -->
+    <div class="d-flex gap-2">
+
+        <button class="btn btn-primary">
+            <i class="fas fa-save me-1"></i>
+            Lưu thay đổi
+        </button>
+
+        <a href="/AdminMembershipPlans"
+           class="btn btn-secondary">
+            Quay lại
+        </a>
+
+    </div>
+
+</form>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        function togglePhysical() {
+
+            const enabled =
+                document.getElementById("allowPhysical").checked;
+
+            document.querySelectorAll(".physical-field")
+                .forEach(x => {
+
+                    x.readOnly = !enabled;
+
+                    if (!enabled) {
+                        x.value = 0;
+                    }
+                });
+        }
+
+        function xuLyGoiToChuc() {
+
+            const type =
+                document.getElementById("planType").value;
+
+            if (type === "Organization") {
+
+                if (!document.querySelector("[name='Rank']").value) {
+                    document.querySelector("[name='Rank']").value = 999;
+                }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+
+            togglePhysical();
+            xuLyGoiToChuc();
+
+            document.getElementById("allowPhysical")
+                .addEventListener("change", togglePhysical);
+
+            document.getElementById("planType")
+                .addEventListener("change", xuLyGoiToChuc);
+
+        });
+
+    </script>
+}

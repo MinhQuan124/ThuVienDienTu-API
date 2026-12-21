@@ -1,0 +1,417 @@
+﻿@{
+    ViewData["Title"] = "Quản lý nạp xu";
+
+    int totalOrders =
+        ViewBag.TotalOrders ?? 0;
+
+    decimal totalRevenue =
+        ViewBag.TotalRevenue ?? 0;
+
+    int pendingOrders =
+     ViewBag.PendingPayments ?? 0;
+
+    int failedOrders =
+        ViewBag.FailedPayments ?? 0;
+}
+
+<style>
+
+    .stats-card {
+        border: none;
+        border-radius: 16px;
+        transition: all .2s ease;
+    }
+
+        .stats-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,0,0,.08);
+        }
+
+    .stats-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 22px;
+    }
+
+    .stats-label {
+        color: #6b7280;
+        font-size: 14px;
+    }
+
+    .stats-value {
+        font-size: 32px;
+        font-weight: 700;
+    }
+
+    .quick-action {
+        border-radius: 12px;
+        padding: 14px 18px;
+    }
+
+    .system-box {
+        border-radius: 14px;
+        border: 1px solid #e5e7eb;
+        background: white;
+    }
+
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="mb-1">
+
+            <i class="fas fa-wallet me-2 text-primary"></i>
+            Quản lý nạp xu
+
+        </h2>
+
+        <div class="text-muted">
+
+            Theo dõi giao dịch nạp xu và trạng thái vận hành hệ thống
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= THỐNG KÊ ================= -->
+
+<div class="row g-3 mb-4">
+
+    <!-- ĐƠN NẠP -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm stats-card h-100">
+
+            <div class="card-body d-flex justify-content-between">
+
+                <div>
+
+                    <div class="stats-label">
+                        Tổng đơn nạp
+                    </div>
+
+                    <div class="stats-value">
+                        @totalOrders
+                    </div>
+
+                    <div class="text-success small">
+
+                        <i class="fas fa-circle-check me-1"></i>
+                        Hệ thống hoạt động
+
+                    </div>
+
+                </div>
+
+                <div class="stats-icon bg-primary">
+
+                    <i class="fas fa-file-invoice-dollar"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- DOANH THU -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm stats-card h-100">
+
+            <div class="card-body d-flex justify-content-between">
+
+                <div>
+
+                    <div class="stats-label">
+                        Tổng doanh thu
+                    </div>
+
+                    <div class="stats-value"
+                         style="font-size:28px">
+
+                        @totalRevenue.ToString("N0")
+
+                    </div>
+
+                    <div class="text-muted small">
+
+                        VNĐ
+
+                    </div>
+
+                </div>
+
+                <div class="stats-icon bg-success">
+
+                    <i class="fas fa-money-bill-wave"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- HÀNG ĐỢI -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm stats-card h-100">
+
+            <div class="card-body d-flex justify-content-between">
+
+                <div>
+
+                    <div class="stats-label">
+                        Chờ thanh toán
+                    </div>
+
+                    <div class="stats-value">
+                        @pendingOrders
+                    </div>
+
+                    <div class="text-warning small">
+
+                        <i class="fas fa-clock me-1"></i>
+                        Chưa hoàn tất thanh toán
+
+                    </div>
+
+                </div>
+
+                <div class="stats-icon bg-warning">
+
+                    <i class="fas fa-stream"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- LỖI -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm stats-card h-100">
+
+            <div class="card-body d-flex justify-content-between">
+
+                <div>
+
+                    <div class="stats-label">
+                        Giao dịch lỗi
+                    </div>
+
+                    <div class="stats-value">
+                        @failedOrders
+                    </div>
+
+                    <div class="text-danger small">
+
+                        <i class="fas fa-triangle-exclamation me-1"></i>
+                        Cần kiểm tra
+
+                    </div>
+
+                </div>
+
+                <div class="stats-icon bg-danger">
+
+                    <i class="fas fa-circle-xmark"></i>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= THAO TÁC NHANH ================= -->
+
+<div class="card shadow-sm border-0 mb-4">
+
+    <div class="card-body">
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <!-- ĐƠN NẠP -->
+
+            <a asp-controller="AdminPayments"
+               asp-action="Orders"
+               class="btn btn-outline-primary quick-action"
+               >
+                <i class="fas fa-list me-2"></i>
+                Danh sách đơn nạp
+
+            </a>
+
+            <!-- LỊCH SỬ -->
+
+            <a asp-controller="AdminPayments"
+               asp-action="Transactions"
+               class="btn btn-outline-primary quick-action">
+
+                <i class="fas fa-money-check-alt me-2"></i>
+                Lịch sử thanh toán
+
+            </a>
+
+            <!-- QUEUE -->
+
+            <a asp-controller="AdminPaymentQueues"
+               asp-action="Index"
+               class="btn btn-outline-warning quick-action">
+
+                <i class="fas fa-stream me-2"></i>
+                Theo dõi giao dịch
+
+            </a>
+
+            <!-- SETTINGS -->
+
+            <a asp-controller="AdminPaymentSettings"
+               asp-action="Index"
+               class="btn btn-outline-success quick-action">
+
+                <i class="fas fa-cog me-2"></i>
+                Cấu hình thanh toán
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= TÌNH TRẠNG HỆ THỐNG ================= -->
+
+<div class="row">
+
+    <!-- TRẠNG THÁI -->
+
+    <div class="col-md-6 mb-3">
+
+        <div class="system-box p-4 h-100">
+
+            <h5 class="mb-3">
+
+                <i class="fas fa-server me-2 text-primary"></i>
+                Tình trạng hệ thống
+
+            </h5>
+
+            <div class="d-flex justify-content-between mb-3">
+
+                <span>
+                    Tiếp nhận giao dịch
+                </span>
+
+                <span class="text-success">
+
+                    <span class="status-dot bg-success me-1"></span>
+                    Hoạt động
+
+                </span>
+
+            </div>
+
+            <div class="d-flex justify-content-between mb-3">
+
+                <span>
+                    Bộ xử lý giao dịch
+                </span>
+
+                <span class="text-success">
+
+                    <span class="status-dot bg-success me-1"></span>
+                    Đang chạy
+
+                </span>
+
+            </div>
+
+            <div class="d-flex justify-content-between">
+
+                <span>
+                    Kết nối thanh toán
+                </span>
+
+                <span class="text-success">
+
+                    <span class="status-dot bg-success me-1"></span>
+                    Ổn định
+
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- GHI CHÚ -->
+
+    <div class="col-md-6 mb-3">
+
+        <div class="system-box p-4 h-100">
+
+            <h5 class="mb-3">
+
+                <i class="fas fa-circle-info me-2 text-primary"></i>
+                Lưu ý vận hành
+
+            </h5>
+
+            <ul class="mb-0 text-muted">
+
+                <li class="mb-2">
+                    Kiểm tra các đơn đang chờ thanh toán định kỳ
+                </li>
+
+                <li class="mb-2">
+                    Theo dõi các giao dịch lỗi và nguyên nhân thất bại
+                </li>
+
+                <li class="mb-2">
+                    Không cộng xu thủ công khi chưa xác minh giao dịch
+                </li>
+
+                <li>
+                    Kiểm tra hệ thống trung gian nếu không tự động cộng xu
+                </li>
+
+            </ul>
+
+        </div>
+
+    </div>
+
+</div>

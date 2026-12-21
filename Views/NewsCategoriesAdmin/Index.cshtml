@@ -1,0 +1,961 @@
+﻿@model IReadOnlyList<ThuVienDienTuApi.Models.DTOs.News.NewsCategoryDto>
+
+@{
+    ViewData["Title"] = "Quản lý danh mục tin tức";
+    Layout = "_Layout";
+
+    var keyword = ViewBag.Keyword as string
+        ?? Context.Request.Query["keyword"].ToString();
+
+    var currentPage = ViewBag.Page is int pageValue
+        ? Math.Max(1, pageValue)
+        : 1;
+
+    var pageSize = ViewBag.PageSize is int pageSizeValue
+        ? Math.Clamp(pageSizeValue, 10, 100)
+        : 20;
+
+    var totalItems = ViewBag.TotalItems is int totalItemsValue
+        ? Math.Max(0, totalItemsValue)
+        : (Model?.Count ?? 0);
+
+    var totalPages = ViewBag.TotalPages is int totalPagesValue
+        ? Math.Max(0, totalPagesValue)
+        : 0;
+
+    var startItem = totalItems == 0
+        ? 0
+        : ((currentPage - 1) * pageSize) + 1;
+
+    var endItem = Math.Min(currentPage * pageSize, totalItems);
+
+    var startPage = Math.Max(1, currentPage - 2);
+    var endPage = Math.Min(totalPages, currentPage + 2);
+}
+
+<style>
+    /* =========================
+           NEWS CATEGORY MANAGEMENT
+           ========================= */
+
+    .news-category-page {
+        --nc-primary: #2563eb;
+        --nc-primary-soft: #eff6ff;
+        --nc-border: #e5e7eb;
+        --nc-muted: #64748b;
+        --nc-text: #1e293b;
+        color: var(--nc-text);
+    }
+
+        .news-category-page .nc-page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .news-category-page .nc-page-title {
+            margin-bottom: .35rem;
+            font-size: 1.5rem;
+            font-weight: 750;
+            letter-spacing: -.025em;
+        }
+
+        .news-category-page .nc-page-description {
+            margin-bottom: 0;
+            color: var(--nc-muted);
+            font-size: .925rem;
+        }
+
+        .news-category-page .nc-card {
+            overflow: hidden;
+            border: 1px solid var(--nc-border);
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, .035);
+        }
+
+        .news-category-page .nc-card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--nc-border);
+            background: #fff;
+        }
+
+        .news-category-page .nc-section-title {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+            .news-category-page .nc-section-title i {
+                color: var(--nc-primary);
+                font-size: 1.15rem;
+            }
+
+        .news-category-page .nc-total-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .4rem .7rem;
+            border: 1px solid #dbeafe;
+            border-radius: 999px;
+            background: var(--nc-primary-soft);
+            color: #1d4ed8;
+            font-size: .8rem;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .news-category-page .nc-filter-body {
+            padding: 1.25rem;
+        }
+
+        .news-category-page .form-label {
+            margin-bottom: .45rem;
+            color: #334155;
+            font-size: .875rem;
+            font-weight: 650;
+        }
+
+        .news-category-page .form-control,
+        .news-category-page .form-select {
+            min-height: 42px;
+            border-color: #dbe1e8;
+            border-radius: 8px;
+            font-size: .9rem;
+        }
+
+            .news-category-page .form-control:focus,
+            .news-category-page .form-select:focus {
+                border-color: #93c5fd;
+                box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .12);
+            }
+
+        .news-category-page .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all .18s ease;
+        }
+
+        .news-category-page .btn-primary {
+            border-color: var(--nc-primary);
+            background: var(--nc-primary);
+        }
+
+            .news-category-page .btn-primary:hover {
+                border-color: #1d4ed8;
+                background: #1d4ed8;
+                transform: translateY(-1px);
+            }
+
+        .news-category-page .nc-table {
+            margin-bottom: 0;
+        }
+
+            .news-category-page .nc-table thead th {
+                padding: .9rem 1rem;
+                border-bottom: 1px solid var(--nc-border);
+                background: #f8fafc;
+                color: #475569;
+                font-size: .78rem;
+                font-weight: 700;
+                letter-spacing: .035em;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
+
+            .news-category-page .nc-table tbody td {
+                padding: .95rem 1rem;
+                border-bottom: 1px solid #f1f5f9;
+                font-size: .9rem;
+                vertical-align: middle;
+            }
+
+            .news-category-page .nc-table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+            .news-category-page .nc-table tbody tr {
+                transition: background-color .15s ease;
+            }
+
+                .news-category-page .nc-table tbody tr:hover {
+                    background: #f8fbff;
+                }
+
+        .news-category-page .nc-index {
+            color: #94a3b8;
+            font-size: .85rem;
+            font-weight: 600;
+        }
+
+        .news-category-page .nc-category-name {
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .news-category-page .nc-category-description {
+            display: block;
+            max-width: 360px;
+            margin-top: .25rem;
+            overflow: hidden;
+            color: var(--nc-muted);
+            font-size: .8rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .news-category-page .nc-slug {
+            display: inline-block;
+            max-width: 260px;
+            padding: .25rem .45rem;
+            overflow-wrap: anywhere;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #f8fafc;
+            color: #475569;
+            font-size: .8rem;
+        }
+
+        .news-category-page .nc-status {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .38rem .65rem;
+            border-radius: 999px;
+            font-size: .78rem;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .news-category-page .nc-status-active {
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .news-category-page .nc-status-inactive {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .news-category-page .nc-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .news-category-page .nc-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: .4rem;
+        }
+
+        .news-category-page .nc-action-btn {
+            display: inline-flex;
+            width: 34px;
+            height: 34px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 8px;
+        }
+
+            .news-category-page .nc-action-btn i {
+                font-size: 1rem;
+            }
+
+        .news-category-page .nc-empty-state {
+            padding: 3.5rem 1.5rem;
+            text-align: center;
+        }
+
+        .news-category-page .nc-empty-icon {
+            display: inline-flex;
+            width: 64px;
+            height: 64px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            border-radius: 18px;
+            background: #f1f5f9;
+            color: #94a3b8;
+            font-size: 1.8rem;
+        }
+
+        .news-category-page .nc-empty-title {
+            margin-bottom: .4rem;
+            color: #334155;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .news-category-page .nc-empty-description {
+            margin-bottom: 0;
+            color: var(--nc-muted);
+            font-size: .875rem;
+        }
+
+        .news-category-page .nc-card-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--nc-border);
+            background: #fff;
+        }
+
+        .news-category-page .nc-pagination-info {
+            color: var(--nc-muted);
+            font-size: .825rem;
+        }
+
+        .news-category-page .pagination {
+            gap: .25rem;
+        }
+
+        .news-category-page .page-link {
+            display: flex;
+            min-width: 34px;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px !important;
+            color: #475569;
+            font-size: .825rem;
+        }
+
+        .news-category-page .page-item.active .page-link {
+            border-color: var(--nc-primary);
+            background: var(--nc-primary);
+            color: #fff;
+        }
+
+        .news-category-page .page-item.disabled .page-link {
+            background: #f8fafc;
+            color: #cbd5e1;
+        }
+
+        .news-category-page .page-link:hover {
+            border-color: #bfdbfe;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .news-category-page .page-item.active .page-link:hover {
+            background: var(--nc-primary);
+            color: #fff;
+        }
+
+        .news-category-page .nc-alert {
+            border: 0;
+            border-radius: 10px;
+        }
+
+    @@media (max-width: 767.98px) {
+        .news-category-page .nc-page-title {
+            font-size: 1.25rem;
+        }
+
+        .news-category-page .nc-page-header {
+            align-items: flex-start;
+        }
+
+            .news-category-page .nc-page-header .btn {
+                width: 100%;
+            }
+
+        .news-category-page .nc-filter-body {
+            padding: 1rem;
+        }
+
+        .news-category-page .nc-card-header {
+            padding: 1rem;
+        }
+
+        .news-category-page .nc-card-footer {
+            align-items: flex-start;
+            padding: 1rem;
+        }
+
+        .news-category-page .nc-pagination-info {
+            width: 100%;
+        }
+
+        .news-category-page .pagination {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+
+<div class="container-fluid py-4 news-category-page">
+
+    <!-- Page header -->
+    <div class="nc-page-header">
+        <div>
+            <h1 class="nc-page-title">
+                <i class="bi bi-folder2-open text-primary me-2"
+                   aria-hidden="true"></i>
+                Quản lý danh mục tin tức
+            </h1>
+
+            <p class="nc-page-description">
+                Quản lý và phân loại các bài viết trên Thư viện điện tử tỉnh Phú Thọ.
+            </p>
+        </div>
+
+        <a asp-action="Create" class="btn btn-primary px-3 py-2">
+            <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>
+            Thêm danh mục
+        </a>
+    </div>
+
+    <!-- Notifications -->
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success alert-dismissible fade show nc-alert"
+             role="alert">
+            <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
+            @success
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger alert-dismissible fade show nc-alert"
+             role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+            @error
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng"></button>
+        </div>
+    }
+
+    <!-- Search and filter -->
+    <div class="nc-card mb-4">
+        <div class="nc-filter-body">
+            <form asp-action="Index"
+                  method="get"
+                  class="row g-3 align-items-end">
+
+                <div class="col-12 col-lg-6">
+                    <label for="keyword" class="form-label">
+                        Tìm kiếm danh mục
+                    </label>
+
+                    <input type="search"
+                           id="keyword"
+                           name="keyword"
+                           value="@keyword"
+                           class="form-control"
+                           maxlength="255"
+                           placeholder="Nhập tên hoặc slug danh mục..."
+                           autocomplete="off" />
+                </div>
+
+                <div class="col-12 col-sm-4 col-lg-2">
+                    <label for="pageSize" class="form-label">
+                        Số dòng / trang
+                    </label>
+
+                    <select id="pageSize"
+                            name="pageSize"
+                            class="form-select">
+                        @foreach (var size in new[] { 10, 20, 50, 100 })
+                        {
+                            if (pageSize == size)
+                            {
+                                <option value="@size" selected>
+                                    @size
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@size">
+                                    @size
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-8 col-lg-4">
+                    <div class="d-flex gap-2">
+                        <button type="submit"
+                                class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-search me-2"
+                               aria-hidden="true"></i>
+                            Tìm kiếm
+                        </button>
+
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary text-nowrap">
+                            <i class="bi bi-arrow-counterclockwise me-1"
+                               aria-hidden="true"></i>
+                            Xóa lọc
+                        </a>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Category list -->
+    <div class="nc-card">
+
+        <div class="nc-card-header">
+            <h2 class="nc-section-title">
+                <i class="bi bi-list-ul" aria-hidden="true"></i>
+                Danh sách danh mục
+            </h2>
+
+            <span class="nc-total-badge">
+                <i class="bi bi-folder2" aria-hidden="true"></i>
+                @totalItems danh mục
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table nc-table">
+                <thead>
+                    <tr>
+                        <th class="ps-3" style="width: 70px;">
+                            STT
+                        </th>
+
+                        <th>
+                            Tên danh mục
+                        </th>
+
+                        <th>
+                            Slug
+                        </th>
+
+                        <th class="text-center" style="width: 100px;">
+                            Thứ tự
+                        </th>
+
+                        <th class="text-center" style="width: 110px;">
+                            Bài viết
+                        </th>
+
+                        <th class="text-center" style="width: 160px;">
+                            Trạng thái
+                        </th>
+
+                        <th class="text-end pe-3" style="width: 120px;">
+                            Thao tác
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model == null || Model.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="nc-empty-state">
+                                    <div class="nc-empty-icon">
+                                        <i class="bi bi-folder2-open"
+                                           aria-hidden="true"></i>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(keyword))
+                                    {
+                                        <h3 class="nc-empty-title">
+                                            Không tìm thấy danh mục
+                                        </h3>
+
+                                        <p class="nc-empty-description">
+                                            Không có danh mục phù hợp với từ khóa
+                                            <strong>@keyword</strong>.
+                                        </p>
+
+                                        <a asp-action="Index"
+                                           class="btn btn-outline-primary btn-sm mt-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"
+                                               aria-hidden="true"></i>
+                                            Xóa bộ lọc
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <h3 class="nc-empty-title">
+                                            Chưa có danh mục tin tức
+                                        </h3>
+
+                                        <p class="nc-empty-description">
+                                            Hãy tạo danh mục đầu tiên để phân loại bài viết.
+                                        </p>
+
+                                        <a asp-action="Create"
+                                           class="btn btn-primary btn-sm mt-3">
+                                            <i class="bi bi-plus-lg me-1"
+                                               aria-hidden="true"></i>
+                                            Thêm danh mục đầu tiên
+                                        </a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @for (var i = 0; i < Model.Count; i++)
+                        {
+                            var category = Model[i];
+                            var rowNumber = ((currentPage - 1) * pageSize) + i + 1;
+
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="nc-index">
+                                        @rowNumber
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="nc-category-name">
+                                        @category.Name
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(category.Description))
+                                    {
+                                        <span class="nc-category-description"
+                                              title="@category.Description">
+                                            @category.Description
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <code class="nc-slug">
+                                        @category.Slug
+                                    </code>
+                                </td>
+
+                                <td class="text-center">
+                                    <span class="fw-semibold">
+                                        @category.SortOrder
+                                    </span>
+                                </td>
+
+                                <td class="text-center">
+                                    <span class="fw-semibold">
+                                        @category.ArticleCount
+                                    </span>
+                                </td>
+
+                                <td class="text-center">
+                                    @if (category.IsActive)
+                                    {
+                                        <span class="nc-status nc-status-active">
+                                            <span class="nc-status-dot"></span>
+                                            Đang hoạt động
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="nc-status nc-status-inactive">
+                                            <span class="nc-status-dot"></span>
+                                            Đã ngừng
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-end pe-3">
+                                    <div class="nc-actions">
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@category.Id"
+                                           class="btn btn-outline-primary nc-action-btn"
+                                           title="Sửa danh mục"
+                                           aria-label="Sửa danh mục @category.Name">
+                                            <i class="bi bi-pencil-square"
+                                               aria-hidden="true"></i>
+                                        </a>
+
+                                        <form asp-action="Delete"
+                                              asp-route-id="@category.Id"
+                                              method="post"
+                                              class="d-inline nc-delete-form"
+                                              data-category-name="@category.Name">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="btn btn-outline-danger nc-action-btn"
+                                                    title="Xóa danh mục"
+                                                    aria-label="Xóa danh mục @category.Name">
+                                                <i class="bi bi-trash3"
+                                                   aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalItems > 0)
+        {
+            <div class="nc-card-footer">
+
+                <div class="nc-pagination-info">
+                    Hiển thị
+                    <strong>@startItem</strong>–<strong>@endItem</strong>
+                    trong tổng số
+                    <strong>@totalItems</strong> danh mục
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <nav aria-label="Phân trang danh mục">
+                        <ul class="pagination pagination-sm mb-0">
+
+                            <!-- First page -->
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                @if (currentPage > 1)
+                                {
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-page="1"
+                                       asp-route-pageSize="@pageSize"
+                                       aria-label="Trang đầu">
+                                        <i class="bi bi-chevron-double-left"
+                                           aria-hidden="true"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="page-link" aria-hidden="true">
+                                        <i class="bi bi-chevron-double-left"></i>
+                                    </span>
+                                }
+                            </li>
+
+                            <!-- Previous page -->
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                @if (currentPage > 1)
+                                {
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-page="@(currentPage - 1)"
+                                       asp-route-pageSize="@pageSize"
+                                       aria-label="Trang trước">
+                                        <i class="bi bi-chevron-left"
+                                           aria-hidden="true"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="page-link" aria-hidden="true">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </span>
+                                }
+                            </li>
+
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-page="1"
+                                       asp-route-pageSize="@pageSize">
+                                        1
+                                    </a>
+                                </li>
+
+                                @if (startPage > 2)
+                                {
+                                    <li class="page-item disabled">
+                                        <span class="page-link">…</span>
+                                    </li>
+                                }
+                            }
+
+                            <!-- Page numbers -->
+                            @for (var p = startPage; p <= endPage; p++)
+                            {
+                                <li class="page-item @(p == currentPage ? "active" : "")">
+                                    @if (p == currentPage)
+                                    {
+                                        <span class="page-link"
+                                              aria-current="page">
+                                            @p
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <a class="page-link"
+                                           asp-action="Index"
+                                           asp-route-keyword="@keyword"
+                                           asp-route-page="@p"
+                                           asp-route-pageSize="@pageSize">
+                                            @p
+                                        </a>
+                                    }
+                                </li>
+                            }
+
+                            @if (endPage < totalPages)
+                            {
+                                @if (endPage < totalPages - 1)
+                                {
+                                    <li class="page-item disabled">
+                                        <span class="page-link">…</span>
+                                    </li>
+                                }
+
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-page="@totalPages"
+                                       asp-route-pageSize="@pageSize">
+                                        @totalPages
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- Next page -->
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                @if (currentPage < totalPages)
+                                {
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-page="@(currentPage + 1)"
+                                       asp-route-pageSize="@pageSize"
+                                       aria-label="Trang sau">
+                                        <i class="bi bi-chevron-right"
+                                           aria-hidden="true"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="page-link" aria-hidden="true">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </span>
+                                }
+                            </li>
+
+                            <!-- Last page -->
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                @if (currentPage < totalPages)
+                                {
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-page="@totalPages"
+                                       asp-route-pageSize="@pageSize"
+                                       aria-label="Trang cuối">
+                                        <i class="bi bi-chevron-double-right"
+                                           aria-hidden="true"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="page-link" aria-hidden="true">
+                                        <i class="bi bi-chevron-double-right"></i>
+                                    </span>
+                                }
+                            </li>
+
+                        </ul>
+                    </nav>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const deleteForms = document.querySelectorAll(".nc-delete-form");
+
+            deleteForms.forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    const categoryName = form.dataset.categoryName || "danh mục này";
+
+                    if (typeof Swal === "undefined") {
+                        const confirmed = window.confirm(
+                            `Bạn có chắc chắn muốn xóa danh mục "${categoryName}"?`
+                        );
+
+                        if (confirmed) {
+                            form.submit();
+                        }
+
+                        return;
+                    }
+
+                    Swal.fire({
+                        title: "Xác nhận xóa danh mục?",
+                        html: `Bạn có chắc chắn muốn xóa <strong>${escapeHtml(categoryName)}</strong>?`,
+                        icon: "warning",
+                        showCancelButton: true,
+                        confirmButtonText: "Xóa danh mục",
+                        cancelButtonText: "Hủy",
+                        reverseButtons: true,
+                        focusCancel: true,
+                        buttonsStyling: true,
+                        confirmButtonColor: "#dc2626",
+                        cancelButtonColor: "#64748b",
+                        customClass: {
+                            popup: "nc-swal-popup",
+                            confirmButton: "nc-swal-confirm",
+                            cancelButton: "nc-swal-cancel"
+                        }
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
+            });
+
+            function escapeHtml(value) {
+                return String(value)
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll('"', "&quot;")
+                    .replaceAll("'", "&#039;");
+            }
+        });
+    </script>
+}

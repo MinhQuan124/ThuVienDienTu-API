@@ -1,0 +1,935 @@
+﻿
+
+
+<style>
+    /* =========================================
+           ADVANCED SEARCH - PREMIUM LIBRARY
+        ========================================= */
+
+    .advanced-search {
+        --as-primary: #176b55;
+        --as-primary-dark: #10513f;
+        --as-primary-soft: #eaf5f0;
+        --as-text: #20352e;
+        --as-muted: #778780;
+        --as-border: #e5ece8;
+        --as-surface: #ffffff;
+        color: var(--as-text);
+        font-size: .94rem;
+        container-type: inline-size;
+    }
+
+        /* HEADER */
+        .advanced-search .as-header {
+            position: relative;
+            overflow: hidden;
+            padding: 25px;
+            margin-bottom: 22px;
+            border-radius: 18px;
+            color: #fff;
+            background: linear-gradient(125deg, #155d49, #21866a);
+        }
+
+            .advanced-search .as-header::after {
+                content: "";
+                position: absolute;
+                width: 190px;
+                height: 190px;
+                right: -55px;
+                top: -75px;
+                border: 25px solid rgba(255,255,255,.08);
+                border-radius: 50%;
+                pointer-events: none;
+            }
+
+        .advanced-search .as-header-icon {
+            width: 48px;
+            height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            background: rgba(255,255,255,.16);
+            font-size: 23px;
+            flex-shrink: 0;
+        }
+
+        .advanced-search .as-header h5 {
+            margin: 0 0 5px;
+            font-size: 1.12rem;
+            font-weight: 700;
+            letter-spacing: -.2px;
+        }
+
+        .advanced-search .as-header p {
+            margin: 0;
+            color: rgba(255,255,255,.8);
+            font-size: .85rem;
+        }
+
+        /* SECTION */
+        .advanced-search .as-section {
+            padding: 20px;
+            margin-bottom: 16px;
+            background: var(--as-surface);
+            border: 1px solid var(--as-border);
+            border-radius: 15px;
+            box-shadow: 0 3px 12px rgba(25,65,48,.035);
+        }
+
+        .advanced-search .as-section-heading {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 18px;
+        }
+
+        .advanced-search .as-section-icon {
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            color: var(--as-primary);
+            background: var(--as-primary-soft);
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .advanced-search .as-section-heading h6 {
+            margin: 0;
+            color: var(--as-text);
+            font-size: .96rem;
+            font-weight: 700;
+        }
+
+        .advanced-search .as-section-heading small {
+            display: block;
+            margin-top: 3px;
+            color: var(--as-muted);
+            font-size: .78rem;
+            font-weight: 400;
+        }
+
+        /* LABEL */
+        .advanced-search .form-label {
+            margin-bottom: 7px;
+            color: #40554b;
+            font-size: .84rem;
+            font-weight: 600;
+        }
+
+        /* INPUT & SELECT */
+        .advanced-search .form-control,
+        .advanced-search .form-select {
+            width: 100%;
+            min-width: 0;
+            min-height: 43px;
+            border: 1px solid #dfe8e3;
+            border-radius: 9px;
+            color: var(--as-text);
+            background-color: #fff;
+            font-size: .88rem;
+            transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+        }
+
+            .advanced-search .form-control::placeholder {
+                color: #a2aea8;
+            }
+
+            .advanced-search .form-control:focus,
+            .advanced-search .form-select:focus {
+                border-color: #4b9b7e;
+                box-shadow: 0 0 0 3px rgba(34,134,106,.12);
+            }
+
+        .advanced-search .form-control-lg {
+            min-height: 54px;
+            padding-left: 16px;
+            font-size: .98rem;
+        }
+
+        /* KEYWORD */
+        .advanced-search .as-keyword {
+            position: relative;
+        }
+
+            .advanced-search .as-keyword > i {
+                position: absolute;
+                z-index: 2;
+                top: 50%;
+                left: 17px;
+                transform: translateY(-50%);
+                color: var(--as-primary);
+                font-size: 19px;
+                pointer-events: none;
+            }
+
+            .advanced-search .as-keyword .form-control {
+                padding-left: 48px;
+                border: 1px solid #cbded4;
+                background: #fbfdfc;
+            }
+
+                .advanced-search .as-keyword .form-control:focus {
+                    background: #fff;
+                }
+
+        /* HELP TEXT */
+        .advanced-search .as-help {
+            display: block;
+            margin-top: 8px;
+            color: var(--as-muted);
+            font-size: .78rem;
+        }
+
+        .advanced-search .as-field-hint {
+            margin-top: 5px;
+            color: var(--as-muted);
+            font-size: .77rem;
+        }
+
+        .advanced-search .as-year-separator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 43px;
+            color: #9aa8a1;
+        }
+
+        .advanced-search .as-divider {
+            height: 1px;
+            margin: 17px 0;
+            background: #edf1ee;
+        }
+
+        /* OTHER */
+        .advanced-search .as-tag-note {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 20px;
+            color: #247255;
+            background: #edf7f1;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+
+        .advanced-search .as-validation {
+            border-radius: 10px;
+        }
+
+        .advanced-search .as-section:last-of-type {
+            margin-bottom: 12px;
+        }
+
+        /* =========================================
+           FIXED ACTION BAR
+           Đặt lại - Tìm kiếm - Đóng
+        ========================================= */
+
+        .advanced-search .as-actions {
+            position: sticky;
+            bottom: 0;
+            z-index: 30;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 16px;
+            padding: 12px 0 10px;
+            background: #fff;
+            border-top: 1px solid #e5ece8;
+            box-shadow: 0 -7px 16px rgba(20,55,40,.06);
+        }
+
+            /* Cho các nút bên trong div tham gia grid */
+            .advanced-search .as-actions > div {
+                display: contents;
+            }
+
+            /* Đặt lại - vị trí 1 */
+            .advanced-search .as-actions > #btnResetAdvancedSearch {
+                grid-column: 1;
+                grid-row: 1;
+            }
+
+            /* Tìm kiếm - vị trí 2 */
+            .advanced-search .as-actions > div #btnApplyAdvancedSearch {
+                grid-column: 2;
+                grid-row: 1;
+            }
+
+            /* Đóng - vị trí cuối */
+            .advanced-search .as-actions > div [data-bs-dismiss="offcanvas"] {
+                grid-column: 3;
+                grid-row: 1;
+            }
+
+            /* BUTTON CHUNG */
+            .advanced-search .as-actions .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                min-width: 0;
+                min-height: 43px;
+                margin: 0;
+                padding: 8px 10px;
+                border-radius: 9px;
+                font-size: .82rem;
+                font-weight: 600;
+                line-height: 1.3;
+                white-space: nowrap;
+            }
+
+                .advanced-search .as-actions .btn i {
+                    flex-shrink: 0;
+                }
+
+        /* SEARCH BUTTON */
+        .advanced-search .btn-as-primary {
+            color: #fff;
+            border: 1px solid var(--as-primary);
+            background: var(--as-primary);
+            box-shadow: 0 4px 10px rgba(23,107,85,.16);
+        }
+
+            .advanced-search .btn-as-primary:hover {
+                color: #fff;
+                border-color: var(--as-primary-dark);
+                background: var(--as-primary-dark);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 14px rgba(23,107,85,.2);
+            }
+
+        /* RESET BUTTON */
+        .advanced-search .btn-as-reset {
+            color: #53645b;
+            border: 1px solid var(--as-border);
+            background: #fff;
+        }
+
+            .advanced-search .btn-as-reset:hover {
+                color: var(--as-primary);
+                border-color: #b7d6c8;
+                background: #f6faf8;
+            }
+
+        /* CLOSE BUTTON */
+        .advanced-search .as-actions [data-bs-dismiss="offcanvas"] {
+            color: #53645b;
+            border: 1px solid #dce5df;
+            background: #fff;
+        }
+
+            .advanced-search .as-actions [data-bs-dismiss="offcanvas"]:hover {
+                background: #f5f8f6;
+            }
+
+    /* =========================================
+           OFFCANVAS NARROW WIDTH
+           Responsive theo chiều rộng form
+        ========================================= */
+
+    @@container (max-width: 560px) {
+
+        .advanced-search .as-header {
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .advanced-search .as-section {
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 13px;
+        }
+
+        .advanced-search .as-section-heading {
+            gap: 9px;
+            margin-bottom: 15px;
+        }
+        /* Các trường ba cột chuyển thành một cột */
+        .advanced-search .row > .col-md-4 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        .advanced-search .row > .col-md-6 {
+            min-width: 0;
+        }
+        /* Thanh nút cố định gọn trong Offcanvas */
+        .advanced-search .as-actions {
+            gap: 6px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+        }
+
+            .advanced-search .as-actions .btn {
+                min-height: 41px;
+                padding: 7px 6px;
+                font-size: .74rem;
+            }
+
+                .advanced-search .as-actions .btn i {
+                    margin-right: 4px !important;
+                }
+    }
+
+    /* =========================================
+           VERY NARROW OFFCANVAS
+        ========================================= */
+
+    @@container (max-width: 380px) {
+
+        .advanced-search .as-section {
+            padding: 13px;
+        }
+
+        .advanced-search .as-actions {
+            gap: 5px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+        }
+
+            .advanced-search .as-actions .btn {
+                padding-left: 4px;
+                padding-right: 4px;
+                font-size: .69rem;
+            }
+
+                .advanced-search .as-actions .btn i {
+                    margin-right: 3px !important;
+                }
+    }
+
+    /* =========================================
+           SMALL SCREEN
+        ========================================= */
+
+    @@media (max-width: 767.98px) {
+
+        .advanced-search .as-header {
+            padding: 20px;
+        }
+
+        .advanced-search .as-section {
+            padding: 16px;
+            border-radius: 12px;
+        }
+    }
+
+</style>
+
+
+<form id="advancedSearchForm"
+      class="advanced-search"
+      autocomplete="off"
+      novalidate>
+
+    <div id="advancedSearchValidation"
+         class="alert alert-warning as-validation d-none mb-3"
+         role="alert"
+         aria-live="polite">
+    </div>
+
+    <!-- HEADER -->
+    <div class="as-header">
+        <div class="d-flex align-items-center gap-3 position-relative"
+             style="z-index:1">
+
+            <div class="as-header-icon">
+                <i class="bi bi-journal-bookmark-fill"></i>
+            </div>
+
+            <div>
+                <h5>Tra cứu tài liệu nâng cao</h5>
+                <p>
+                    Kết hợp nhiều tiêu chí để tìm chính xác tài liệu
+                    trong thư viện
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- KEYWORD -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-search"></i>
+            </div>
+            <div>
+                <h6>Tìm kiếm tổng quát</h6>
+                <small>Nhập từ khóa hoặc cụm từ cần tra cứu</small>
+            </div>
+        </div>
+
+        <div class="as-keyword">
+            <i class="bi bi-search"></i>
+
+            <input type="text"
+                   id="advKeyword"
+                   class="form-control form-control-lg"
+                   placeholder="Ví dụ: Trí tuệ nhân tạo, lịch sử Việt Nam..." />
+        </div>
+
+        <span class="as-help">
+            Có thể nhập tên sách, tác giả, ISBN, chủ đề hoặc từ khóa.
+        </span>
+
+        <div class="as-divider"></div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+
+                <label class="form-label" for="advMode">
+                    <i class="bi bi-filter me-1"></i>
+                    Tìm trong
+                </label>
+
+                <select id="advMode" class="form-select">
+                    <option value="all">Toàn bộ biểu ghi</option>
+                    <option value="title">Nhan đề</option>
+                    <option value="author">Tác giả</option>
+                    <option value="subject">Chủ đề</option>
+                    <option value="isbn">ISBN</option>
+                    <option value="accession">Số ĐKCB</option>
+                    <option value="ddc">Phân loại DDC</option>
+                    <option value="callnumber">Ký hiệu xếp giá</option>
+                    <option value="marc">MARC21</option>
+                </select>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label" for="advSort">
+                    <i class="bi bi-sort-down me-1"></i>
+                    Sắp xếp kết quả
+                </label>
+
+                <select id="advSort" class="form-select">
+                    <option value="">Liên quan nhất</option>
+                    <option value="title">Tên A → Z</option>
+                    <option value="title_desc">Tên Z → A</option>
+                    <option value="newest">Mới cập nhật</option>
+                    <option value="views">Lượt xem</option>
+                </select>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DOCUMENT INFORMATION -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-book-half"></i>
+            </div>
+            <div>
+                <h6>Thông tin tài liệu</h6>
+                <small>Lọc theo thông tin thư mục và mô tả tài liệu</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <label class="form-label" for="advTitle">
+                    Nhan đề
+                </label>
+
+                <input type="text"
+                       id="advTitle"
+                       class="form-control"
+                       autocomplete="off"
+                       placeholder="Nhập tên tài liệu" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="advAuthor">
+                    Tác giả
+                </label>
+
+                <input type="text"
+                       id="advAuthor"
+                       class="form-control"
+                       autocomplete="off"
+                       data-search="author"
+                       placeholder="Nhập tên tác giả" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="advPublisher">
+                    Nhà xuất bản
+                </label>
+
+                <input type="text"
+                       id="advPublisher"
+                       class="form-control"
+                       autocomplete="off"
+                       data-search="publisher"
+                       placeholder="Nhập nhà xuất bản" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="advCategory">
+                    Chuyên ngành
+                </label>
+
+                <select id="advCategory" class="form-select">
+                    <option value="">Tất cả chuyên ngành</option>
+
+                    @foreach (var c in ViewBag.Categories)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="advSubject">
+                    Chủ đề
+                </label>
+
+                <input type="text"
+                       id="advSubject"
+                       class="form-control"
+                       autocomplete="off"
+                       data-search="subject"
+                       placeholder="Nhập chủ đề tài liệu" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="advIsbn">
+                    ISBN
+                </label>
+
+                <input type="text"
+                       id="advIsbn"
+                       class="form-control"
+                       autocomplete="off"
+                       placeholder="Ví dụ: 978604..." />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="advAccession">
+                    Số đăng ký cá biệt (ĐKCB)
+                </label>
+
+                <input type="text"
+                       id="advAccession"
+                       class="form-control"
+                       autocomplete="off"
+                       placeholder="Nhập số ĐKCB" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="advDdc">
+                    Phân loại DDC
+                </label>
+
+                <input type="text"
+                       id="advDdc"
+                       class="form-control"
+                       autocomplete="off"
+                       data-search="ddc"
+                       placeholder="Ví dụ: 005.1" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="advCallNumber">
+                    Ký hiệu xếp giá
+                </label>
+
+                <input type="text"
+                       id="advCallNumber"
+                       class="form-control"
+                       autocomplete="off"
+                       placeholder="Nhập ký hiệu xếp giá" />
+            </div>
+
+        </div>
+    </div>
+
+    <!-- PUBLICATION YEAR -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-calendar3"></i>
+            </div>
+            <div>
+                <h6>Thời gian xuất bản</h6>
+                <small>Giới hạn khoảng năm xuất bản của tài liệu</small>
+            </div>
+        </div>
+
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-6">
+                <label class="form-label" for="advFromYear">
+                    Từ năm
+                </label>
+
+                <input type="number"
+                       id="advFromYear"
+                       class="form-control"
+                       min="1900"
+                       max="2100"
+                       placeholder="Ví dụ: 2015" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="advToYear">
+                    Đến năm
+                </label>
+
+                <input type="number"
+                       id="advToYear"
+                       class="form-control"
+                       min="1900"
+                       max="2100"
+                       placeholder="Ví dụ: 2026" />
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LANGUAGE AND DOCUMENT TYPE -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-translate"></i>
+            </div>
+            <div>
+                <h6>Ngôn ngữ và loại tài liệu</h6>
+                <small>Lựa chọn ngôn ngữ và hình thức tài liệu cần tìm</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+
+                <label class="form-label" for="advLanguage">
+                    Ngôn ngữ
+                </label>
+
+                <select id="advLanguage" class="form-select">
+                    <option value="">Tất cả ngôn ngữ</option>
+                    <option value="vie">Tiếng Việt</option>
+                    <option value="eng">English</option>
+                    <option value="chi">Chinese</option>
+                    <option value="fre">French</option>
+                    <option value="jpn">Japanese</option>
+                </select>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label" for="advDocumentType">
+                    Loại tài liệu
+                </label>
+
+                <select id="advDocumentType" class="form-select">
+                    <option value="">Tất cả loại tài liệu</option>
+                    <option value="Book">Sách</option>
+                    <option value="Ebook">Ebook</option>
+                    <option value="Audio">Audio Book</option>
+                    <option value="Journal">Tạp chí</option>
+                    <option value="Thesis">Luận văn / Luận án</option>
+                </select>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AVAILABILITY -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-check2-circle"></i>
+            </div>
+            <div>
+                <h6>Trạng thái tài liệu</h6>
+                <small>Lọc theo tình trạng tài liệu hiện có</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+
+                <label class="form-label" for="advStatus">
+                    Tình trạng
+                </label>
+
+                <select id="advStatus" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Available">Còn tài liệu</option>
+                    <option value="Unavailable">Hết tài liệu</option>
+                </select>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MARC21 -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-journal-richtext"></i>
+            </div>
+
+            <div>
+                <h6>Tra cứu MARC21</h6>
+                <small>Tìm kiếm theo trường và trường con của biểu ghi MARC21</small>
+            </div>
+
+            <div class="ms-auto">
+                <span class="as-tag-note">
+                    <i class="bi bi-database"></i>
+                    MARC21
+                </span>
+            </div>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label" for="advMarcTag">
+                    Tag
+                </label>
+
+                <input type="text"
+                       id="advMarcTag"
+                       class="form-control"
+                       maxlength="3"
+                       inputmode="numeric"
+                       placeholder="245" />
+
+                <div class="as-field-hint">
+                    Ví dụ: 245 - Thông tin nhan đề
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="advMarcCode">
+                    Subfield
+                </label>
+
+                <input type="text"
+                       id="advMarcCode"
+                       class="form-control"
+                       maxlength="1"
+                       placeholder="a" />
+
+                <div class="as-field-hint">
+                    Ví dụ: a, b, c...
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="advMarcValue">
+                    Giá trị
+                </label>
+
+                <input type="text"
+                       id="advMarcValue"
+                       class="form-control"
+                       placeholder="Nhập nội dung cần tìm" />
+
+                <div class="as-field-hint">
+                    Nội dung trong trường MARC21
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DISPLAY OPTIONS -->
+    <div class="as-section">
+
+        <div class="as-section-heading">
+            <div class="as-section-icon">
+                <i class="bi bi-layout-text-window"></i>
+            </div>
+            <div>
+                <h6>Hiển thị kết quả</h6>
+                <small>Thiết lập số lượng tài liệu hiển thị mỗi trang</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+
+                <label class="form-label" for="advPageSize">
+                    Số kết quả mỗi trang
+                </label>
+
+                <select id="advPageSize" class="form-select">
+                    <option value="20" selected>20 kết quả</option>
+                    <option value="50">50 kết quả</option>
+                </select>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="as-actions">
+
+        <button type="reset"
+                id="btnResetAdvancedSearch"
+                class="btn btn-as-reset">
+
+            <i class="bi bi-arrow-counterclockwise me-2"></i>
+            Đặt lại bộ lọc
+
+        </button>
+
+        <div>
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    data-bs-dismiss="offcanvas">
+
+                <i class="bi bi-x-lg me-1"></i>
+                Đóng
+
+            </button>
+
+            <button type="button"
+                    id="btnApplyAdvancedSearch"
+                    class="btn btn-as-primary">
+
+                <span id="advancedSpinner"
+                      class="spinner-border spinner-border-sm me-2 d-none"
+                      aria-hidden="true">
+                </span>
+
+                <i class="bi bi-search me-2"></i>
+                Tìm kiếm tài liệu
+
+            </button>
+
+        </div>
+
+    </div>
+
+</form>

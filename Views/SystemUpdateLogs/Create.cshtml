@@ -1,0 +1,344 @@
+﻿
+@{
+    ViewData["Title"] = "Ghi nhận cập nhật hệ thống";
+
+    var categories = ViewBag.Categories as string[] ?? Array.Empty<string>();
+    var statuses = ViewBag.Statuses as string[] ?? Array.Empty<string>();
+
+    var versionValue = ViewData.ModelState["version"]?.AttemptedValue ?? "";
+    var titleValue = ViewData.ModelState["title"]?.AttemptedValue ?? "";
+    var categoryValue = ViewData.ModelState["category"]?.AttemptedValue ?? "";
+    var descriptionValue = ViewData.ModelState["description"]?.AttemptedValue ?? "";
+    var changedItemsValue = ViewData.ModelState["changedItems"]?.AttemptedValue ?? "";
+    var statusValue = ViewData.ModelState["status"]?.AttemptedValue ?? "Success";
+    var notesValue = ViewData.ModelState["notes"]?.AttemptedValue ?? "";
+
+    var deployedAtValue = ViewData.ModelState["deployedAtLocal"]?.AttemptedValue
+        ?? ViewBag.DeployedAtLocal as string
+        ?? "";
+
+    // Chỉ Việt hóa tên hiển thị, không thay đổi giá trị lưu trong CSDL.
+    string GetCategoryDisplayName(string category) => category switch
+    {
+        "Backend" => "Máy chủ (Backend)",
+        "Frontend" => "Giao diện người dùng",
+        "Database" => "Cơ sở dữ liệu",
+        "UI/UX" => "Giao diện và trải nghiệm",
+        "Security" => "Bảo mật",
+        "Configuration" => "Cấu hình",
+        "Other" => "Khác",
+        _ => category
+    };
+}
+
+<style>
+    .update-form-page {
+        padding-bottom: 24px;
+    }
+
+    .update-form-card {
+        background: #fff;
+        border: 1px solid #e9edf3;
+        border-radius: 12px;
+        box-shadow: 0 3px 14px rgba(15, 23, 42, .045);
+    }
+
+    .update-form-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .update-form-body {
+        padding: 22px;
+    }
+
+    .update-form-title {
+        font-size: 21px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .update-form-subtitle {
+        color: #64748b;
+        font-size: 13px;
+        margin-top: 5px;
+    }
+
+    .update-label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 7px;
+    }
+
+        .update-label .required {
+            color: #dc2626;
+        }
+
+    .update-input {
+        border: 1px solid #dbe2ea;
+        border-radius: 8px;
+        min-height: 41px;
+        font-size: 13px;
+    }
+
+        .update-input:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+        }
+
+    textarea.update-input {
+        min-height: 110px;
+    }
+
+    .update-help {
+        color: #94a3b8;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .update-section-title {
+        color: #1e293b;
+        font-size: 14px;
+        font-weight: 700;
+        padding-bottom: 12px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .btn-update-primary {
+        background: #2563eb;
+        color: #fff;
+        border: 1px solid #2563eb;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 10px 17px;
+    }
+
+        .btn-update-primary:hover {
+            background: #1d4ed8;
+            color: #fff;
+        }
+
+    .btn-update-light {
+        background: #fff;
+        color: #475569;
+        border: 1px solid #dbe2ea;
+        border-radius: 8px;
+        font-size: 13px;
+        padding: 10px 16px;
+        text-decoration: none;
+    }
+
+        .btn-update-light:hover {
+            background: #f8fafc;
+            color: #334155;
+        }
+
+    .validation-summary-valid {
+        display: none;
+    }
+
+    .field-validation-error {
+        display: block;
+        color: #dc2626;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .input-validation-error {
+        border-color: #dc2626 !important;
+    }
+
+    @@media (max-width: 767px) {
+        .update-form-body {
+            padding: 15px;
+        }
+
+        .update-form-header {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="update-form-page">
+    <div class="mb-4">
+        <h4 class="update-form-title">
+            <i class="fas fa-plus-circle text-primary me-2"></i>
+            Ghi nhận cập nhật hệ thống
+        </h4>
+        <div class="update-form-subtitle">
+            Nhập thông tin triển khai sau khi hoàn tất cập nhật hệ thống.
+        </div>
+    </div>
+
+    <div class="update-form-card">
+        <div class="update-form-header">
+            <div class="fw-bold text-dark">
+                <i class="fas fa-clipboard-list text-primary me-2"></i>
+                Thông tin lần cập nhật
+            </div>
+        </div>
+
+        <div class="update-form-body">
+            <form asp-controller="SystemUpdateLogs"
+                  asp-action="Create"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All"
+                     class="alert alert-danger validation-summary-valid mb-4"
+                     role="alert"></div>
+
+                <div class="update-section-title">
+                    <i class="fas fa-info-circle text-primary me-2"></i>
+                    Thông tin chung
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="update-label">
+                            Phiên bản cập nhật <span class="required">*</span>
+                        </label>
+                        <input name="version"
+                               value="@versionValue"
+                               class="form-control update-input @(ViewData.ModelState["version"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                               maxlength="100"
+                               placeholder="Ví dụ: 1.2.0"
+                               required />
+                        @Html.ValidationMessage("version")
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="update-label">
+                            Tiêu đề cập nhật <span class="required">*</span>
+                        </label>
+                        <input name="title"
+                               value="@titleValue"
+                               class="form-control update-input @(ViewData.ModelState["title"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                               maxlength="250"
+                               placeholder="Ví dụ: Nâng cấp chức năng quản lý tài liệu"
+                               required />
+                        @Html.ValidationMessage("title")
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="update-label">
+                            Nhóm cập nhật <span class="required">*</span>
+                        </label>
+                        <select name="category"
+                                class="form-select update-input @(ViewData.ModelState["category"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                                required>
+                            <option value="">-- Chọn nhóm --</option>
+                            @foreach (var item in categories)
+                            {
+                                <option value="@item" selected="@(categoryValue == item)">
+                                    @GetCategoryDisplayName(item)
+                                </option>
+                            }
+                        </select>
+                        @Html.ValidationMessage("category")
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="update-label">
+                            Trạng thái triển khai <span class="required">*</span>
+                        </label>
+                        <select name="status"
+                                class="form-select update-input @(ViewData.ModelState["status"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                                required>
+                            @foreach (var item in statuses)
+                            {
+                                <option value="@item" selected="@(statusValue == item)">
+                                    @(item == "Success" ? "Thành công" :
+                                      item == "Failed" ? "Thất bại" : "Một phần")
+                                </option>
+                            }
+                        </select>
+                        @Html.ValidationMessage("status")
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="update-label">
+                            Thời gian triển khai <span class="required">*</span>
+                        </label>
+                        <input type="datetime-local"
+                               name="deployedAtLocal"
+                               value="@deployedAtValue"
+                               class="form-control update-input @(ViewData.ModelState["deployedAtLocal"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                               required />
+                        <div class="update-help">Thời gian theo múi giờ Việt Nam (UTC+7).</div>
+                        @Html.ValidationMessage("deployedAtLocal")
+                    </div>
+                </div>
+
+                <div class="update-section-title">
+                    <i class="fas fa-list-alt text-primary me-2"></i>
+                    Nội dung triển khai
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12">
+                        <label class="update-label">
+                            Mô tả nội dung cập nhật <span class="required">*</span>
+                        </label>
+                        <textarea name="description"
+                                  class="form-control update-input @(ViewData.ModelState["description"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                                  maxlength="5000"
+                                  rows="6"
+                                  placeholder="Mô tả các chức năng đã bổ sung, chỉnh sửa hoặc khắc phục..."
+                                  required>@descriptionValue</textarea>
+                        <div class="update-help">Tối đa 5.000 ký tự.</div>
+                        @Html.ValidationMessage("description")
+                    </div>
+
+                    <div class="col-12">
+                        <label class="update-label">Danh sách chức năng hoặc tệp đã cập nhật</label>
+                        <textarea name="changedItems"
+                                  class="form-control update-input"
+                                  rows="4"
+                                  placeholder="Ví dụ:&#10;- Controllers/BooksApiController.cs&#10;- Views/Books/Index.cshtml&#10;- Bổ sung chức năng tìm kiếm tài liệu">@changedItemsValue</textarea>
+                        <div class="update-help">
+                            Có thể nhập mỗi chức năng hoặc tệp trên một dòng.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="update-label">Ghi chú thêm</label>
+                        <textarea name="notes"
+                                  class="form-control update-input @(ViewData.ModelState["notes"]?.Errors.Count > 0 ? "input-validation-error" : "")"
+                                  maxlength="2000"
+                                  rows="3"
+                                  placeholder="Thông tin bổ sung, lưu ý sau triển khai...">@notesValue</textarea>
+                        @Html.ValidationMessage("notes")
+                    </div>
+                </div>
+
+                <div class="alert alert-info small mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Nhật ký được lưu để theo dõi lịch sử triển khai. Người thực hiện sẽ được hệ thống ghi nhận tự động theo tài khoản đang đăng nhập.
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <a asp-controller="SystemUpdateLogs"
+                       asp-action="Index"
+                       class="btn-update-light">
+                        <i class="fas fa-arrow-left me-1"></i> Quay lại
+                    </a>
+
+                    <button type="submit" class="btn btn-update-primary">
+                        <i class="fas fa-save me-1"></i> Lưu nhật ký
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

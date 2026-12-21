@@ -1,0 +1,167 @@
+﻿@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Xác thực hai lớp";
+    bool isLocked = ViewData["IsLocked"] as bool? ?? false;
+    bool useRecoveryCode = ViewData["UseRecoveryCode"] as bool? ?? false;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-6 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="mb-3">
+                            <i class="bi bi-shield-lock" style="font-size:48px;color:#2563eb;"></i>
+                        </div>
+                        <h4 class="fw-bold mb-2">Xác thực hai lớp</h4>
+                        @if (useRecoveryCode)
+                        {
+                            <p class="text-muted mb-0">
+                                Nhập một mã khôi phục chưa sử dụng để hoàn tất đăng nhập.
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">
+                                Nhập mã gồm 6 chữ số từ Google Authenticator hoặc Microsoft Authenticator.
+                            </p>
+                        }
+                    </div>
+
+                    <div class="text-center mb-4">
+                        <small class="text-muted">Tài khoản: <strong>@ViewData["Email"]</strong></small>
+                    </div>
+
+                    @if (ViewData["Error"] != null)
+                    {
+                        <div class="alert alert-danger rounded-3" role="alert">
+                            <div class="fw-semibold">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                @ViewData["Error"]
+                            </div>
+                            @if (isLocked)
+                            {
+                                <hr />
+                                <div class="small">
+                                    <div class="mb-1"><strong>Thời điểm mở khóa:</strong> @ViewData["LockoutEnd"]</div>
+                                    <div>@ViewData["Warning"]</div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @if (!isLocked && ViewData["Warning"] != null)
+                    {
+                        <div class="alert alert-warning rounded-3" role="alert">
+                            <i class="bi bi-info-circle me-1"></i>
+                            @ViewData["Warning"]
+                        </div>
+                    }
+
+                    <form asp-controller="AdminMfaLogin" asp-action="Verify"
+                          method="post" id="mfaVerifyForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="method" value="@(useRecoveryCode ? "recovery" : "totp")" />
+
+                        @if (useRecoveryCode)
+                        {
+                            <div class="mb-4">
+                                <label for="recoveryCode" class="form-label fw-semibold">Mã khôi phục</label>
+                                <input type="text" id="recoveryCode" name="recoveryCode"
+                                       class="form-control form-control-lg text-center font-monospace text-uppercase"
+                                       placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19"
+                                       autocomplete="off" autocapitalize="characters"
+                                       spellcheck="false" required autofocus disabled="@isLocked" />
+                                <div class="form-text">
+                                    Mỗi mã chỉ sử dụng một lần. Sau khi đăng nhập thành công, mã này sẽ bị vô hiệu hóa.
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="mb-4">
+                                <label for="code" class="form-label fw-semibold">Mã xác thực OTP</label>
+                                <input type="text" id="code" name="code"
+                                       class="form-control form-control-lg text-center font-monospace"
+                                       placeholder="000000" maxlength="6" minlength="6"
+                                       pattern="[0-9]{6}" inputmode="numeric"
+                                       autocomplete="one-time-code" required autofocus
+                                       disabled="@isLocked"
+                                       oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)"
+                                       style="letter-spacing:10px;font-size:25px;" />
+                            </div>
+                        }
+
+                        <button type="submit" id="verifyButton"
+                                class="btn btn-primary btn-lg w-100" disabled="@isLocked">
+                            @if (isLocked)
+                            {
+                                <i class="bi bi-lock-fill me-2"></i>
+                            
+                                <span>Tạm thời bị khóa</span>
+                            }
+                            else if (useRecoveryCode)
+                            {
+                                <i class="bi bi-key me-2"></i>
+                            
+                                <span>Xác nhận bằng mã khôi phục</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-shield-check me-2"></i>
+                            
+                                <span>Xác nhận đăng nhập</span>
+                            }
+                        </button>
+                    </form>
+
+                    @if (!isLocked)
+                    {
+                        <div class="text-center mt-3">
+                            @if (useRecoveryCode)
+                            {
+                                <a asp-controller="AdminMfaLogin" asp-action="Verify" class="text-decoration-none">
+                                    <i class="bi bi-arrow-left me-1"></i>Quay lại Authenticator
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="AdminMfaLogin" asp-action="Verify"
+                                   asp-route-method="recovery" class="text-decoration-none">
+                                    <i class="bi bi-key me-1"></i>
+                                    Không thể sử dụng Authenticator? Dùng mã khôi phục
+                                </a>
+                            }
+                        </div>
+                    }
+
+                    <div class="text-center mt-4">
+                        <a asp-controller="Admin" asp-action="Login" class="text-decoration-none">
+                            <i class="bi bi-arrow-left me-1"></i>Quay lại đăng nhập
+                        </a>
+                    </div>
+                    <div class="text-center mt-3">
+                        <small class="text-muted">Phiên xác thực có hiệu lực trong 5 phút.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("mfaVerifyForm")?.addEventListener("submit", function () {
+            const button = document.getElementById("verifyButton");
+            if (!button) return;
+            button.disabled = true;
+            button.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang xác thực...';
+        });
+
+        document.getElementById("recoveryCode")?.addEventListener("input", function () {
+            this.value = this.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9-]/g, "").slice(0, 19);
+        });
+    </script>
+}

@@ -1,0 +1,325 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Membership.MembershipPlan>
+
+@{
+    ViewData["Title"] = "Danh sách gói thẻ";
+
+    var plans =
+        Model.OrderBy(x => x.Rank)
+             .ThenBy(x => x.SortOrder)
+             .ToList();
+}
+
+@functions {
+    string V(int v) => v == 9999 ? "∞" : v.ToString();
+}
+
+<style>
+
+    .plan-code {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .inactive-row {
+        opacity: 0.55;
+    }
+
+    .org-row {
+        background: #eff6ff;
+    }
+
+    tr:hover {
+        background: #fafafa;
+    }
+
+    .sub {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .level-badge {
+        font-size: 11px;
+        margin-left: 6px;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between mb-3">
+
+    <h2>
+        <i class="fas fa-id-card me-2"></i>
+        Danh sách gói thẻ
+    </h2>
+
+    <a asp-action="Create"
+       class="btn btn-primary">
+
+        <i class="fas fa-plus me-1"></i>
+        Tạo gói thẻ
+
+    </a>
+
+</div>
+
+<table class="table align-middle bg-white">
+
+    <thead class="table-light">
+
+        <tr>
+
+            <th>Gói thẻ</th>
+
+            <th>Mức phí</th>
+
+            <th>Thời hạn</th>
+
+            <th>Loại</th>
+
+            <th>Sách điện tử</th>
+
+            <th>Mượn sách</th>
+
+            <th>Sách giấy</th>
+
+            <th>Cộng đồng</th>
+
+            <th>Xu hỗ trợ</th>
+
+            <th>Trạng thái</th>
+
+            <th></th>
+
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        @if (!plans.Any())
+        {
+            <tr>
+
+                <td colspan="11"
+                    class="text-center text-muted py-4">
+
+                    Chưa có gói thẻ nào
+
+                </td>
+
+            </tr>
+        }
+        else
+        {
+            foreach (var p in plans)
+            {
+                var rowClass =
+                !p.IsActive
+                ? "inactive-row"
+                : p.Type == "Organization"
+                ? "org-row"
+                : "";
+
+                <tr class="@rowClass">
+
+                    <!-- TÊN -->
+                    <td>
+
+                        <span class="badge"
+                              style="background:@p.BadgeColor">
+
+                            @p.Name
+
+                        </span>
+
+                        <span class="badge bg-dark level-badge">
+                            Bậc @p.Rank
+                        </span>
+
+                        <div class="plan-code">
+                            @p.PlanCode
+                        </div>
+
+                    </td>
+
+                    <!-- GIÁ -->
+                    <td>
+
+                        <strong>
+                            @p.Price.ToString("N0") xu
+                        </strong>
+
+                        <div class="sub">
+
+                            @(
+                                                p.DurationDays switch
+                                                {
+                                                    1 => "/ ngày",
+                                                    7 => "/ tuần",
+                                                    30 => "/ tháng",
+                                                    90 => "/ quý",
+                                                    365 => "/ năm",
+                                                    _ => ""
+                                                }
+                                                )
+
+                        </div>
+
+                    </td>
+
+                    <!-- THỜI HẠN -->
+                    <td>
+
+                        @(
+                                        p.DurationDays switch
+                                        {
+                                            0 => "Không giới hạn",
+                                            1 => "1 ngày",
+                                            30 => "1 tháng",
+                                            90 => "3 tháng",
+                                            365 => "1 năm",
+                                            _ => p.DurationDays + " ngày"
+                                        }
+                                        )
+
+            </td>
+
+                    <!-- LOẠI -->
+                    <td>
+
+                @if (p.Type == "Organization")
+                        {
+                            <span class="badge bg-primary">
+                                Tổ chức
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-dark">
+                                Cá nhân
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- SÁCH ĐIỆN TỬ -->
+                    <td>
+
+                        @p.MaxConcurrentReading sách
+
+                        <div class="sub">
+                            đọc cùng lúc
+                        </div>
+
+                    </td>
+
+                    <!-- MƯỢN -->
+                    <td>
+
+                        @V(p.MaxBooksPerMonth) lượt/tháng
+
+                        <div class="sub">
+                            @V(p.MaxBorrowDays) ngày mượn
+                        </div>
+
+                    </td>
+
+                    <!-- SÁCH GIẤY -->
+                    <td>
+
+                        @if (p.AllowPhysicalBooks)
+                        {
+                            <span>
+                                @p.MaxPhysicalBooks sách
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                Không hỗ trợ
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- CỘNG ĐỒNG -->
+                    <td>
+
+                        @V(p.MaxFriends) bạn
+
+                        <div class="sub">
+                            @V(p.MaxTopicsPerWeek) bài/tuần
+                        </div>
+
+                    </td>
+
+                    <!-- XU -->
+                    <td>
+
+                        @V(p.MonthlyCoins) xu
+
+                        <div class="sub">
+                            hỗ trợ mỗi tháng
+                        </div>
+
+                    </td>
+
+                    <!-- TRẠNG THÁI -->
+                    <td>
+
+                        @if (p.IsActive)
+                        {
+                            <span class="badge bg-success">
+                                Đang áp dụng
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                Ngừng áp dụng
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- THAO TÁC -->
+                    <td>
+
+                        <div class="d-flex gap-1">
+
+                            <a asp-action="Detail"
+                               asp-route-id="@p.Id"
+                               class="btn btn-sm btn-outline-secondary">
+
+                                Xem
+
+                            </a>
+
+                            <a asp-action="Edit"
+                               asp-route-id="@p.Id"
+                               class="btn btn-sm btn-outline-primary">
+
+                                Sửa
+
+                            </a>
+
+                            @if (p.IsActive)
+                            {
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="confirmDelete('@p.Id')">
+
+                                    Ngừng
+
+                                </button>
+                            }
+
+                        </div>
+
+                    </td>
+
+                </tr>
+            }
+        }
+
+    </tbody>
+
+</table>

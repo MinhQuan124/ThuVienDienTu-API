@@ -1,0 +1,748 @@
+﻿@using ThuVienDienTuApi.Models.Audit
+@model SystemErrorLog
+
+@{
+    ViewData["Title"] = "Chi tiết lỗi kỹ thuật";
+
+    DateTime ToVietnamTime(DateTime value)
+    {
+        var utc = value.Kind == DateTimeKind.Utc
+            ? value
+            : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+        return utc.AddHours(7);
+    }
+
+    string GetLevelLabel(string? value) => value?.ToLowerInvariant() switch
+    {
+        "critical" or "fatal" => "Nghiêm trọng",
+        "error" => "Lỗi",
+        "warning" => "Cảnh báo",
+        "information" or "info" => "Thông tin",
+        _ => string.IsNullOrWhiteSpace(value) ? "Không xác định" : value
+    };
+
+    string GetLevelClass(string? value) => value?.ToLowerInvariant() switch
+    {
+        "critical" or "fatal" or "error" => "level-error",
+        "warning" => "level-warning",
+        "information" or "info" => "level-info",
+        _ => "level-default"
+    };
+
+    var occurredAt = ToVietnamTime(Model.OccurredAt);
+    var resolvedAt = Model.ResolvedAt.HasValue
+        ? ToVietnamTime(Model.ResolvedAt.Value)
+        : (DateTime?)null;
+}
+
+<style>
+    .system-error-detail {
+        --sed-border: #e8edf4;
+        --sed-muted: #64748b;
+        color: #1e293b;
+    }
+
+        .system-error-detail .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 24px;
+        }
+
+        .system-error-detail .page-title {
+            font-size: 25px;
+            font-weight: 750;
+            letter-spacing: -.5px;
+            margin: 0;
+        }
+
+        .system-error-detail .page-subtitle {
+            color: var(--sed-muted);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .system-error-detail .detail-card {
+            background: #fff;
+            border: 1px solid var(--sed-border);
+            border-radius: 14px;
+            box-shadow: 0 3px 14px rgba(15, 23, 42, .035);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .system-error-detail .card-heading {
+            padding: 17px 20px;
+            border-bottom: 1px solid var(--sed-border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .system-error-detail .card-body {
+            padding: 20px;
+        }
+
+        .system-error-detail .info-label {
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            margin-bottom: 6px;
+        }
+
+        .system-error-detail .info-value {
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .system-error-detail .info-item {
+            padding: 13px;
+            background: #f8fafc;
+            border: 1px solid #eef2f7;
+            border-radius: 10px;
+            height: 100%;
+        }
+
+        .system-error-detail .error-message {
+            padding: 17px;
+            background: #fff7f7;
+            border: 1px solid #fee2e2;
+            border-left: 4px solid #dc2626;
+            border-radius: 10px;
+            color: #991b1b;
+            font-size: 14px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+            line-height: 1.7;
+        }
+
+        .system-error-detail .level-badge,
+        .system-error-detail .resolve-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 20px;
+            padding: 6px 11px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .system-error-detail .level-error {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .system-error-detail .level-warning {
+            background: #fffbeb;
+            color: #b45309;
+        }
+
+        .system-error-detail .level-info {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .system-error-detail .level-default {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .system-error-detail .resolve-badge.resolved {
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .system-error-detail .resolve-badge.unresolved {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .system-error-detail .stacktrace {
+            background: #0f172a;
+            color: #cbd5e1;
+            border-radius: 10px;
+            padding: 17px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 12px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 500px;
+            overflow: auto;
+            margin: 0;
+        }
+
+        .system-error-detail .form-label {
+            font-size: 12px;
+            font-weight: 650;
+            color: #475569;
+            margin-bottom: 7px;
+        }
+
+        .system-error-detail .form-control {
+            border-color: #dfe5ee;
+            border-radius: 9px;
+            font-size: 13px;
+            box-shadow: none;
+        }
+
+            .system-error-detail .form-control:focus {
+                border-color: #93b4ff;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, .09);
+            }
+
+        .system-error-detail .btn {
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+            .system-error-detail .btn i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 !important;
+                line-height: 1;
+            }
+
+        .system-error-detail .page-heading > a {
+            min-width: 155px;
+            padding: 0 15px;
+        }
+
+        .system-error-detail .detail-card .card-heading i {
+            width: 20px;
+            text-align: center;
+        }
+
+        .system-error-detail .info-value {
+            line-height: 1.6;
+        }
+
+        .system-error-detail .copy-value {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .system-error-detail .copy-btn {
+            flex: 0 0 auto;
+            min-height: 28px;
+            width: 30px;
+            height: 28px;
+            padding: 0;
+            border: 1px solid #dbe4f0;
+            border-radius: 7px;
+            background: #fff;
+            color: #64748b;
+        }
+
+            .system-error-detail .copy-btn:hover {
+                color: #2563eb;
+                border-color: #93b4ff;
+                background: #eff6ff;
+            }
+
+        .system-error-detail .stacktrace-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .system-error-detail .stacktrace {
+            tab-size: 4;
+        }
+
+        .system-error-detail .resolve-form-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .system-error-detail .character-count {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .system-error-detail .alert {
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .system-error-detail .btn:disabled {
+            opacity: .75;
+            cursor: wait;
+        }
+
+        .system-error-detail .section-note {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+    @@media (max-width: 767px) {
+        .system-error-detail .page-title {
+            font-size: 21px;
+        }
+
+        .system-error-detail .card-body {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="system-error-detail">
+
+    <div class="page-heading">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="text-danger">
+                    <i class="fas fa-shield-alt"></i>
+                </span>
+                <span class="text-muted small fw-semibold">
+                    HỆ THỐNG QUẢN TRỊ / NHẬT KÝ HỆ THỐNG / CHI TIẾT
+                </span>
+            </div>
+
+            <h1 class="page-title">Chi tiết lỗi kỹ thuật #@Model.Id</h1>
+
+            <div class="page-subtitle">
+                Thông tin chi tiết về sự cố được ghi nhận trong hệ thống.
+            </div>
+        </div>
+
+        <a asp-controller="SystemErrorLogs"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>
+            Quay lại danh sách
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            @TempData["Info"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng"></button>
+        </div>
+    }
+
+    <!-- TỔNG QUAN -->
+    <div class="detail-card">
+        <div class="card-heading">
+            <i class="fas fa-exclamation-triangle text-danger"></i>
+            Tổng quan sự cố
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+
+                <div class="col-6 col-lg-3">
+                    <div class="info-item">
+                        <div class="info-label">Mã nhật ký</div>
+                        <div class="info-value">#@Model.Id</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="info-item">
+                        <div class="info-label">Mức độ</div>
+                        <div>
+                            <span class="level-badge @GetLevelClass(Model.Level)">
+                                <i class="fas fa-circle-exclamation"></i>
+                                @GetLevelLabel(Model.Level)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="info-item">
+                        <div class="info-label">Trạng thái xử lý</div>
+                        <div>
+                            @if (Model.IsResolved)
+                            {
+                                <span class="resolve-badge resolved">
+                                    <i class="fas fa-check-circle"></i>
+                                    Đã xử lý
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="resolve-badge unresolved">
+                                    <i class="fas fa-clock"></i>
+                                    Chưa xử lý
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="info-item">
+                        <div class="info-label">Thời điểm phát sinh</div>
+                        <div class="info-value">
+                            @occurredAt.ToString("dd/MM/yyyy HH:mm:ss")
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="info-label">Nội dung lỗi</div>
+            <div class="error-message">
+                @Model.Message
+            </div>
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-4">
+                    <div class="info-item">
+                        <div class="info-label">Danh mục</div>
+                        <div class="info-value">@(Model.Category ?? "—")</div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="info-item">
+                        <div class="info-label">Nguồn phát sinh</div>
+                        <div class="info-value">@(Model.Source ?? "—")</div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="info-item">
+                        <div class="info-label">Loại ngoại lệ</div>
+                        <div class="info-value">@(Model.ExceptionType ?? "—")</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- THÔNG TIN REQUEST -->
+    <div class="detail-card">
+        <div class="card-heading">
+            <i class="fas fa-globe text-primary"></i>
+            Thông tin yêu cầu
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="info-item">
+                        <div class="info-label">Đường dẫn yêu cầu</div>
+                        <div class="info-value copy-value">
+                            <span>@(Model.RequestPath ?? "—")</span>
+                            @if (!string.IsNullOrWhiteSpace(Model.RequestPath))
+                            {
+                                <button type="button" class="btn copy-btn" title="Sao chép đường dẫn"
+                                        data-copy-text="@Model.RequestPath">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="info-item">
+                        <div class="info-label">Phương thức HTTP</div>
+                        <div class="info-value">@(Model.HttpMethod ?? "—")</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="info-item">
+                        <div class="info-label">Địa chỉ IP</div>
+                        <div class="info-value copy-value">
+                            <span>@(Model.IpAddress ?? "—")</span>
+                            @if (!string.IsNullOrWhiteSpace(Model.IpAddress))
+                            {
+                                <button type="button" class="btn copy-btn" title="Sao chép địa chỉ IP"
+                                        data-copy-text="@Model.IpAddress">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="info-item">
+                        <div class="info-label">Người dùng</div>
+                        <div class="info-value">@(Model.UserName ?? "Khách chưa đăng nhập")</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="info-item">
+                        <div class="info-label">User ID</div>
+                        <div class="info-value copy-value">
+                            <span>@(Model.UserId ?? "—")</span>
+                            @if (!string.IsNullOrWhiteSpace(Model.UserId))
+                            {
+                                <button type="button" class="btn copy-btn" title="Sao chép mã người dùng"
+                                        data-copy-text="@Model.UserId">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="info-item">
+                        <div class="info-label">Correlation ID</div>
+                        <div class="info-value copy-value">
+                            <span>@(Model.CorrelationId ?? "—")</span>
+                            @if (!string.IsNullOrWhiteSpace(Model.CorrelationId))
+                            {
+                                <button type="button" class="btn copy-btn" title="Sao chép mã liên kết"
+                                        data-copy-text="@Model.CorrelationId">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- STACK TRACE -->
+    @if (!string.IsNullOrWhiteSpace(Model.StackTrace))
+    {
+        <div class="detail-card">
+            <div class="card-heading">
+                <i class="fas fa-code text-primary"></i>
+                Chi tiết kỹ thuật / Stack Trace
+            </div>
+
+            <div class="card-body">
+                <div class="stacktrace-toolbar">
+                    <div class="section-note">
+                        Nội dung kỹ thuật phục vụ kiểm tra và xác định nguyên nhân sự cố.
+                    </div>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            data-copy-target="stackTraceContent">
+                        <i class="fas fa-copy"></i>
+                        Sao chép nội dung
+                    </button>
+                </div>
+                <pre class="stacktrace" id="stackTraceContent">@Model.StackTrace</pre>
+            </div>
+        </div>
+    }
+
+    <!-- XỬ LÝ SỰ CỐ -->
+    <div class="detail-card">
+        <div class="card-heading">
+            <i class="fas fa-clipboard-check text-primary"></i>
+            Thông tin xử lý sự cố
+        </div>
+
+        <div class="card-body">
+
+            @if (Model.IsResolved)
+            {
+                <div class="alert alert-success mb-3">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Sự cố này đã được đánh dấu xử lý.
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="info-item">
+                            <div class="info-label">Mã người xử lý</div>
+                            <div class="info-value">@(Model.ResolvedBy ?? "—")</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-item">
+                            <div class="info-label">Thời gian xử lý</div>
+                            <div class="info-value">
+                                @(resolvedAt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "—")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="info-item">
+                            <div class="info-label">Ghi chú xử lý</div>
+                            <div class="info-value" style="font-weight:400;line-height:1.7;">
+                                @(Model.ResolutionNote ?? "Không có ghi chú.")
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="section-note mb-3">
+                    Sau khi kiểm tra và khắc phục sự cố, quản trị viên có thể ghi nhận kết quả xử lý tại đây.
+                </div>
+
+                <form asp-controller="SystemErrorLogs"
+                      asp-action="Resolve"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label for="resolutionNote" class="form-label">
+                            Ghi chú xử lý
+                        </label>
+
+                        <textarea id="resolutionNote"
+                                  name="resolutionNote"
+                                  class="form-control"
+                                  rows="4"
+                                  maxlength="2000"
+                                  placeholder="Mô tả nguyên nhân, cách khắc phục hoặc kết quả kiểm tra..."></textarea>
+                        <div class="d-flex justify-content-end mt-1">
+                            <span class="character-count"><span id="resolutionNoteCount">0</span>/2000 ký tự</span>
+                        </div>
+                    </div>
+
+                    <div class="resolve-form-footer">
+                        <div class="section-note">
+                            Vui lòng kiểm tra kỹ thông tin trước khi xác nhận.
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit"
+                                    class="btn btn-success px-4"
+                                    id="resolveSubmitButton">
+                                <i class="fas fa-check-circle me-1"></i>
+                                <span>Xác nhận đã xử lý</span>
+                            </button>
+
+                            <a asp-controller="SystemErrorLogs"
+                               asp-action="Index"
+                               class="btn btn-light border px-4">
+                                Quay lại
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            }
+
+        </div>
+    </div>
+
+</div>
+
+
+<script>
+    (() => {
+        const root = document.querySelector(".system-error-detail");
+        if (!root) return;
+
+        const copyText = async (value, button) => {
+            try {
+                await navigator.clipboard.writeText(value);
+                const oldHtml = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check"></i>';
+                button.setAttribute("title", "Đã sao chép");
+                window.setTimeout(() => {
+                    button.innerHTML = oldHtml;
+                    button.setAttribute("title", "Sao chép");
+                }, 1400);
+            } catch {
+                window.prompt("Sao chép nội dung bên dưới:", value);
+            }
+        };
+
+        root.querySelectorAll("[data-copy-text]").forEach(button => {
+            button.addEventListener("click", () => {
+                copyText(button.getAttribute("data-copy-text") || "", button);
+            });
+        });
+
+        root.querySelectorAll("[data-copy-target]").forEach(button => {
+            button.addEventListener("click", () => {
+                const target = document.getElementById(button.getAttribute("data-copy-target"));
+                if (target) copyText(target.innerText || target.textContent || "", button);
+            });
+        });
+
+        const note = document.getElementById("resolutionNote");
+        const count = document.getElementById("resolutionNoteCount");
+        if (note && count) {
+            const updateCount = () => count.textContent = String(note.value.length);
+            note.addEventListener("input", updateCount);
+            updateCount();
+        }
+
+        const form = root.querySelector('form[action*="Resolve"]');
+        const submit = document.getElementById("resolveSubmitButton");
+        if (form && submit) {
+            form.addEventListener("submit", event => {
+                if (form.dataset.submitting === "true") {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!window.confirm("Bạn xác nhận đã kiểm tra và xử lý sự cố này?")) {
+                    event.preventDefault();
+                    return;
+                }
+
+                form.dataset.submitting = "true";
+                submit.disabled = true;
+                submit.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Đang ghi nhận...</span>';
+            });
+        }
+    })();
+</script>

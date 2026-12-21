@@ -1,154 +1,1780 @@
 ﻿@model IEnumerable<ThuVienDienTuApi.Models.Book>
+
 @{
-    ViewData["Title"] = "Thùng rác sách";
+    ViewData["Title"] = "Thùng rác tài liệu";
 }
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2><i class="bi bi-trash"></i> Thùng rác sách</h2>
-        <a href="/Books" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Quay lại danh sách
-        </a>
-    </div>
-
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info text-center">
-            🧺 Không có sách nào trong thùng rác.
-        </div>
+<style>
+    .trash-page {
+        width: 100%;
+        max-width: 100%;
+        padding: 22px 0 40px;
     }
-    else
-    {
-        <table class="table table-bordered table-hover align-middle shadow-sm">
-            <thead class="table-dark">
-                <tr>
-                    <th>Tiêu đề</th>
-                    <th>Tác giả</th>
-                    <th>Thể loại</th>
-                    <th>Nhà xuất bản</th>
-                    <th>Ngày phát hành</th>
-                    <th class="text-center">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var book in Model)
-                {
-                    <tr id="row-@book.Id">
-                        <td>@book.Title</td>
-                        <td>@book.Author?.Name</td>
-                        <td>@book.Category?.Name</td>
-                        <td>@book.Publisher?.Name</td>
-                        <td>@book.ReleaseDate?.ToString("dd/MM/yyyy")</td>
-                        <td class="text-center">
-                            <button class="btn btn-success btn-sm" onclick="restoreBook('@book.Id')">
-                                <i class="bi bi-arrow-clockwise"></i> Khôi phục
-                            </button>
-                            <button class="btn btn-danger btn-sm" onclick="confirmPermanentDelete('@book.Id', '@book.Title')">
-                                <i class="bi bi-x-circle"></i> Xóa vĩnh viễn
-                            </button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+
+    .trash-header,
+    .trash-card {
+        background: #fff;
+        border: 1px solid #e8edf3;
+        border-radius: 16px;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, .045);
     }
-</div>
 
-<!-- ✅ Modal xác nhận xóa -->
-<div class="modal fade" id="confirmDeleteModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Xác nhận xóa vĩnh viễn</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p>Bạn có chắc chắn muốn xóa vĩnh viễn sách <strong id="bookTitle"></strong> không?</p>
-                <p class="text-danger small">Hành động này không thể hoàn tác.</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Xóa vĩnh viễn</button>
-            </div>
-        </div>
-    </div>
-</div>
+    .trash-header {
+        padding: 22px 24px;
+        margin-bottom: 20px;
+    }
 
-<!-- ✅ Toast thông báo -->
-<div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+    .trash-header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+    }
 
-@section Scripts {
-    <script>
-        let deleteId = null;
+    .trash-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 0;
+    }
 
-        function showToast(message, type = "success") {
-            const container = document.getElementById("toastContainer");
-            const toast = document.createElement("div");
-            toast.className = `toast align-items-center text-bg-${type} border-0 fade show`;
-            toast.role = "alert";
-            toast.innerHTML = `
-                        <div class="d-flex">
-                            <div class="toast-body">${message}</div>
-                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                        </div>`;
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 4000);
+    .trash-title-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff1f2;
+        color: #dc2626;
+        font-size: 23px;
+    }
+
+    .trash-title {
+        margin: 0;
+        color: #111827;
+        font-size: 25px;
+        font-weight: 750;
+        line-height: 1.25;
+        letter-spacing: -.35px;
+    }
+
+    .trash-description {
+        margin: 6px 0 0;
+        color: #64748b;
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .trash-header-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 15px;
+    }
+
+    .trash-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 11px;
+        border: 1px solid #fee2e2;
+        border-radius: 999px;
+        background: #fff7f7;
+        color: #b91c1c;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .trash-hint {
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .btn-back-list {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+        padding: 9px 14px;
+        border: 1px solid #dbe2ea;
+        border-radius: 9px;
+        background: #fff;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: .18s ease;
+    }
+
+        .btn-back-list:hover {
+            color: #1d4ed8;
+            border-color: #93c5fd;
+            background: #eff6ff;
         }
 
-        async function restoreBook(id) {
-            try {
-                const res = await fetch(`/Books/Restore/${id}`, { method: "POST" });
-                const data = await res.json();
-                if (data.success) {
-                    const row = document.getElementById(`row-${id}`);
-                    row.classList.add("fade-out");
-                    setTimeout(() => row.remove(), 400);
-                    showToast(data.message, "success");
-                } else {
-                    showToast(data.message, "danger");
-                }
-            } catch {
-                showToast("Lỗi khi khôi phục sách!", "danger");
+        .btn-back-list:focus-visible,
+        .btn-trash-action:focus-visible {
+            outline: 3px solid rgba(37, 99, 235, .2);
+            outline-offset: 2px;
+        }
+
+    .trash-card {
+        overflow: hidden;
+    }
+
+    .trash-card-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 17px 20px;
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .trash-card-title {
+        margin: 0;
+        color: #1e293b;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .trash-card-subtitle {
+        margin: 4px 0 0;
+        color: #94a3b8;
+        font-size: 12px;
+    }
+
+    .trash-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .trash-table {
+        width: 100%;
+        min-width: 850px;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        .trash-table thead th {
+            height: 48px;
+            padding: 0 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .trash-table tbody td {
+            padding: 14px;
+            border-bottom: 1px solid #edf1f5;
+            color: #334155;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .trash-table tbody tr {
+            transition: background-color .18s ease, opacity .25s ease;
+        }
+
+            .trash-table tbody tr:hover {
+                background: #f8fafc;
             }
-        }
 
-        function confirmPermanentDelete(id, title) {
-            deleteId = id;
-            document.getElementById("bookTitle").textContent = `"${title}"`;
-            const modal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
-            modal.show();
-        }
-
-        document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
-            if (!deleteId) return;
-            try {
-                const res = await fetch(`/Books/PermanentDelete/${deleteId}`, { method: "DELETE" });
-                const data = await res.json();
-                const modal = bootstrap.Modal.getInstance(document.getElementById("confirmDeleteModal"));
-                modal.hide();
-                if (data.success) {
-                    const row = document.getElementById(`row-${deleteId}`);
-                    row.classList.add("fade-out");
-                    setTimeout(() => row.remove(), 400);
-                    showToast(data.message, "warning");
-                } else {
-                    showToast(data.message, "danger");
-                }
-            } catch {
-                showToast("Lỗi khi xóa vĩnh viễn sách!", "danger");
-            } finally {
-                deleteId = null;
+            .trash-table tbody tr:last-child td {
+                border-bottom: 0;
             }
-        });
-    </script>
 
-    <style>
-        .fade-out {
+    .col-document {
+        width: 31%;
+        min-width: 245px;
+    }
+
+    .col-author {
+        width: 17%;
+        min-width: 135px;
+    }
+
+    .col-type {
+        width: 13%;
+        min-width: 115px;
+    }
+
+    .col-publisher {
+        width: 17%;
+        min-width: 145px;
+    }
+
+    .col-date {
+        width: 11%;
+        min-width: 105px;
+    }
+
+    .col-actions {
+        width: 190px;
+        min-width: 190px;
+        text-align: center;
+    }
+
+    .book-title {
+        display: block;
+        color: #172033;
+        font-weight: 700;
+        line-height: 1.45;
+        margin-bottom: 5px;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .book-code {
+        display: block;
+        color: #94a3b8;
+        font-size: 11px;
+        line-height: 1.4;
+        word-break: break-all;
+    }
+
+    .author-name,
+    .publisher-name,
+    .document-type {
+        line-height: 1.55;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .publisher-name {
+        color: #475569;
+    }
+
+    .empty-date {
+        color: #94a3b8;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: auto;
+        margin: 0 auto;
+    }
+
+    .btn-trash-action {
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: .18s ease;
+    }
+
+        .btn-trash-action i {
+            font-size: 13px;
+        }
+
+        .btn-trash-action:hover:not(:disabled) {
+            box-shadow: 0 3px 10px rgba(15, 23, 42, .10);
+            transform: translateY(-1px);
+        }
+
+    .btn-restore {
+        color: #fff;
+        background: #198754;
+        border-color: #198754;
+    }
+
+        .btn-restore:hover:not(:disabled) {
+            color: #fff;
+            background: #157347;
+            border-color: #146c43;
+        }
+
+    .btn-permanent-delete {
+        color: #b91c1c;
+        background: #fff;
+        border-color: #fecaca;
+    }
+
+        .btn-permanent-delete:hover:not(:disabled) {
+            color: #fff;
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+
+    .btn-trash-action:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .trash-empty {
+        padding: 65px 22px;
+        text-align: center;
+    }
+
+    .trash-empty-icon {
+        width: 66px;
+        height: 66px;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-size: 28px;
+    }
+
+    .trash-empty-title {
+        margin: 0 0 7px;
+        color: #334155;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .trash-empty-description {
+        margin: 0 0 18px;
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    .trash-toast-container {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 1090;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        pointer-events: none;
+    }
+
+    .trash-toast {
+        min-width: 280px;
+        max-width: 400px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 12px 35px rgba(15, 23, 42, .15);
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        color: #334155;
+        font-size: 13px;
+        line-height: 1.5;
+        animation: trashToastIn .25s ease;
+    }
+
+        .trash-toast.success {
+            border-left: 4px solid #198754;
+        }
+
+        .trash-toast.error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .trash-toast.info {
+            border-left: 4px solid #2563eb;
+        }
+
+    .trash-toast-icon {
+        font-size: 17px;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .trash-toast.success .trash-toast-icon {
+        color: #198754;
+    }
+
+    .trash-toast.error .trash-toast-icon {
+        color: #dc3545;
+    }
+
+    .trash-toast.info .trash-toast-icon {
+        color: #2563eb;
+    }
+
+    @@keyframes trashToastIn {
+        from {
             opacity: 0;
-            transform: scale(0.97);
-            transition: all 0.4s ease-in-out;
+            transform: translateY(10px);
         }
-    </style>
-}
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .trash-modal-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 15px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff1f2;
+        color: #dc2626;
+        font-size: 24px;
+    }
+
+    .trash-modal-title {
+        margin: 0;
+        color: #111827;
+        font-size: 19px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .trash-modal-message {
+        margin: 9px 0 0;
+        color: #64748b;
+        font-size: 13px;
+        line-height: 1.6;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .trash-modal-warning {
+        margin-top: 14px;
+        padding: 11px 12px;
+        border-radius: 8px;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #9a3412;
+        font-size: 12px;
+        line-height: 1.5;
+        text-align: left;
+    }
+
+    @@media (max-width: 992px) {
+        .trash-page {
+            padding-top: 16px;
+        }
+
+        .trash-header {
+            padding: 19px;
+        }
+
+        .trash-title {
+            font-size: 23px;
+        }
+
+        .trash-table {
+            min-width: 820px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .trash-header-inner {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .btn-back-list {
+            width: 100%;
+        }
+
+        .trash-title {
+            font-size: 21px;
+        }
+
+        .trash-card-heading {
+            padding: 15px;
+        }
+
+        .trash-toast-container {
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+        }
+
+        .trash-toast {
+            min-width: 0;
+            width: 100%;
+            max-width: none;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .trash-page {
+            padding-top: 10px;
+        }
+
+        .trash-header {
+            padding: 16px;
+            border-radius: 13px;
+        }
+
+        .trash-title-icon {
+            width: 43px;
+            height: 43px;
+            min-width: 43px;
+            font-size: 20px;
+        }
+
+        .trash-title {
+            font-size: 19px;
+        }
+
+        .trash-description {
+            font-size: 12px;
+        }
+
+        .trash-card {
+            border-radius: 13px;
+        }
+
+        .trash-empty {
+            padding: 48px 16px;
+        }
+    }
+</style>
+
+@Html.AntiForgeryToken()
+
+<div class="container-fluid trash-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="trash-header">
+
+        <div class="trash-header-inner">
+
+            <div class="trash-title-wrap">
+
+                <div class="trash-title-icon"
+                     aria-hidden="true">
+                    <i class="bi bi-trash3"></i>
+                </div>
+
+                <div>
+
+                    <h1 class="trash-title">
+                        Thùng rác sách
+                    </h1>
+
+                    <p class="trash-description">
+                        Quản lý tài liệu đã xóa mềm. Bạn có thể khôi phục để đưa tài liệu trở lại thư viện.
+                    </p>
+
+                    <div class="trash-header-meta">
+                        <span class="trash-count">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                            @(Model?.Count() ?? 0) tài liệu trong thùng rác
+                        </span>
+                        <span class="trash-hint">
+                            Xóa vĩnh viễn là thao tác không thể hoàn tác.
+                        </span>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <a href="/Books"
+               class="btn-back-list"
+               aria-label="Quay lại danh sách tài liệu">
+
+                <i class="bi bi-arrow-left"
+                   aria-hidden="true"></i>
+
+                <span>Quay lại danh sách</span>
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         TABLE
+         ===================================================== -->
+
+    <div class="trash-card">
+
+        <div class="trash-card-heading">
+            <div>
+                <h2 class="trash-card-title">Danh sách tài liệu đã xóa</h2>
+                <p class="trash-card-subtitle">Khôi phục tài liệu nếu muốn tiếp tục sử dụng trong thư viện</p>
+            </div>
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="trash-table-wrapper">
+
+                <table class="table trash-table align-middle">
+
+                    <thead>
+
+                        <tr>
+
+                            <th class="col-document">
+                                Thông tin tài liệu
+                            </th>
+
+                            <th class="col-author">
+                                Tác giả
+                            </th>
+
+                            <th class="col-type">
+                                Thể loại
+                            </th>
+
+                            <th class="col-publisher">
+                                Nhà xuất bản
+                            </th>
+
+                            <th class="col-date">
+                                Ngày xuất bản
+                            </th>
+
+                            <th class="col-actions">
+                                Thao tác
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="trashTableBody">
+
+                        @foreach (var book in Model)
+                        {
+                            var shortBookId =
+                            !string.IsNullOrWhiteSpace(book.Id)
+                            ? book.Id[..Math.Min(8, book.Id.Length)]
+                            : "—";
+
+                            <tr id="book-row-@book.Id">
+
+                                <!-- TÀI LIỆU -->
+
+                                <td class="col-document">
+
+                                    <span class="book-title">
+                                        @book.Title
+                                    </span>
+
+                                    <span class="book-code">
+                                        Mã: @shortBookId
+                                    </span>
+
+                                </td>
+
+
+                                <!-- TÁC GIẢ -->
+
+                                <td class="col-author">
+
+                                    <div class="author-name">
+                                        @(book.Author?.Name ?? "—")
+                                    </div>
+
+                                </td>
+
+
+                                <!-- THỂ LOẠI -->
+
+                                <td class="col-type">
+
+                                    <div class="document-type">
+                                        @(book.Category?.Name ?? "—")
+                                    </div>
+
+                                </td>
+
+
+                                <!-- NHÀ XUẤT BẢN -->
+
+                                <td class="col-publisher">
+
+                                    <div class="publisher-name">
+                                        @(book.Publisher?.Name ?? "—")
+                                    </div>
+
+                                </td>
+
+
+                                <!-- NGÀY PHÁT HÀNH -->
+
+                                <td class="col-date">
+
+                                    @if (book.ReleaseDate.HasValue)
+                                    {
+                                        <time datetime="@book.ReleaseDate.Value.ToString("yyyy-MM-dd")">
+                                            @book.ReleaseDate.Value.ToString("dd/MM/yyyy")
+                                        </time>
+                                    }
+                                    else
+                                    {
+                                        <span class="empty-date">
+                                            —
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- THAO TÁC -->
+
+                                <td class="col-actions">
+
+                                    <div class="action-buttons">
+
+                                        <button type="button"
+                                                class="btn-trash-action btn-restore js-restore-book"
+                                                data-book-id="@book.Id"
+                                                aria-label="Khôi phục tài liệu @book.Title">
+
+                                            <i class="bi bi-arrow-counterclockwise"
+                                               aria-hidden="true"></i>
+
+                                            <span>Khôi phục</span>
+
+                                        </button>
+
+
+                                        <button type="button"
+                                                class="btn-trash-action btn-permanent-delete js-permanent-delete"
+                                                data-book-id="@book.Id"
+                                                data-book-title="@book.Title"
+                                                aria-label="Xóa vĩnh viễn tài liệu @book.Title">
+
+                                            <i class="bi bi-x-circle"
+                                               aria-hidden="true"></i>
+
+                                            <span>Xóa vĩnh viễn</span>
+
+                                        </button>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <!-- =================================================
+                 EMPTY STATE
+                 ================================================= -->
+
+            <div class="trash-empty"
+                 id="trashEmptyState">
+
+                <div class="trash-empty-icon"
+                     aria-hidden="true">
+
+                    <i class="bi bi-trash3"></i>
+
+                </div>
+
+                <h2 class="trash-empty-title">
+                    Thùng rác đang trống
+                </h2>
+
+                <p class="trash-empty-description">
+                    Hiện chưa có tài liệu nào được chuyển vào thùng rác.
+                </p>
+
+                <a href="/Books" class="btn-back-list">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Quay lại quản lý tài liệu</span>
+                </a>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     PERMANENT DELETE MODAL
+     ========================================================= -->
+
+<div class="modal fade"
+     id="permanentDeleteModal"
+     tabindex="-1"
+     aria-labelledby="permanentDeleteModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0 shadow-lg">
+
+            <div class="modal-body p-4">
+
+                <div class="trash-modal-icon"
+                     aria-hidden="true">
+
+                    <i class="bi bi-trash3"></i>
+
+                </div>
+
+                <h5 class="trash-modal-title"
+                    id="permanentDeleteModalLabel">
+
+                    Xóa tài liệu vĩnh viễn?
+
+                </h5>
+
+                <p class="trash-modal-message"
+                   id="permanentDeleteMessage">
+
+                    Bạn có chắc chắn muốn xóa tài liệu này không?
+
+                </p>
+
+                <div class="trash-modal-warning">
+
+                    <i class="bi bi-exclamation-triangle me-1"
+                       aria-hidden="true"></i>
+
+                    <strong>Cảnh báo:</strong>
+
+                    Thao tác này không thể hoàn tác.
+                    Toàn bộ dữ liệu liên quan đến tài liệu
+                    có thể bị xóa khỏi hệ thống.
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
+
+                <button type="button"
+                        class="btn btn-light border"
+                        data-bs-dismiss="modal"
+                        id="cancelPermanentDeleteBtn">
+
+                    Hủy
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-danger"
+                        id="confirmPermanentDeleteBtn">
+
+                    <i class="bi bi-trash3 me-1"
+                       aria-hidden="true"></i>
+
+                    Xóa vĩnh viễn
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     TOAST CONTAINER
+     ========================================================= -->
+
+<div id="trashToastContainer"
+     class="trash-toast-container"
+     aria-live="polite"
+     aria-atomic="true">
+</div>
+
+
+<script>
+    (() => {
+
+        "use strict";
+
+
+        /* =====================================================
+           STATE
+           ===================================================== */
+
+        let selectedBookId = null;
+        let selectedDeleteButton = null;
+        let isDeleting = false;
+
+
+        /* =====================================================
+           DOM
+           ===================================================== */
+
+        const deleteModalElement =
+            document.getElementById("permanentDeleteModal");
+
+        const deleteMessageElement =
+            document.getElementById("permanentDeleteMessage");
+
+        const confirmDeleteButton =
+            document.getElementById("confirmPermanentDeleteBtn");
+
+        const toastContainer =
+            document.getElementById("trashToastContainer");
+
+        const antiForgeryToken =
+            document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            )?.value || "";
+
+
+        /* =====================================================
+           BOOTSTRAP MODAL
+           ===================================================== */
+
+        let deleteModal = null;
+
+        if (deleteModalElement && window.bootstrap) {
+
+            deleteModal =
+                bootstrap.Modal.getOrCreateInstance(
+                    deleteModalElement
+                );
+        }
+
+
+        /* =====================================================
+           TOAST
+           ===================================================== */
+
+        function showToast(
+            message,
+            type = "success"
+        ) {
+
+            if (!toastContainer) {
+                return;
+            }
+
+            const safeMessage =
+                String(message || "").trim()
+                || "Đã xảy ra lỗi.";
+
+            const toast =
+                document.createElement("div");
+
+            toast.className =
+                `trash-toast ${type}`;
+
+            const icon =
+                document.createElement("i");
+
+            icon.className =
+                type === "success"
+                    ? "bi bi-check-circle-fill trash-toast-icon"
+                    : type === "error"
+                        ? "bi bi-x-circle-fill trash-toast-icon"
+                        : "bi bi-info-circle-fill trash-toast-icon";
+
+            icon.setAttribute(
+                "aria-hidden",
+                "true"
+            );
+
+            const text =
+                document.createElement("div");
+
+            text.textContent =
+                safeMessage;
+
+            toast.appendChild(icon);
+            toast.appendChild(text);
+
+            toastContainer.appendChild(toast);
+
+            window.setTimeout(() => {
+
+                toast.style.opacity = "0";
+                toast.style.transform =
+                    "translateY(10px)";
+
+                toast.style.transition =
+                    "opacity .2s ease, transform .2s ease";
+
+                window.setTimeout(() => {
+
+                    if (toast.isConnected) {
+                        toast.remove();
+                    }
+
+                }, 220);
+
+            }, 3200);
+        }
+
+
+        /* =====================================================
+           RESPONSE PARSER
+           ===================================================== */
+
+        async function parseResponse(response) {
+
+            const contentType =
+                response.headers.get("content-type") || "";
+
+            if (
+                contentType
+                    .toLowerCase()
+                    .includes("application/json")
+            ) {
+
+                try {
+
+                    return await response.json();
+
+                }
+                catch {
+
+                    return {
+                        success: false,
+                        message:
+                            "Phản hồi JSON từ máy chủ không hợp lệ."
+                    };
+                }
+            }
+
+            const text =
+                await response.text();
+
+            return {
+                success: false,
+                message:
+                    text ||
+                    `Máy chủ trả về lỗi HTTP ${response.status}.`
+            };
+        }
+
+
+        /* =====================================================
+           SET BUTTON LOADING
+           ===================================================== */
+
+        function setButtonLoading(
+            button,
+            loading,
+            text
+        ) {
+
+            if (!button) {
+                return;
+            }
+
+            if (loading) {
+
+                if (
+                    button.dataset.loading === "true"
+                ) {
+                    return;
+                }
+
+                button.dataset.loading = "true";
+                button.disabled = true;
+
+                button.dataset.originalHtml =
+                    button.innerHTML;
+
+                button.innerHTML = `
+                        <span class="spinner-border spinner-border-sm"
+                              role="status"
+                              aria-hidden="true"></span>
+                        <span>${text}</span>
+                    `;
+
+                button.setAttribute(
+                    "aria-busy",
+                    "true"
+                );
+
+            }
+            else {
+
+                button.disabled = false;
+
+                delete button.dataset.loading;
+
+                button.removeAttribute(
+                    "aria-busy"
+                );
+
+                if (
+                    button.dataset.originalHtml
+                ) {
+
+                    button.innerHTML =
+                        button.dataset.originalHtml;
+
+                    delete button.dataset.originalHtml;
+                }
+            }
+        }
+
+
+        /* =====================================================
+           RESET BUTTON
+           ===================================================== */
+
+        function resetButton(button) {
+
+            if (!button) {
+                return;
+            }
+
+            setButtonLoading(
+                button,
+                false
+            );
+        }
+
+
+        /* =====================================================
+           RESTORE BOOK
+           ===================================================== */
+
+        async function restoreBook(button) {
+
+            if (!button) {
+                return;
+            }
+
+            const bookId =
+                button.dataset.bookId;
+
+            if (!bookId) {
+
+                showToast(
+                    "Không xác định được tài liệu cần khôi phục.",
+                    "error"
+                );
+
+                return;
+            }
+
+            if (
+                button.disabled ||
+                button.dataset.loading === "true"
+            ) {
+                return;
+            }
+
+            if (!antiForgeryToken) {
+
+                showToast(
+                    "Không tìm thấy mã bảo mật của yêu cầu. Vui lòng tải lại trang.",
+                    "error"
+                );
+
+                return;
+            }
+
+            setButtonLoading(
+                button,
+                true,
+                "Đang khôi phục..."
+            );
+
+            try {
+
+                const response =
+                    await fetch(
+                        `/Books/Restore/${encodeURIComponent(bookId)}`,
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "RequestVerificationToken":
+                                    antiForgeryToken,
+
+                                "X-Requested-With":
+                                    "XMLHttpRequest",
+
+                                "Accept":
+                                    "application/json"
+                            },
+
+                            credentials: "same-origin"
+                        }
+                    );
+
+                const data =
+                    await parseResponse(response);
+
+                if (
+                    !response.ok ||
+                    !data ||
+                    data.success !== true
+                ) {
+
+                    throw new Error(
+                        data?.message ||
+                        `Không thể khôi phục tài liệu. Mã lỗi: ${response.status}.`
+                    );
+                }
+
+
+                /* ---------------------------------------------
+                   XÓA ROW KHỎI BẢNG
+                   --------------------------------------------- */
+
+                removeBookRow(
+                    bookId,
+                    () => {
+                        checkEmptyState();
+                    }
+                );
+
+
+                showToast(
+                    data.message ||
+                    "Đã khôi phục tài liệu thành công.",
+                    "success"
+                );
+
+            }
+            catch (error) {
+
+                console.error(
+                    "Restore book error:",
+                    error
+                );
+
+                showToast(
+                    error instanceof Error
+                        ? error.message
+                        : "Có lỗi xảy ra khi khôi phục tài liệu.",
+                    "error"
+                );
+
+                resetButton(button);
+            }
+        }
+
+
+        /* =====================================================
+           OPEN DELETE MODAL
+           ===================================================== */
+
+        function openPermanentDeleteModal(button) {
+
+            if (!button) {
+                return;
+            }
+
+            const bookId =
+                button.dataset.bookId;
+
+            const bookTitle =
+                button.dataset.bookTitle ||
+                "tài liệu này";
+
+            if (!bookId) {
+
+                showToast(
+                    "Không xác định được tài liệu cần xóa.",
+                    "error"
+                );
+
+                return;
+            }
+
+            if (isDeleting) {
+                return;
+            }
+
+            selectedBookId =
+                bookId;
+
+            selectedDeleteButton =
+                button;
+
+            if (deleteMessageElement) {
+
+                deleteMessageElement.textContent =
+                    `Bạn có chắc chắn muốn xóa vĩnh viễn tài liệu "${bookTitle}" không?`;
+            }
+
+            if (confirmDeleteButton) {
+
+                confirmDeleteButton.disabled =
+                    false;
+
+                confirmDeleteButton.innerHTML = `
+                        <i class="bi bi-trash3 me-1"
+                           aria-hidden="true"></i>
+                        Xóa vĩnh viễn
+                    `;
+
+                confirmDeleteButton.removeAttribute(
+                    "aria-busy"
+                );
+            }
+
+            if (deleteModal) {
+
+                deleteModal.show();
+
+            }
+            else {
+
+                showToast(
+                    "Không thể mở hộp xác nhận. Vui lòng tải lại trang.",
+                    "error"
+                );
+            }
+        }
+
+
+        /* =====================================================
+           PERMANENT DELETE
+           ===================================================== */
+
+        async function permanentDeleteBook() {
+
+            if (
+                !selectedBookId ||
+                isDeleting
+            ) {
+                return;
+            }
+
+            if (!antiForgeryToken) {
+
+                showToast(
+                    "Không tìm thấy mã bảo mật của yêu cầu. Vui lòng tải lại trang.",
+                    "error"
+                );
+
+                return;
+            }
+
+            const bookId =
+                selectedBookId;
+
+            isDeleting = true;
+
+            setButtonLoading(
+                confirmDeleteButton,
+                true,
+                "Đang xóa..."
+            );
+
+            try {
+
+                const response =
+                    await fetch(
+                        `/Books/PermanentDelete/${encodeURIComponent(bookId)}`,
+                        {
+                            method: "DELETE",
+
+                            headers: {
+                                "RequestVerificationToken":
+                                    antiForgeryToken,
+
+                                "X-Requested-With":
+                                    "XMLHttpRequest",
+
+                                "Accept":
+                                    "application/json"
+                            },
+
+                            credentials: "same-origin"
+                        }
+                    );
+
+                const data =
+                    await parseResponse(response);
+
+                if (
+                    !response.ok ||
+                    !data ||
+                    data.success !== true
+                ) {
+
+                    throw new Error(
+                        data?.message ||
+                        `Không thể xóa vĩnh viễn tài liệu. Mã lỗi: ${response.status}.`
+                    );
+                }
+
+
+                /* ---------------------------------------------
+                   ĐÓNG MODAL
+                   --------------------------------------------- */
+
+                if (deleteModal) {
+                    deleteModal.hide();
+                }
+
+
+                /* ---------------------------------------------
+                   XÓA ROW
+                   --------------------------------------------- */
+
+                removeBookRow(
+                    bookId,
+                    () => {
+                        checkEmptyState();
+                    }
+                );
+
+
+                showToast(
+                    data.message ||
+                    "Đã xóa vĩnh viễn tài liệu.",
+                    "success"
+                );
+
+            }
+            catch (error) {
+
+                console.error(
+                    "Permanent delete error:",
+                    error
+                );
+
+                showToast(
+                    error instanceof Error
+                        ? error.message
+                        : "Có lỗi xảy ra khi xóa tài liệu.",
+                    "error"
+                );
+
+                setButtonLoading(
+                    confirmDeleteButton,
+                    false
+                );
+            }
+            finally {
+
+                isDeleting = false;
+            }
+        }
+
+
+        /* =====================================================
+           REMOVE BOOK ROW
+           ===================================================== */
+
+        function removeBookRow(
+            bookId,
+            callback
+        ) {
+
+            const row =
+                document.getElementById(
+                    `book-row-${bookId}`
+                );
+
+            if (!row) {
+
+                if (typeof callback === "function") {
+                    callback();
+                }
+
+                return;
+            }
+
+            row.style.opacity = "0";
+            row.style.pointerEvents = "none";
+
+            window.setTimeout(() => {
+
+                if (row.isConnected) {
+                    row.remove();
+                }
+
+                if (typeof callback === "function") {
+                    callback();
+                }
+
+            }, 250);
+        }
+
+
+        /* =====================================================
+           CHECK EMPTY STATE
+           ===================================================== */
+
+        function checkEmptyState() {
+
+            const tableBody =
+                document.getElementById(
+                    "trashTableBody"
+                );
+
+            if (!tableBody) {
+                return;
+            }
+
+            const rows =
+                tableBody.querySelectorAll(
+                    "tr"
+                );
+
+            if (rows.length > 0) {
+                return;
+            }
+
+            const tableWrapper =
+                document.querySelector(
+                    ".trash-table-wrapper"
+                );
+
+            const trashCard =
+                document.querySelector(
+                    ".trash-card"
+                );
+
+            if (!trashCard) {
+                return;
+            }
+
+            if (tableWrapper) {
+                tableWrapper.remove();
+            }
+
+            const existingEmptyState =
+                document.getElementById(
+                    "trashEmptyState"
+                );
+
+            if (existingEmptyState) {
+                return;
+            }
+
+            const empty =
+                document.createElement(
+                    "div"
+                );
+
+            empty.id =
+                "trashEmptyState";
+
+            empty.className =
+                "trash-empty";
+
+            const icon =
+                document.createElement(
+                    "div"
+                );
+
+            icon.className =
+                "trash-empty-icon";
+
+            icon.setAttribute(
+                "aria-hidden",
+                "true"
+            );
+
+            icon.innerHTML =
+                '<i class="bi bi-trash3"></i>';
+
+            const title =
+                document.createElement(
+                    "h2"
+                );
+
+            title.className =
+                "trash-empty-title";
+
+            title.textContent =
+                "Thùng rác đang trống";
+
+            const description =
+                document.createElement(
+                    "p"
+                );
+
+            description.className =
+                "trash-empty-description";
+
+            description.textContent =
+                "Hiện không có tài liệu nào trong thùng rác.";
+
+            empty.appendChild(icon);
+            empty.appendChild(title);
+            empty.appendChild(description);
+
+            trashCard.appendChild(empty);
+        }
+
+
+        /* =====================================================
+           RESET MODAL STATE
+           ===================================================== */
+
+        function resetModalState() {
+
+            selectedBookId = null;
+            selectedDeleteButton = null;
+            isDeleting = false;
+
+            if (confirmDeleteButton) {
+
+                confirmDeleteButton.disabled =
+                    false;
+
+                confirmDeleteButton.removeAttribute(
+                    "aria-busy"
+                );
+
+                confirmDeleteButton.innerHTML = `
+                        <i class="bi bi-trash3 me-1"
+                           aria-hidden="true"></i>
+                        Xóa vĩnh viễn
+                    `;
+            }
+        }
+
+
+        /* =====================================================
+           EVENT LISTENERS
+           ===================================================== */
+
+        document.addEventListener(
+            "click",
+            event => {
+
+                const target =
+                    event.target;
+
+                if (
+                    !(target instanceof Element)
+                ) {
+                    return;
+                }
+
+
+                /* ---------------------------------------------
+                   KHÔI PHỤC
+                   --------------------------------------------- */
+
+                const restoreButton =
+                    target.closest(
+                        ".js-restore-book"
+                    );
+
+                if (restoreButton) {
+
+                    event.preventDefault();
+
+                    restoreBook(
+                        restoreButton
+                    );
+
+                    return;
+                }
+
+
+                /* ---------------------------------------------
+                   XÓA VĨNH VIỄN
+                   --------------------------------------------- */
+
+                const deleteButton =
+                    target.closest(
+                        ".js-permanent-delete"
+                    );
+
+                if (deleteButton) {
+
+                    event.preventDefault();
+
+                    openPermanentDeleteModal(
+                        deleteButton
+                    );
+
+                    return;
+                }
+
+            }
+        );
+
+
+        /* =====================================================
+           CONFIRM DELETE
+           ===================================================== */
+
+        if (confirmDeleteButton) {
+
+            confirmDeleteButton.addEventListener(
+                "click",
+                event => {
+
+                    event.preventDefault();
+
+                    permanentDeleteBook();
+
+                }
+            );
+        }
+
+
+        /* =====================================================
+           MODAL CLOSED
+           ===================================================== */
+
+        if (deleteModalElement) {
+
+            deleteModalElement.addEventListener(
+                "hidden.bs.modal",
+                () => {
+
+                    resetModalState();
+
+                }
+            );
+        }
+
+
+        /* =====================================================
+           ESCAPE / PAGE CLEANUP
+           ===================================================== */
+
+        window.addEventListener(
+            "beforeunload",
+            () => {
+
+                selectedBookId = null;
+                selectedDeleteButton = null;
+                isDeleting = false;
+
+            }
+        );
+
+    })();
+</script>

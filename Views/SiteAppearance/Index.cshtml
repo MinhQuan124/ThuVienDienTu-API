@@ -1,0 +1,283 @@
+﻿@{
+    ViewData["Title"] = "Quản lý giao diện website";
+}
+
+@section Styles {
+    <style>
+        .appearance-page {
+            --appearance-primary: #2457a7;
+            --appearance-border: #e5eaf1;
+            --appearance-muted: #64748b;
+            color: #1e293b;
+        }
+
+            .appearance-page .page-heading {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+                margin-bottom: 24px;
+            }
+
+            .appearance-page .page-title {
+                margin: 0;
+                color: #172b4d;
+                font-size: 1.65rem;
+                font-weight: 750;
+                letter-spacing: -.025em;
+            }
+
+            .appearance-page .page-description {
+                margin: 7px 0 0;
+                color: var(--appearance-muted);
+                font-size: .94rem;
+                line-height: 1.6;
+            }
+
+            .appearance-page .overview-card {
+                height: 100%;
+                overflow: hidden;
+                background: #fff;
+                border: 1px solid var(--appearance-border);
+                border-radius: 16px;
+                box-shadow: 0 3px 14px rgba(15, 23, 42, .035);
+                transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+            }
+
+                .appearance-page .overview-card:hover {
+                    transform: translateY(-3px);
+                    border-color: #cbdaf0;
+                    box-shadow: 0 12px 28px rgba(15, 23, 42, .08);
+                }
+
+            .appearance-page .overview-card-body {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                height: 100%;
+                padding: 24px;
+            }
+
+            .appearance-page .icon-wrap {
+                display: inline-flex;
+                width: 52px;
+                height: 52px;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 18px;
+                border-radius: 14px;
+                font-size: 1.25rem;
+            }
+
+            .appearance-page .icon-home {
+                color: #1d4ed8;
+                background: #dbeafe;
+            }
+
+            .appearance-page .icon-footer {
+                color: #047857;
+                background: #d1fae5;
+            }
+
+            .appearance-page .icon-theme {
+                color: #7e22ce;
+                background: #f3e8ff;
+            }
+
+            .appearance-page .icon-history {
+                color: #b45309;
+                background: #fef3c7;
+            }
+
+            .appearance-page .card-title {
+                margin: 0 0 9px;
+                color: #1e293b;
+                font-size: 1.08rem;
+                font-weight: 750;
+            }
+
+            .appearance-page .card-description {
+                flex: 1;
+                margin: 0 0 22px;
+                color: var(--appearance-muted);
+                font-size: .9rem;
+                line-height: 1.65;
+            }
+
+            .appearance-page .card-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                color: var(--appearance-primary);
+                font-size: .9rem;
+                font-weight: 700;
+                text-decoration: none;
+            }
+
+                .appearance-page .card-link:hover {
+                    color: #194687;
+                }
+
+            .appearance-page .info-panel {
+                padding: 20px 22px;
+                border: 1px solid #dbeafe;
+                border-radius: 14px;
+                background: linear-gradient(120deg, #eff6ff, #fff 75%);
+            }
+
+                .appearance-page .info-panel h2 {
+                    margin: 0 0 8px;
+                    color: #1e40af;
+                    font-size: 1rem;
+                    font-weight: 750;
+                }
+
+                .appearance-page .info-panel p {
+                    margin: 0;
+                    color: #475569;
+                    font-size: .88rem;
+                    line-height: 1.65;
+                }
+
+            .appearance-page .status-label {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 6px 10px;
+                border-radius: 999px;
+                color: #475569;
+                background: #f1f5f9;
+                font-size: .76rem;
+                font-weight: 700;
+            }
+
+            .appearance-page .status-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #94a3b8;
+            }
+
+        @@media (max-width: 767.98px) {
+            .appearance-page .page-title {
+                font-size: 1.4rem;
+            }
+
+            .appearance-page .overview-card-body {
+                padding: 20px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .appearance-page .overview-card {
+                transition: none;
+            }
+
+                .appearance-page .overview-card:hover {
+                    transform: none;
+                }
+        }
+    </style>
+}
+
+<div class="appearance-page">
+    <div class="page-heading">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-palette me-2 text-primary" aria-hidden="true"></i>
+                Quản lý giao diện website
+            </h1>
+            <p class="page-description">
+                Quản lý nội dung và các khu vực hiển thị trên website Thư viện điện tử tỉnh Phú Thọ.
+                Các thay đổi chỉ nên được áp dụng sau khi đã kiểm tra và xác nhận.
+            </p>
+        </div>
+
+        <span class="status-label">
+            <span class="status-dot" aria-hidden="true"></span>
+            Khu vực quản trị
+        </span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="overview-card">
+                <div class="overview-card-body">
+                    <div class="icon-wrap icon-home" aria-hidden="true">
+                        <i class="fas fa-home"></i>
+                    </div>
+                    <h2 class="card-title">Quản lý trang chủ</h2>
+                    <p class="card-description">
+                        Cấu hình tiêu đề, nội dung giới thiệu, banner và các khu vực như tài liệu mới,
+                        bảng xếp hạng, tin tức, danh mục và diễn đàn.
+                    </p>
+                    <a asp-controller="HomepageManagement"
+                       asp-action="Index"
+                       class="card-link"
+                       aria-label="Mở quản lý trang chủ">
+                        Mở quản lý trang chủ
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="overview-card">
+                <div class="overview-card-body">
+                    <div class="icon-wrap icon-footer" aria-hidden="true">
+                        <i class="fas fa-window-maximize"></i>
+                    </div>
+                    <h2 class="card-title">Quản lý Footer</h2>
+                    <p class="card-description">
+                        Chỉnh sửa phần giới thiệu thư viện, nhóm liên kết, thông tin liên hệ,
+                        địa chỉ, số điện thoại, email và dòng bản quyền cuối trang.
+                    </p>
+                    <a asp-controller="FooterManagement"
+                       asp-action="Index"
+                       class="card-link"
+                       aria-label="Mở quản lý Footer">
+                        Mở quản lý Footer
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="overview-card">
+                <div class="overview-card-body">
+                    <div class="icon-wrap icon-theme" aria-hidden="true">
+                        <i class="fas fa-sliders-h"></i>
+                    </div>
+                    <h2 class="card-title">Giao diện chung</h2>
+                    <p class="card-description">
+                        Khu vực dự kiến để quản lý logo, màu chủ đạo và các thiết lập dùng chung
+                        cho những trang thuộc website.
+                    </p>
+                    <a asp-controller="SiteAppearance"
+                       asp-action="Settings"
+                       class="card-link"
+                       aria-label="Mở cấu hình giao diện chung">
+                        Mở cấu hình giao diện
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="info-panel mt-4" role="note">
+        <h2>
+            <i class="fas fa-info-circle me-2" aria-hidden="true"></i>
+            Lưu ý khi thay đổi giao diện
+        </h2>
+        <p>
+            Màn hình này hiện là trang tổng quan điều hướng. Các trang cấu hình chi tiết cần được
+            triển khai và kết nối với cơ chế lưu cấu hình trước khi có thể thay đổi nội dung đang
+            hiển thị trên website. Không chỉnh sửa trực tiếp dữ liệu sách, tin tức hoặc tài khoản
+            từ chức năng này.
+        </p>
+    </div>
+</div>

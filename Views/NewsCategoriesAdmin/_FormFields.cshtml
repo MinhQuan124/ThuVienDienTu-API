@@ -1,0 +1,463 @@
+﻿@model ThuVienDienTuApi.Models.ViewModels.News.NewsCategoryFormViewModel
+
+<style>
+    .news-category-page .category-section {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px;
+        background: var(--bs-body-bg, #fff);
+    }
+
+    .news-category-page .category-section-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .news-category-page .category-section-icon {
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 12px;
+        background: rgba(13, 110, 253, .09);
+        color: #0d6efd;
+        font-size: 20px;
+    }
+
+    .news-category-page .category-section-title {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .news-category-page .category-section-description {
+        color: #6c757d;
+        font-size: 13px;
+        margin-bottom: 0;
+    }
+
+    .news-category-page .form-label {
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .news-category-page .form-control {
+        min-height: 44px;
+        border-radius: 8px;
+    }
+
+    .news-category-page textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .news-category-page .input-group-text {
+        border-radius: 8px 0 0 8px;
+    }
+
+    .news-category-page .input-group .form-control {
+        border-radius: 0 8px 8px 0;
+    }
+
+    .news-category-page .form-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .12);
+    }
+
+    .news-category-page .category-status-box {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        background: var(--bs-tertiary-bg, #f8f9fa);
+    }
+
+    .news-category-page .category-counter {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .news-category-page .field-validation-error {
+        display: block;
+        margin-top: 5px;
+        font-size: 13px;
+    }
+
+    .news-category-page .validation-summary-errors {
+        margin-bottom: 24px;
+    }
+
+        .news-category-page .validation-summary-errors ul {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+
+    .news-category-page .validation-summary-valid {
+        display: none;
+    }
+
+    @@media (max-width: 767.98px) {
+        .news-category-page .category-section
+
+    {
+        padding: 16px;
+    }
+
+    .news-category-page .category-section-header {
+        gap: 10px;
+    }
+
+    .news-category-page .category-section-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+    }
+
+    }
+</style>
+
+<div class="row g-4">
+
+    <!-- THÔNG TIN DANH MỤC -->
+    <div class="col-12">
+
+        <div class="category-section">
+
+            <div class="category-section-header">
+
+                <div class="category-section-icon">
+                    <i class="bi bi-folder2-open"></i>
+                </div>
+
+                <div>
+                    <h5 class="category-section-title">
+                        Thông tin danh mục
+                    </h5>
+
+                    <p class="category-section-description">
+                        Khai báo tên, đường dẫn và mô tả danh mục.
+                    </p>
+                </div>
+
+            </div>
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger"
+                 role="alert"></div>
+
+            <div class="row g-3">
+
+                <!-- TÊN -->
+                <div class="col-12">
+
+                    <label asp-for="Name"
+                           class="form-label">
+                        Tên danh mục
+                        <span class="text-danger">*</span>
+                    </label>
+
+                    <input asp-for="Name"
+                           class="form-control"
+                           maxlength="255"
+                           required
+                           autocomplete="off"
+                           placeholder="Ví dụ: Tin hoạt động thư viện"
+                           aria-describedby="nameHelp nameCount" />
+
+                    <div class="d-flex justify-content-between
+                                align-items-start flex-wrap gap-2 mt-2">
+
+                        <div id="nameHelp"
+                             class="form-text">
+                            Tên danh mục hiển thị trên website.
+                        </div>
+
+                        <small id="nameCount"
+                               class="category-counter text-muted">
+                            0/255
+                        </small>
+
+                    </div>
+
+                    <span asp-validation-for="Name"
+                          class="text-danger small"></span>
+
+                </div>
+
+                <!-- SLUG -->
+                <div class="col-12">
+
+                    <label asp-for="Slug"
+                           class="form-label">
+                        Đường dẫn danh mục (Slug)
+                    </label>
+
+                    <div class="input-group">
+
+                        <span class="input-group-text">
+                            <i class="bi bi-link-45deg"></i>
+                        </span>
+
+                        <input asp-for="Slug"
+                               class="form-control"
+                               maxlength="300"
+                               autocomplete="off"
+                               spellcheck="false"
+                               placeholder="tin-hoat-dong-thu-vien"
+                               aria-describedby="slugHelp slugCount" />
+
+                    </div>
+
+                    <div class="d-flex justify-content-between
+                                align-items-start flex-wrap gap-2 mt-2">
+
+                        <div id="slugHelp"
+                             class="form-text">
+                            Để trống để hệ thống tự tạo từ tên danh mục.
+                        </div>
+
+                        <small id="slugCount"
+                               class="category-counter text-muted">
+                            0/300
+                        </small>
+
+                    </div>
+
+                    <span asp-validation-for="Slug"
+                          class="text-danger small"></span>
+
+                </div>
+
+                <!-- MÔ TẢ -->
+                <div class="col-12">
+
+                    <label asp-for="Description"
+                           class="form-label">
+                        Mô tả danh mục
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              maxlength="1000"
+                              placeholder="Nhập mô tả ngắn về danh mục..."
+                              aria-describedby="descriptionHelp descriptionCount"></textarea>
+
+                    <div class="d-flex justify-content-between
+                                align-items-start flex-wrap gap-2 mt-2">
+
+                        <div id="descriptionHelp"
+                             class="form-text">
+                            Mô tả giúp người quản trị hiểu rõ nội dung danh mục.
+                        </div>
+
+                        <small id="descriptionCount"
+                               class="category-counter text-muted">
+                            0/1000
+                        </small>
+
+                    </div>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger small"></span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- CẤU HÌNH HIỂN THỊ -->
+    <div class="col-12">
+
+        <div class="category-section">
+
+            <div class="category-section-header">
+
+                <div class="category-section-icon">
+                    <i class="bi bi-sliders"></i>
+                </div>
+
+                <div>
+                    <h5 class="category-section-title">
+                        Cấu hình hiển thị
+                    </h5>
+
+                    <p class="category-section-description">
+                        Thiết lập thứ tự và trạng thái hoạt động.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="row g-4">
+
+                <!-- THỨ TỰ -->
+                <div class="col-12 col-md-6">
+
+                    <label asp-for="SortOrder"
+                           class="form-label">
+                        Thứ tự hiển thị
+                    </label>
+
+                    <input asp-for="SortOrder"
+                           type="number"
+                           class="form-control"
+                           min="0"
+                           step="1"
+                           inputmode="numeric"
+                           placeholder="0" />
+
+                    <div class="form-text">
+                        Số nhỏ hơn sẽ được ưu tiên hiển thị trước.
+                    </div>
+
+                    <span asp-validation-for="SortOrder"
+                          class="text-danger small"></span>
+
+                </div>
+
+                <!-- TRẠNG THÁI -->
+                <div class="col-12 col-md-6">
+
+                    <div class="category-status-box h-100">
+
+                        <div class="form-check form-switch">
+
+                            <input asp-for="IsActive"
+                                   class="form-check-input"
+                                   role="switch" />
+
+                            <label asp-for="IsActive"
+                                   class="form-check-label fw-semibold">
+                                Danh mục đang hoạt động
+                            </label>
+
+                        </div>
+
+                        <p class="text-muted small mb-0 mt-2">
+                            Danh mục đang hoạt động có thể được hiển thị
+                            trên website dành cho người đọc.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    (function () {
+        "use strict";
+
+        const nameInput = document.getElementById("Name");
+        const slugInput = document.getElementById("Slug");
+        const descriptionInput = document.getElementById("Description");
+
+        const nameCount = document.getElementById("nameCount");
+        const slugCount = document.getElementById("slugCount");
+        const descriptionCount =
+            document.getElementById("descriptionCount");
+
+        if (!nameInput || !slugInput || !descriptionInput) {
+            return;
+        }
+
+        // Khi Edit, slug có sẵn được xem là slug thủ công.
+        let slugManuallyEdited =
+            slugInput.value.trim().length > 0;
+
+        function generateSlug(value) {
+            if (!value) {
+                return "";
+            }
+
+            return value
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/đ/g, "d")
+                .replace(/Đ/g, "D")
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")
+                .substring(0, 300)
+                .replace(/-+$/g, "");
+        }
+
+        function updateCounter(input, counter, maxLength) {
+            if (!input || !counter) {
+                return;
+            }
+
+            const length = input.value.length;
+
+            counter.textContent =
+                length + "/" + maxLength;
+
+            counter.classList.toggle(
+                "text-danger",
+                length >= maxLength
+            );
+
+            counter.classList.toggle(
+                "text-muted",
+                length < maxLength
+            );
+        }
+
+        nameInput.addEventListener("input", function () {
+
+            updateCounter(nameInput, nameCount, 255);
+
+            if (!slugManuallyEdited) {
+
+                slugInput.value =
+                    generateSlug(nameInput.value);
+
+                updateCounter(slugInput, slugCount, 300);
+            }
+
+        });
+
+        slugInput.addEventListener("input", function () {
+
+            slugManuallyEdited = true;
+
+            updateCounter(slugInput, slugCount, 300);
+
+        });
+
+        descriptionInput.addEventListener("input", function () {
+
+            updateCounter(
+                descriptionInput,
+                descriptionCount,
+                1000
+            );
+
+        });
+
+        // Khởi tạo bộ đếm khi tải trang.
+        updateCounter(nameInput, nameCount, 255);
+        updateCounter(slugInput, slugCount, 300);
+
+        updateCounter(
+            descriptionInput,
+            descriptionCount,
+            1000
+        );
+
+    })();
+</script>

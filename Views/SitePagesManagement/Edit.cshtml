@@ -1,0 +1,667 @@
+﻿@model ThuVienDienTuApi.Models.SitePage
+
+@{
+    ViewData["Title"] = "Chỉnh sửa trang nội dung";
+    Layout = "_Layout";
+}
+
+<style>
+    /* Ẩn khung thông báo khi không có lỗi */
+    .site-page-form .validation-summary:empty,
+    .site-page-form .validation-summary.validation-summary-valid {
+        display: none !important;
+    }
+
+    /* Chỉ hiện khung đỏ khi thực sự có lỗi */
+    .site-page-form .validation-summary.validation-summary-errors {
+        display: block;
+    }
+
+    .site-page-form .validation-summary ul {
+        margin-bottom: 0;
+        padding-left: 1.25rem;
+    }
+
+    .site-page-form .input-validation-error {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.12);
+    }
+
+    .site-page-form .field-validation-error {
+        display: block;
+        margin-top: 6px;
+        color: #dc3545;
+        font-size: 0.875rem;
+    }
+</style>
+
+<div class="container-fluid py-4 site-page-form">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Chỉnh sửa trang nội dung</h1>
+            <p class="text-muted mb-0">
+                Cập nhật nội dung, đường dẫn và thông tin SEO của trang.
+            </p>
+        </div>
+
+        <a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "SitePagesManagement"))"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+            Quay lại cấu hình giao diện
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string message)
+    {
+        <div class="alert alert-success" role="alert">@message</div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-3 p-md-4">
+            <form id="sitePageForm"
+                  asp-controller="SitePagesManagement"
+                  asp-action="Edit"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  autocomplete="off">
+
+                @Html.AntiForgeryToken()
+
+                <input asp-for="Id" type="hidden" />
+
+                <div asp-validation-summary="All"
+                     class="alert alert-danger validation-summary"
+                     role="alert"></div>
+
+                <div class="row g-4">
+                    <div class="col-12 col-xl-8">
+                        <div class="mb-4">
+                            <label asp-for="Title" class="form-label fw-semibold">
+                                Tiêu đề <span class="text-danger">*</span>
+                            </label>
+
+                            <input asp-for="Title"
+                                   id="Title"
+                                   class="form-control"
+                                   maxlength="200"
+                                   required />
+
+                            <span asp-validation-for="Title"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Slug" class="form-label fw-semibold">
+                                Đường dẫn (Slug) <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text">/</span>
+                                <input asp-for="Slug"
+                                       id="Slug"
+                                       class="form-control"
+                                       maxlength="200"
+                                       required
+                                       spellcheck="false" />
+                            </div>
+
+                            <div class="form-text">
+                                Thay đổi slug có thể làm thay đổi URL công khai của trang.
+                                Chỉ dùng chữ thường không dấu, số và dấu gạch ngang.
+                            </div>
+                            <div id="slugClientError" class="invalid-feedback"></div>
+
+                            <span asp-validation-for="Slug"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Summary" class="form-label fw-semibold">
+                                Mô tả ngắn
+                            </label>
+
+                            <textarea asp-for="Summary"
+                                      id="Summary"
+                                      class="form-control"
+                                      rows="3"
+                                      maxlength="1000"></textarea>
+
+                            <div class="form-text text-end">
+                                <span id="summaryCount">0</span>/1000 ký tự
+                            </div>
+
+                            <span asp-validation-for="Summary"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Content" class="form-label fw-semibold">
+                                Nội dung trang <span class="text-danger">*</span>
+                            </label>
+
+                            <textarea asp-for="Content"
+                                      id="Content"
+                                      class="d-none"
+                                      aria-hidden="true"
+                                      tabindex="-1"></textarea>
+
+                            <div id="sitePageEditor"
+                                 class="site-page-editor"
+                                 aria-label="Trình soạn thảo nội dung trang"></div>
+                            <input id="sitePageImageInput"
+                                   type="file"
+                                   accept="image/jpeg,image/png,image/gif,image/webp"
+                                   class="d-none" />
+
+                            <div class="form-text">
+                                Nội dung hiện tại sẽ được nạp vào trình soạn thảo.
+                                Có thể định dạng văn bản và chèn ảnh bằng nút hình ảnh trên toolbar.
+                                Ảnh tối đa 5 MB, được lưu riêng cho trang nội dung.
+                            </div>
+
+                            <span asp-validation-for="Content"
+                                  class="text-danger small"></span>
+
+                            <div id="editorError"
+                                 class="alert alert-warning mt-2"
+                                 role="alert"
+                                 hidden></div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <h2 class="h5 mb-3">Thông tin SEO</h2>
+
+                        <div class="mb-3">
+                            <label asp-for="MetaTitle" class="form-label">
+                                Tiêu đề SEO
+                            </label>
+
+                            <input asp-for="MetaTitle"
+                                   class="form-control"
+                                   maxlength="300" />
+
+                            <span asp-validation-for="MetaTitle"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MetaDescription" class="form-label">
+                                Mô tả SEO
+                            </label>
+
+                            <textarea asp-for="MetaDescription"
+                                      class="form-control"
+                                      rows="3"
+                                      maxlength="1000"></textarea>
+
+                            <span asp-validation-for="MetaDescription"
+                                  class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-xl-4">
+                        <div class="card border shadow-sm">
+                            <div class="card-header bg-light">
+                                <h2 class="h5 mb-0">Thông tin xuất bản</h2>
+                            </div>
+
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        Trạng thái hiện tại
+                                    </label>
+
+                                    @if (Model.IsPublished)
+                                    {
+                                        <div>
+                                            <span class="badge bg-success">
+                                                Đã xuất bản
+                                            </span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div>
+                                            <span class="badge bg-warning text-dark">
+                                                Bản nháp
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Ngày tạo</label>
+                                    <input class="form-control"
+                                           value="@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")"
+                                           readonly />
+                                </div>
+
+                                @if (Model.PublishedAt.HasValue)
+                                {
+                                    <div class="mb-3">
+                                        <label class="form-label">Ngày xuất bản</label>
+                                        <input class="form-control"
+                                               value="@Model.PublishedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")"
+                                               readonly />
+                                    </div>
+                                }
+
+                                <p class="text-muted small mb-3">
+                                    Lưu chỉnh sửa sẽ giữ nguyên trạng thái xuất bản.
+                                    Muốn xuất bản hoặc ẩn trang, hãy thao tác tại danh sách.
+                                </p>
+                                <div class="small text-muted">
+                                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+                                    Lần cập nhật gần nhất:
+                                    @Model.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <a asp-controller="SitePagesManagement"
+                       asp-action="Index"
+                       class="btn btn-light border">
+                        Hủy
+                    </a>
+
+                    <button id="saveSitePageButton"
+                            type="submit"
+                            class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                        <span id="saveSitePageText">Lưu thay đổi</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet"
+      href="@Url.Content("~/libs/quill/quill.snow.css")" />
+
+<style>
+    .site-page-form .card {
+        border-radius: 12px;
+    }
+
+    .site-page-form .form-control,
+    .site-page-form .input-group-text,
+    .site-page-form .btn {
+        border-radius: 7px;
+    }
+
+    .site-page-editor {
+        min-height: 380px;
+        background: #fff;
+    }
+
+        .site-page-editor .ql-editor {
+            min-height: 340px;
+            font-size: 16px;
+            line-height: 1.75;
+            overflow-wrap: anywhere;
+        }
+
+            .site-page-editor .ql-editor img {
+                max-width: 100%;
+                height: auto;
+            }
+
+        .site-page-editor .ql-toolbar {
+            border-radius: 7px 7px 0 0;
+        }
+
+        .site-page-editor .ql-container {
+            border-radius: 0 0 7px 7px;
+        }
+
+    #editorError[hidden] {
+        display: none !important;
+    }
+
+    .site-page-form .field-validation-error {
+        display: block;
+        margin-top: 5px;
+        font-size: .875rem;
+        color: #dc3545;
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            "use strict";
+
+            const form = document.getElementById("sitePageForm");
+            const contentInput = document.getElementById("Content");
+            const editorHost = document.getElementById("sitePageEditor");
+            const editorError = document.getElementById("editorError");
+            const saveButton = document.getElementById("saveSitePageButton");
+            const saveText = document.getElementById("saveSitePageText");
+            const summaryInput = document.getElementById("Summary");
+            const summaryCount = document.getElementById("summaryCount");
+            const titleInput = document.getElementById("Title");
+            const slugInput = document.getElementById("Slug");
+            const slugClientError = document.getElementById("slugClientError");
+            // Trang quản trị được phục vụ bởi backend; ảnh phải trỏ về backend,
+            // không để trình duyệt tự ghép đường dẫn ảnh vào localhost:3000 của frontend.
+            const backendBaseUrl = new URL('@Url.Content("~/")', window.location.origin);
+
+            if (!form || !contentInput || !editorHost) return;
+
+            let quill = null;
+            let editorReady = false;
+            let submitting = false;
+
+            function showError(message) {
+                editorError.textContent = message;
+                editorError.hidden = false;
+            }
+
+            function clearError() {
+                editorError.textContent = "";
+                editorError.hidden = true;
+            }
+
+            function updateSummaryCount() {
+                if (summaryInput && summaryCount) {
+                    summaryCount.textContent =
+                        String(summaryInput.value.length);
+                }
+            }
+
+            summaryInput?.addEventListener("input", updateSummaryCount);
+            updateSummaryCount();
+
+            function loadQuill() {
+                if (typeof window.Quill === "function") {
+                    return Promise.resolve(window.Quill);
+                }
+
+                if (window.__sitePageQuillPromise) {
+                    return window.__sitePageQuillPromise;
+                }
+
+                window.__sitePageQuillPromise = new Promise(function (resolve, reject) {
+                    const script = document.createElement("script");
+                    script.src = '@Url.Content("~/libs/quill/quill.js")';
+                    script.async = true;
+
+                    script.onload = function () {
+                        if (typeof window.Quill === "function") {
+                            resolve(window.Quill);
+                        } else {
+                            reject(new Error("Không tìm thấy Quill."));
+                        }
+                    };
+
+                    script.onerror = function () {
+                        reject(new Error("Không tải được Quill local."));
+                    };
+
+                    document.head.appendChild(script);
+                });
+
+                return window.__sitePageQuillPromise;
+            }
+
+            function getPlainText(html) {
+                const element = document.createElement("div");
+                element.innerHTML = html;
+
+                return (element.textContent || "")
+                    .replace(/\u00a0/g, " ")
+                    .trim();
+            }
+
+            // Chuẩn hóa URL ảnh trước khi đưa vào Quill/lưu DB.
+            // Ảnh tương đối như /uploads/... sẽ được lưu thành URL đầy đủ của backend.
+            function normalizeImageUrls(html) {
+                const container = document.createElement("div");
+                container.innerHTML = html || "";
+
+                container.querySelectorAll("img[src]").forEach(function (img) {
+                    const rawSrc = (img.getAttribute("src") || "").trim();
+                    if (!rawSrc || /^(data:|blob:)/i.test(rawSrc)) return;
+
+                    try {
+                        img.setAttribute("src", new URL(rawSrc, backendBaseUrl).href);
+                    } catch (error) {
+                        console.warn("Không chuẩn hóa được URL ảnh trang nội dung.", error);
+                    }
+                });
+
+                return container.innerHTML;
+            }
+
+            function syncEditorContent() {
+                if (!quill || !contentInput) return;
+                contentInput.value = normalizeImageUrls(quill.root.innerHTML);
+            }
+
+            function validateSlug() {
+                const value = (slugInput?.value || "").trim().replace(/^\/+|\/+$/g, "");
+                const valid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+
+                if (slugInput) {
+                    slugInput.classList.toggle("is-invalid", !valid);
+                    slugInput.setAttribute("aria-invalid", String(!valid));
+                }
+
+                if (slugClientError) {
+                    slugClientError.textContent = valid
+                        ? ""
+                        : "Slug chỉ được chứa chữ thường không dấu, số và dấu gạch ngang.";
+                }
+
+                return valid;
+            }
+
+            slugInput?.addEventListener("input", function () {
+                slugInput.value = slugInput.value
+                    .trim()
+                    .replace(/\s+/g, "-")
+                    .toLowerCase();
+                validateSlug();
+            });
+
+            slugInput?.addEventListener("blur", function () {
+                slugInput.value = slugInput.value.trim().replace(/^\/+|\/+$/g, "");
+                validateSlug();
+            });
+
+            async function initializeEditor() {
+                try {
+                    const Quill = await loadQuill();
+
+                    quill = new Quill(editorHost, {
+                        theme: "snow",
+                        placeholder: "Nhập nội dung trang...",
+                        modules: {
+                            toolbar: {
+                                container: [
+                                    [{ header: [1, 2, 3, false] }],
+                                    ["bold", "italic", "underline", "strike"],
+                                    [{ color: [] }, { background: [] }],
+                                    [{ align: [] }],
+                                    [{ list: "ordered" }, { list: "bullet" }],
+                                    [{ indent: "-1" }, { indent: "+1" }],
+                                    ["link", "blockquote", "image"],
+                                    ["clean"]
+                                ],
+                                handlers: {
+                                    image: function () {
+                                        const imageInput = document.getElementById("sitePageImageInput");
+                                        if (imageInput) {
+                                            imageInput.value = "";
+                                            imageInput.click();
+                                        }
+                                    }
+                                }
+                            },
+                            // Quill Resize Module v2: kéo góc để đổi kích thước ảnh.
+                            // resize.js phải được layout tải sau quill.js.
+                            resize: {
+                                modules: ["DisplaySize", "Toolbar", "Resize", "Keyboard"],
+                                parchment: {
+                                    image: {
+                                        attribute: ["width"],
+                                        limit: {
+                                            minWidth: 100
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+
+                    if (contentInput.value.trim()) {
+                        quill.clipboard.dangerouslyPasteHTML(
+                            normalizeImageUrls(contentInput.value)
+                        );
+                    }
+
+                    editorReady = true;
+                    syncEditorContent();
+
+                    quill.on("text-change", function () {
+                        syncEditorContent();
+                        clearError();
+                    });
+
+                    const imageInput = document.getElementById("sitePageImageInput");
+                    imageInput?.addEventListener("change", async function () {
+                        const file = imageInput.files && imageInput.files[0];
+                        if (!file || !quill) return;
+
+                        if (file.size > 5 * 1024 * 1024) {
+                            showError("Ảnh không được vượt quá 5 MB.");
+                            imageInput.value = "";
+                            return;
+                        }
+
+                        const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+                        if (!allowedTypes.includes(file.type)) {
+                            showError("Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WEBP.");
+                            imageInput.value = "";
+                            return;
+                        }
+
+                        const range = quill.getSelection(true) || { index: Math.max(0, quill.getLength() - 1) };
+                        const formData = new FormData();
+                        formData.append("file", file);
+
+                        const tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
+                        const headers = {};
+
+                        // ASP.NET Core mặc định đọc antiforgery token từ form field.
+                        if (tokenInput && tokenInput.value) {
+                            formData.append("__RequestVerificationToken", tokenInput.value);
+                            // Giữ header để tương thích nếu ứng dụng đã cấu hình HeaderName.
+                            headers["RequestVerificationToken"] = tokenInput.value;
+                        }
+
+                        const imageButton = editorHost.parentElement?.querySelector(".ql-image");
+                        if (imageButton) imageButton.disabled = true;
+                        clearError();
+
+                        try {
+                            const response = await fetch('@Url.Action("UploadContentImage", "SitePagesManagement")', {
+                                method: "POST",
+                                body: formData,
+                                headers: headers,
+                                credentials: "same-origin"
+                            });
+
+                            const result = await response.json().catch(function () { return {}; });
+                            const returnedUrl = result.absoluteUrl || result.url;
+                            if (!response.ok || !returnedUrl) {
+                                throw new Error(result.message || "Không thể tải ảnh lên máy chủ.");
+                            }
+
+                            // URL tương đối được resolve theo địa chỉ backend hiện tại.
+                            // URL tuyệt đối từ API được giữ nguyên.
+                            const imageUrl = new URL(returnedUrl, backendBaseUrl).href;
+                            quill.insertEmbed(range.index, "image", imageUrl, "user");
+                            quill.setSelection(range.index + 1, 0, "silent");
+                            syncEditorContent();
+                        } catch (error) {
+                            showError(error.message || "Có lỗi khi tải ảnh lên.");
+                        } finally {
+                            if (imageButton) imageButton.disabled = false;
+                            imageInput.value = "";
+                        }
+                    });
+                } catch (error) {
+                    console.error("Không thể khởi tạo SitePage Quill:", error);
+
+                    showError(
+                        "Không tải được trình soạn thảo. " +
+                        "Kiểm tra quill.js, resize.js và các CSS Quill trong wwwroot/libs/quill/."
+                    );
+                }
+            }
+
+            form.addEventListener("submit", function (event) {
+                if (submitting) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!editorReady || !quill) {
+                    event.preventDefault();
+                    showError("Trình soạn thảo chưa sẵn sàng. Vui lòng thử lại.");
+                    editorHost.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+
+                syncEditorContent();
+
+                if (!titleInput || !titleInput.value.trim()) {
+                    event.preventDefault();
+                    showError("Vui lòng nhập tiêu đề trang.");
+                    titleInput?.focus();
+                    return;
+                }
+
+                if (!slugInput || !validateSlug()) {
+                    event.preventDefault();
+                    showError("Vui lòng kiểm tra lại đường dẫn trang.");
+                    slugInput?.focus();
+                    return;
+                }
+
+                if (!getPlainText(contentInput.value) &&
+                    !/<img\b[^>]*\bsrc\s*=\s*['"][^'"]+['"]/i.test(contentInput.value)) {
+                    event.preventDefault();
+                    showError("Vui lòng nhập nội dung trang.");
+                    editorHost.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+
+                submitting = true;
+                saveButton.disabled = true;
+                saveButton.setAttribute("aria-busy", "true");
+                saveText.textContent = "Đang lưu...";
+            });
+
+            initializeEditor();
+        })();
+    </script>
+}

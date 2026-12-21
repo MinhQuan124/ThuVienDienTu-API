@@ -1,0 +1,1312 @@
+﻿@model ThuVienDienTuApi.Models.Book
+
+@{
+    var records = Model?.MarcRecords?
+        .OrderBy(x => x.SortOrder)
+        .ThenBy(x => x.Tag)
+        .ToList()
+        ?? new List<ThuVienDienTuApi.Models.MarcRecord>();
+
+    var totalFields = records.Count;
+    var totalSubfields = records.Sum(x => x.Subfields?.Count ?? 0);
+
+
+}
+
+<div id="marc21Editor"
+     data-book-id="@Model?.Id"
+     class="marc21-editor">
+
+    @* Anti-forgery token dùng cho toàn bộ AJAX CRUD *@
+    <form id="marc21AntiForgeryForm"
+          class="d-none"
+          autocomplete="off">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge bg-primary">
+                <i class="bi bi-list-ol me-1"></i>
+                @totalFields trường
+            </span>
+
+            <span class="badge bg-success">
+                <i class="bi bi-diagram-3 me-1"></i>
+                @totalSubfields trường con
+            </span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button"
+                    class="btn btn-sm btn-primary"
+                    data-marc-action="add-record">
+                <i class="bi bi-plus-lg me-1"></i>
+                Thêm trường MARC
+            </button>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    data-marc-action="reload"
+                    title="Tải lại biểu ghi MARC21">
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Tải lại
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-warning"
+                    data-marc-action="regenerate"
+                    title="Tái tạo toàn bộ biểu ghi MARC21 từ thông tin tài liệu">
+                <i class="bi bi-arrow-repeat me-1"></i>
+                Tái tạo MARC21
+            </button>
+        </div>
+    </div>
+
+    @if (records.Count == 0)
+    {
+        <div class="alert alert-warning mb-0">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            Chưa có biểu ghi MARC21.
+            <button type="button"
+                    class="btn btn-sm btn-warning ms-2"
+                    data-marc-action="add-record">
+                Thêm trường đầu tiên
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive"
+             style="max-height:650px; overflow:auto;">
+
+            <table class="table table-bordered table-hover align-middle mb-0">
+
+                <thead class="table-light sticky-top"
+                       style="z-index:2;">
+
+                    <tr>
+                        <th style="width:55px;" class="text-center">
+                            #
+                        </th>
+
+                        <th style="width:85px;">
+                            Tag
+                        </th>
+
+                        <th style="width:85px;">
+                            Chỉ thị
+                        </th>
+
+                        <th>
+                            Trường dữ liệu
+                        </th>
+
+                        <th style="width:145px;" class="text-center">
+                            Thao tác
+                        </th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+                    @{
+                        var index = 1;
+                    }
+
+                    @foreach (var record in records)
+                    {
+                        var subfields = record.Subfields?
+                        .OrderBy(x => x.SortOrder)
+                        .ToList()
+                        ?? new List<ThuVienDienTuApi.Models.MarcSubfield>();
+
+                        <tr data-record-id="@record.Id" data-sort-order="@record.SortOrder">
+
+                            <td class="text-center text-muted">
+                                @index
+                            </td>
+
+                            <td>
+                                <span class="badge bg-primary">
+                                    @record.Tag
+                                </span>
+                            </td>
+
+                            <td>
+                                <code class="fw-semibold">
+                                    @(string.IsNullOrWhiteSpace(record.Indicator1)
+                                                                ? "#"
+                                                                : record.Indicator1)
+                                    @(string.IsNullOrWhiteSpace(record.Indicator2)
+                                                                ? "#"
+                                                                : record.Indicator2)
+                        </code>
+                    </td>
+
+                            <td>
+                        @if (subfields.Count == 0)
+                                {
+                                    <span class="text-muted fst-italic">
+                                        Không có trường con
+                                    </span>
+                                }
+                                else
+                                {
+                                    foreach (var sf in subfields)
+                                    {
+                                        <div class="mb-1"
+                                             data-subfield-id="@sf.Id">
+
+                                            <code class="text-primary fw-bold me-1">
+                                                $@sf.Code
+                                            </code>
+
+                                            <span data-role="subfield-value">@sf.Value</span>
+                                        </div>
+                                    }
+                                }
+                            </td>
+
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm"
+                                     role="group"
+                                     aria-label="Thao tác MARC">
+
+                                    <button type="button"
+                                            class="btn btn-outline-primary"
+                                            data-marc-action="edit-record"
+                                            data-record-id="@record.Id"
+                                            title="Sửa trường MARC">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-outline-success"
+                                            data-marc-action="add-subfield"
+                                            data-record-id="@record.Id"
+                                            title="Thêm trường con">
+                                        <i class="bi bi-node-plus"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-outline-danger"
+                                            data-marc-action="delete-record"
+                                            data-record-id="@record.Id"
+                                            data-record-tag="@record.Tag"
+                                            title="Xóa trường MARC">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        index++;
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+    @* ================================================================
+       MODAL: THÊM / SỬA MARC RECORD
+       ================================================================ *@
+
+    <div class="modal fade"
+         id="marcRecordModal"
+         tabindex="-1"
+         aria-labelledby="marcRecordModalLabel"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title"
+                        id="marcRecordModalLabel">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        <span id="marcRecordModalTitle">
+                            Thêm trường MARC21
+                        </span>
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng"></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden"
+                           id="marcRecordId"
+                           value="" />
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-4">
+                            <label for="marcTag"
+                                   class="form-label fw-semibold">
+                                Tag
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="marcTag"
+                                   class="form-control"
+                                   maxlength="3"
+                                   inputmode="numeric"
+                                   autocomplete="off"
+                                   placeholder="Ví dụ: 245" />
+
+                            <div class="form-text">
+                                Tag MARC phải gồm đúng 3 chữ số.
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="marcIndicator1"
+                                   class="form-label fw-semibold">
+                                Chỉ thị 1
+                            </label>
+
+                            <input type="text"
+                                   id="marcIndicator1"
+                                   class="form-control"
+                                   maxlength="1"
+                                   autocomplete="off"
+                                   placeholder="#" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="marcIndicator2"
+                                   class="form-label fw-semibold">
+                                Chỉ thị 2
+                            </label>
+
+                            <input type="text"
+                                   id="marcIndicator2"
+                                   class="form-control"
+                                   maxlength="1"
+                                   autocomplete="off"
+                                   placeholder="#" />
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+
+                        <div>
+                            <h6 class="mb-0">
+                                Trường con (Subfield)
+                            </h6>
+
+                            <small class="text-muted">
+                                Mã trường con chỉ gồm 1 ký tự.
+                            </small>
+                        </div>
+
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success"
+                                id="btnAddMarcSubfield">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Thêm Subfield
+                        </button>
+
+                    </div>
+
+                    <div id="marcSubfieldsContainer">
+
+                        <div class="alert alert-light border mb-0"
+                             id="marcNoSubfieldMessage">
+                            Chưa có Subfield.
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        <i class="bi bi-x-lg me-1"></i>
+                        Hủy
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="btnSaveMarcRecord">
+                        <i class="bi bi-check-lg me-1"></i>
+                        Lưu trường MARC
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    @* ================================================================
+       MODAL: THÊM SUBFIELD NHANH
+       ================================================================ *@
+
+    <div class="modal fade"
+         id="marcSubfieldModal"
+         tabindex="-1"
+         aria-labelledby="marcSubfieldModalLabel"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title"
+                        id="marcSubfieldModalLabel">
+                        <i class="bi bi-node-plus me-2"></i>
+                        Thêm Subfield
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng"></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden"
+                           id="quickSubfieldRecordId"
+                           value="" />
+
+                    <div class="mb-3">
+
+                        <label for="quickSubfieldCode"
+                               class="form-label fw-semibold">
+                            Mã Subfield
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="text"
+                               id="quickSubfieldCode"
+                               class="form-control"
+                               maxlength="1"
+                               autocomplete="off"
+                               placeholder="Ví dụ: a" />
+
+                    </div>
+
+                    <div class="mb-0">
+
+                        <label for="quickSubfieldValue"
+                               class="form-label fw-semibold">
+                            Nội dung
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <textarea id="quickSubfieldValue"
+                                  class="form-control"
+                                  rows="4"
+                                  maxlength="4000"
+                                  placeholder="Nhập nội dung Subfield..."></textarea>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Hủy
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-success"
+                            id="btnSaveQuickSubfield">
+                        <i class="bi bi-check-lg me-1"></i>
+                        Lưu Subfield
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        /*
+         * MARC21 Editor - Production
+         *
+         * Lưu ý:
+         * - Modal thực tế của partial không dùng <form>, vì vậy JS thao tác
+         *   trực tiếp với các input theo ID hiện có.
+         * - Event delegation được gắn trên document để vẫn hoạt động tốt
+         *   khi partial được reload bằng AJAX.
+         * - Controller hiện tại:
+         *      SaveRecord([FromBody] MarcRecordRequest)
+         *      DeleteRecord(id, bookId)
+         *      SaveSubfield([FromBody] MarcSubfieldRequest, recordId, bookId)
+         *      DeleteSubfield(id, recordId, bookId)
+         *      Regenerate(bookId)
+         */
+
+        const MARC_EDITOR_SELECTOR = '#marc21Editor';
+
+        function getRoot() {
+            return document.querySelector(MARC_EDITOR_SELECTOR);
+        }
+
+        function getBookId() {
+            return getRoot()?.dataset.bookId || '';
+        }
+
+        function getToken() {
+            return getRoot()?.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        }
+
+        function getUrls() {
+            return {
+                saveRecord: '@Url.Action("SaveRecord", "Marc21")',
+                deleteRecord: '@Url.Action("DeleteRecord", "Marc21")',
+                saveSubfield: '@Url.Action("SaveSubfield", "Marc21")',
+                deleteSubfield: '@Url.Action("DeleteSubfield", "Marc21")',
+                regenerate: '@Url.Action("Regenerate", "Marc21")',
+                reload: '@Url.Action("GetMarcHtml", "Marc21")'
+            };
+        }
+
+        function getModal(id) {
+            const element = document.getElementById(id);
+
+            if (!element || !window.bootstrap?.Modal) {
+                return null;
+            }
+
+            return bootstrap.Modal.getOrCreateInstance(element);
+        }
+
+        function showSuccess(message) {
+            if (window.Swal) {
+                return Swal.fire({
+                    icon: 'success',
+                    title: 'Thành công',
+                    text: message,
+                    confirmButtonText: 'Đóng'
+                });
+            }
+
+            alert(message);
+            return Promise.resolve();
+        }
+
+        function showError(message) {
+            if (window.Swal) {
+                return Swal.fire({
+                    icon: 'error',
+                    title: 'Không thể thực hiện',
+                    text: message || 'Có lỗi xảy ra.',
+                    confirmButtonText: 'Đóng'
+                });
+            }
+
+            alert(message || 'Có lỗi xảy ra.');
+            return Promise.resolve();
+        }
+
+        async function confirmAction(options) {
+            if (window.Swal) {
+                const result = await Swal.fire({
+                    icon: 'warning',
+                    title: options.title || 'Xác nhận',
+                    html: options.html || undefined,
+                    text: options.text || undefined,
+                    showCancelButton: true,
+                    confirmButtonText: options.confirmText || 'Xác nhận',
+                    cancelButtonText: options.cancelText || 'Hủy',
+                    reverseButtons: true,
+                    focusCancel: true,
+                    allowOutsideClick: false
+                });
+
+                return result.isConfirmed;
+            }
+
+            return window.confirm(options.text || 'Bạn có chắc chắn muốn thực hiện thao tác này?');
+        }
+
+        function setButtonLoading(button, loading, text) {
+            if (!button) return;
+
+            if (loading) {
+                if (!button.dataset.originalHtml) {
+                    button.dataset.originalHtml = button.innerHTML;
+                }
+
+                button.disabled = true;
+                button.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>' +
+                    (text || 'Đang xử lý...');
+            } else {
+                button.disabled = false;
+
+                if (button.dataset.originalHtml) {
+                    button.innerHTML = button.dataset.originalHtml;
+                    delete button.dataset.originalHtml;
+                }
+            }
+        }
+
+        function toFormBody(values) {
+            const params = new URLSearchParams();
+
+            Object.entries(values).forEach(([key, value]) => {
+                if (value !== undefined && value !== null) {
+                    params.set(key, String(value));
+                }
+            });
+
+            return params;
+        }
+
+        async function request(url, options = {}) {
+            const headers = new Headers(options.headers || {});
+            const token = getToken();
+
+            if (token) {
+                headers.set('RequestVerificationToken', token);
+            }
+
+            if (!headers.has('Accept')) {
+                headers.set('Accept', 'application/json, text/plain, */*');
+            }
+
+            const response = await fetch(url, {
+                credentials: 'same-origin',
+                ...options,
+                headers
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            let data = null;
+
+            if (contentType.includes('application/json')) {
+                data = await response.json();
+            } else {
+                data = await response.text();
+            }
+
+            if (!response.ok) {
+                const message =
+                    data?.message ||
+                    data?.title ||
+                    (typeof data === 'string' && data.trim()
+                        ? data
+                        : `Yêu cầu thất bại (${response.status}).`);
+
+                throw new Error(message);
+            }
+
+            return data;
+        }
+
+        function getRecordRow(recordId) {
+            const root = getRoot();
+
+            if (!root || !recordId) return null;
+
+            return Array.from(root.querySelectorAll('tr[data-record-id]'))
+                .find(row => row.dataset.recordId === recordId) || null;
+        }
+
+        function getRecordFromRow(row) {
+            if (!row) return null;
+
+            const indicatorText = (row.querySelector('[data-role="indicators"]')?.textContent || '')
+                .replace(/\s+/g, '')
+                .trim();
+
+            const subfields = Array.from(
+                row.querySelectorAll('[data-role="subfield"]')
+            )
+                .map((element, index) => ({
+                    id: element.dataset.subfieldId || null,
+                    code: (element.querySelector('[data-role="subfield-code"]')?.textContent || '')
+                        .replace('$', '')
+                        .trim(),
+                    value: (element.querySelector('[data-role="subfield-value"]')?.textContent || '')
+                        .trim(),
+                    sortOrder: Number(element.dataset.sortOrder || index + 1)
+                }))
+                .filter(x => x.code && x.value);
+
+            return {
+                id: row.dataset.recordId || null,
+                bookId: getBookId(),
+                tag: (row.querySelector('[data-role="tag"]')?.textContent || '').trim(),
+                indicator1: indicatorText.charAt(0) || '#',
+                indicator2: indicatorText.charAt(1) || '#',
+                sortOrder: Number(row.dataset.sortOrder || 1),
+                subfields
+            };
+        }
+
+        function setRecordModalTitle(isEdit) {
+            const title = document.getElementById('marcRecordModalTitle');
+
+            if (title) {
+                title.textContent = isEdit
+                    ? 'Sửa trường MARC21'
+                    : 'Thêm trường MARC21';
+            }
+        }
+
+        function clearRecordModal() {
+            const id = document.getElementById('marcRecordId');
+            const tag = document.getElementById('marcTag');
+            const indicator1 = document.getElementById('marcIndicator1');
+            const indicator2 = document.getElementById('marcIndicator2');
+            const container = document.getElementById('marcSubfieldsContainer');
+
+            if (id) id.value = '';
+            if (tag) tag.value = '';
+            if (indicator1) indicator1.value = '#';
+            if (indicator2) indicator2.value = '#';
+
+            if (container) {
+                container.innerHTML = `
+                    <div class="alert alert-light border mb-0" id="marcNoSubfieldMessage">
+                        Chưa có Subfield.
+                    </div>`;
+            }
+        }
+
+        function escapeAttribute(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function appendEditorSubfield(subfield = {}, index = 0) {
+            const container = document.getElementById('marcSubfieldsContainer');
+
+            if (!container) return;
+
+            document.getElementById('marcNoSubfieldMessage')?.remove();
+
+            const row = document.createElement('div');
+
+            row.className = 'marc-editor-subfield border rounded p-2 mb-2';
+            row.dataset.subfieldId = subfield.id || '';
+            row.dataset.sortOrder = String(subfield.sortOrder ?? index + 1);
+
+            row.innerHTML = `
+                <div class="row g-2 align-items-center">
+                    <div class="col-2 col-md-1">
+                        <label class="form-label small mb-1">Mã</label>
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               data-editor-field="code"
+                               maxlength="1"
+                               value="${escapeAttribute(subfield.code || '')}"
+                               autocomplete="off">
+                    </div>
+
+                    <div class="col-8 col-md-10">
+                        <label class="form-label small mb-1">Nội dung</label>
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               data-editor-field="value"
+                               value="${escapeAttribute(subfield.value || '')}"
+                               autocomplete="off">
+                    </div>
+
+                    <div class="col-2 col-md-1 d-flex align-items-end justify-content-end">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger"
+                                data-editor-action="remove-subfield"
+                                title="Xóa Subfield">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>`;
+
+            container.appendChild(row);
+        }
+
+        function openRecordModal(record = null) {
+            const modal = getModal('marcRecordModal');
+
+            if (!modal) {
+                showError('Không tìm thấy Bootstrap Modal MARC.');
+                return;
+            }
+
+            clearRecordModal();
+
+            const isEdit = !!record?.id;
+
+            setRecordModalTitle(isEdit);
+
+            document.getElementById('marcRecordId').value = record?.id || '';
+            document.getElementById('marcTag').value = record?.tag || '';
+            document.getElementById('marcIndicator1').value =
+                record?.indicator1 || '#';
+            document.getElementById('marcIndicator2').value =
+                record?.indicator2 || '#';
+
+            (record?.subfields || []).forEach((subfield, index) => {
+                appendEditorSubfield(subfield, index);
+            });
+
+            modal.show();
+
+            setTimeout(() => {
+                document.getElementById('marcTag')?.focus();
+            }, 250);
+        }
+
+        function collectRecordFromModal() {
+            const bookId = getBookId();
+
+            const id = document.getElementById('marcRecordId')?.value.trim() || null;
+            const tag = document.getElementById('marcTag')?.value.trim() || '';
+            const indicator1 =
+                document.getElementById('marcIndicator1')?.value.trim() || '#';
+            const indicator2 =
+                document.getElementById('marcIndicator2')?.value.trim() || '#';
+
+            const subfields = Array.from(
+                document.querySelectorAll('#marcSubfieldsContainer .marc-editor-subfield')
+            )
+                .map((row, index) => ({
+                    Id: row.dataset.subfieldId || null,
+                    Code: row.querySelector('[data-editor-field="code"]')?.value.trim() || '',
+                    Value: row.querySelector('[data-editor-field="value"]')?.value.trim() || '',
+                    SortOrder: index + 1
+                }))
+                .filter(x => x.Code || x.Value);
+
+            let sortOrder = 1;
+
+            if (id) {
+                const row = getRecordRow(id);
+                sortOrder = Number(row?.dataset.sortOrder || 1);
+            } else {
+                const root = getRoot();
+                sortOrder =
+                    (root?.querySelectorAll('tr[data-record-id]').length || 0) + 1;
+            }
+
+            return {
+                Id: id,
+                BookId: bookId,
+                Tag: tag,
+                Indicator1: indicator1,
+                Indicator2: indicator2,
+                SortOrder: sortOrder,
+                Subfields: subfields
+            };
+        }
+
+        async function saveRecord() {
+            const bookId = getBookId();
+
+            if (!bookId) {
+                await showError('Không xác định được mã tài liệu.');
+                return;
+            }
+
+            const record = collectRecordFromModal();
+
+            if (!/^\d{3}$/.test(record.Tag)) {
+                await showError('Tag MARC phải gồm đúng 3 chữ số.');
+                return;
+            }
+
+            if (record.Indicator1.length !== 1 || record.Indicator2.length !== 1) {
+                await showError('Mỗi chỉ thị MARC phải gồm đúng 1 ký tự.');
+                return;
+            }
+
+            for (const item of record.Subfields) {
+                if (item.Code.length !== 1) {
+                    await showError('Mã Subfield phải gồm đúng 1 ký tự.');
+                    return;
+                }
+
+                if (!item.Value) {
+                    await showError(`Subfield $${item.Code} chưa có nội dung.`);
+                    return;
+                }
+            }
+
+            const button = document.getElementById('btnSaveMarcRecord');
+            const modal = getModal('marcRecordModal');
+
+            setButtonLoading(button, true, 'Đang lưu...');
+
+            try {
+                const data = await request(getUrls().saveRecord, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json; charset=UTF-8'
+                    },
+                    body: JSON.stringify(record)
+                });
+
+                modal?.hide();
+
+                await showSuccess(
+                    data?.message || 'Đã lưu trường MARC21.'
+                );
+
+                await reloadMarc();
+            } catch (error) {
+                console.error('Save MARC record error:', error);
+                await showError(error.message);
+            } finally {
+                setButtonLoading(button, false);
+            }
+        }
+
+        async function deleteRecord(recordId, button) {
+            const bookId = getBookId();
+
+            if (!recordId || !bookId) {
+                await showError('Thiếu thông tin trường MARC.');
+                return;
+            }
+
+            const confirmed = await confirmAction({
+                title: 'Xóa trường MARC21?',
+                text: 'Trường MARC và toàn bộ Subfield bên trong sẽ bị xóa.',
+                confirmText: 'Xóa trường',
+                cancelText: 'Hủy'
+            });
+
+            if (!confirmed) return;
+
+            setButtonLoading(button, true, 'Đang xóa...');
+
+            try {
+                const data = await request(getUrls().deleteRecord, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type':
+                            'application/x-www-form-urlencoded; charset=UTF-8'
+                    },
+                    body: toFormBody({
+                        id: recordId,
+                        bookId
+                    })
+                });
+
+                await showSuccess(
+                    data?.message || 'Đã xóa trường MARC21.'
+                );
+
+                await reloadMarc();
+            } catch (error) {
+                console.error('Delete MARC record error:', error);
+                await showError(error.message);
+            } finally {
+                setButtonLoading(button, false);
+            }
+        }
+
+        function getNextSubfieldSortOrder(recordId) {
+            const row = getRecordRow(recordId);
+
+            if (!row) return 1;
+
+            return row.querySelectorAll('[data-role="subfield"]').length + 1;
+        }
+
+        function openQuickSubfieldModal(recordId) {
+            const modal = getModal('marcSubfieldModal');
+
+            if (!modal) {
+                showError('Không tìm thấy Bootstrap Modal Subfield.');
+                return;
+            }
+
+            document.getElementById('quickSubfieldRecordId').value = recordId;
+            document.getElementById('quickSubfieldCode').value = '';
+            document.getElementById('quickSubfieldValue').value = '';
+
+            modal.show();
+
+            setTimeout(() => {
+                document.getElementById('quickSubfieldCode')?.focus();
+            }, 250);
+        }
+
+        async function saveQuickSubfield() {
+            const recordId =
+                document.getElementById('quickSubfieldRecordId')?.value.trim() || '';
+
+            const bookId = getBookId();
+
+            const code =
+                document.getElementById('quickSubfieldCode')?.value.trim() || '';
+
+            const value =
+                document.getElementById('quickSubfieldValue')?.value.trim() || '';
+
+            if (!recordId) {
+                await showError('Thiếu mã trường MARC.');
+                return;
+            }
+
+            if (code.length !== 1) {
+                await showError('Mã Subfield phải gồm đúng 1 ký tự.');
+                return;
+            }
+
+            if (!value) {
+                await showError('Nội dung Subfield không được để trống.');
+                return;
+            }
+
+            const button = document.getElementById('btnSaveQuickSubfield');
+            const modal = getModal('marcSubfieldModal');
+
+            setButtonLoading(button, true, 'Đang lưu...');
+
+            try {
+                const params = new URLSearchParams({
+                    recordId,
+                    bookId
+                });
+
+                const data = await request(
+                    `${getUrls().saveSubfield}?${params.toString()}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type':
+                                'application/json; charset=UTF-8'
+                        },
+                        body: JSON.stringify({
+                            Id: null,
+                            Code: code,
+                            Value: value,
+                            SortOrder: getNextSubfieldSortOrder(recordId)
+                        })
+                    }
+                );
+
+                modal?.hide();
+
+                await showSuccess(
+                    data?.message || 'Đã thêm Subfield.'
+                );
+
+                await reloadMarc();
+            } catch (error) {
+                console.error('Save Subfield error:', error);
+                await showError(error.message);
+            } finally {
+                setButtonLoading(button, false);
+            }
+        }
+
+        async function regenerateMarc() {
+            const bookId = getBookId();
+
+            if (!bookId) {
+                await showError('Không xác định được mã tài liệu.');
+                return;
+            }
+
+            const confirmed = await confirmAction({
+                title: 'Tái tạo biểu ghi MARC21?',
+                html:
+                    '<div class="text-start">' +
+                    '<p class="mb-2">Hệ thống sẽ <strong>xóa toàn bộ MARC21 hiện tại</strong> và tạo lại từ thông tin tài liệu.</p>' +
+                    '<p class="mb-0 text-danger"><strong>Lưu ý:</strong> mọi chỉnh sửa MARC thủ công hiện tại sẽ bị mất.</p>' +
+                    '</div>',
+                confirmText: 'Tái tạo MARC21',
+                cancelText: 'Hủy'
+            });
+
+            if (!confirmed) return;
+
+            const button = getRoot()?.querySelector(
+                '[data-marc-action="regenerate"]'
+            );
+
+            setButtonLoading(button, true, 'Đang tái tạo...');
+
+            try {
+                const data = await request(getUrls().regenerate, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type':
+                            'application/x-www-form-urlencoded; charset=UTF-8'
+                    },
+                    body: toFormBody({ bookId })
+                });
+
+                await showSuccess(
+                    data?.message ||
+                    'Đã tái tạo biểu ghi MARC21 thành công.'
+                );
+
+                await reloadMarc();
+            } catch (error) {
+                console.error('Regenerate MARC error:', error);
+                await showError(error.message);
+            } finally {
+                setButtonLoading(button, false);
+            }
+        }
+
+        async function reloadMarc() {
+            const root = getRoot();
+            const bookId = getBookId();
+
+            if (!root || !bookId) {
+                await showError('Không xác định được mã tài liệu.');
+                return;
+            }
+
+            const button = root.querySelector(
+                '[data-marc-action="reload"]'
+            );
+
+            setButtonLoading(button, true, 'Đang tải...');
+
+            try {
+                const separator =
+                    getUrls().reload.includes('?') ? '&' : '?';
+
+                const response = await fetch(
+                    `${getUrls().reload}${separator}bookId=${encodeURIComponent(bookId)}`,
+                    {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: {
+                            Accept: 'text/html'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        `Không thể tải lại MARC21 (${response.status}).`
+                    );
+                }
+
+                const html = await response.text();
+
+                const parsed = new DOMParser()
+                    .parseFromString(html, 'text/html');
+
+                const newRoot =
+                    parsed.querySelector('#marc21Editor');
+
+                if (!newRoot) {
+                    throw new Error(
+                        'Dữ liệu MARC21 trả về không hợp lệ.'
+                    );
+                }
+
+                root.replaceWith(newRoot);
+
+                // Nếu script của partial không được browser thực thi khi
+                // chèn AJAX, event delegation toàn cục bên dưới vẫn tiếp tục.
+                if (window.initMarc21Editor) {
+                    window.initMarc21Editor(newRoot);
+                }
+            } catch (error) {
+                console.error('Reload MARC error:', error);
+                await showError(error.message);
+            } finally {
+                // Button cũ có thể đã bị replace; nếu còn trong DOM thì restore.
+                if (button?.isConnected) {
+                    setButtonLoading(button, false);
+                }
+            }
+        }
+
+        /*
+         * Event delegation toàn cục.
+         * Đây là phần quan trọng để các nút vẫn click được ngay cả khi
+         * _Marc21Partial.cshtml được render/chèn lại bằng AJAX.
+         */
+        if (!window.__marc21GlobalEventsBound) {
+            window.__marc21GlobalEventsBound = true;
+
+            document.addEventListener('click', async function (event) {
+                const button = event.target.closest(
+                    '[data-marc-action], [data-editor-action]'
+                );
+
+                if (!button) return;
+
+                const root = getRoot();
+
+                if (!root || !root.contains(button)) return;
+
+                const action = button.dataset.marcAction;
+
+                try {
+                    if (action === 'add-record') {
+                        event.preventDefault();
+
+                        openRecordModal(null);
+                        return;
+                    }
+
+                    if (action === 'reload') {
+                        event.preventDefault();
+
+                        await reloadMarc();
+                        return;
+                    }
+
+                    if (action === 'regenerate') {
+                        event.preventDefault();
+
+                        await regenerateMarc();
+                        return;
+                    }
+
+                    if (action === 'edit-record') {
+                        event.preventDefault();
+
+                        const record = getRecordFromRow(
+                            getRecordRow(button.dataset.recordId)
+                        );
+
+                        if (!record) {
+                            await showError(
+                                'Không đọc được dữ liệu trường MARC.'
+                            );
+                            return;
+                        }
+
+                        openRecordModal(record);
+                        return;
+                    }
+
+                    if (action === 'delete-record') {
+                        event.preventDefault();
+
+                        await deleteRecord(
+                            button.dataset.recordId,
+                            button
+                        );
+                        return;
+                    }
+
+                    if (action === 'add-subfield') {
+                        event.preventDefault();
+
+                        openQuickSubfieldModal(
+                            button.dataset.recordId
+                        );
+                        return;
+                    }
+
+                    if (button.dataset.editorAction === 'remove-subfield') {
+                        event.preventDefault();
+
+                        button.closest('.marc-editor-subfield')?.remove();
+
+                        const container =
+                            document.getElementById('marcSubfieldsContainer');
+
+                        if (container && !container.querySelector('.marc-editor-subfield')) {
+                            container.innerHTML = `
+                                <div class="alert alert-light border mb-0"
+                                     id="marcNoSubfieldMessage">
+                                    Chưa có Subfield.
+                                </div>`;
+                        }
+                    }
+                } catch (error) {
+                    console.error('MARC21 UI error:', error);
+                    await showError(
+                        error.message || 'Có lỗi xảy ra.'
+                    );
+                }
+            });
+
+            document.addEventListener('click', async function (event) {
+                const button = event.target.closest('#btnAddMarcSubfield');
+
+                if (!button) return;
+
+                event.preventDefault();
+
+                appendEditorSubfield({}, document.querySelectorAll(
+                    '#marcSubfieldsContainer .marc-editor-subfield'
+                ).length);
+            });
+
+            document.addEventListener('click', async function (event) {
+                const button = event.target.closest('#btnSaveMarcRecord');
+
+                if (!button) return;
+
+                event.preventDefault();
+
+                await saveRecord();
+            });
+
+            document.addEventListener('click', async function (event) {
+                const button = event.target.closest('#btnSaveQuickSubfield');
+
+                if (!button) return;
+
+                event.preventDefault();
+
+                await saveQuickSubfield();
+            });
+        }
+
+        /*
+         * Public initializer để trang cha có thể gọi sau khi inject partial:
+         *     window.initMarc21Editor(newRoot);
+         *
+         * Event delegation toàn cục không phụ thuộc initializer này,
+         * nhưng giữ lại API để tương thích với code hiện tại.
+         */
+        window.initMarc21Editor = function (targetRoot) {
+            const root = targetRoot || getRoot();
+
+            if (!root) return;
+
+            root.dataset.marcInitialized = '1';
+        };
+
+        window.initMarc21Editor(getRoot());
+    })();
+</script>

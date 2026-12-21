@@ -1,0 +1,372 @@
+﻿@using ThuVienDienTuApi.Models.Audit
+@model SystemUpdateLog
+
+@{
+    ViewData["Title"] = "Chi tiết cập nhật hệ thống";
+
+    var statusText = Model.Status == "Success"
+        ? "Thành công"
+        : Model.Status == "Failed"
+            ? "Thất bại"
+            : "Một phần";
+
+    var statusClass = Model.Status == "Success"
+        ? "status-success"
+        : Model.Status == "Failed"
+            ? "status-failed"
+            : "status-partial";
+
+    // Chuyển mã nhóm sang tên tiếng Việt để hiển thị
+    string GetCategoryName(string? category)
+    {
+        return category switch
+        {
+            "Backend" => "Máy chủ (Backend)",
+            "Frontend" => "Giao diện người dùng",
+            "Database" => "Cơ sở dữ liệu",
+            "UI/UX" => "Giao diện và trải nghiệm",
+            "Security" => "Bảo mật",
+            "Configuration" => "Cấu hình",
+            "Other" => "Khác",
+            _ => string.IsNullOrWhiteSpace(category) ? "Không xác định" : category
+        };
+    }
+}
+
+<style>
+    .update-detail-page {
+        padding-bottom: 24px;
+    }
+
+    .detail-card {
+        background: #fff;
+        border: 1px solid #e9edf3;
+        border-radius: 12px;
+        box-shadow: 0 3px 14px rgba(15, 23, 42, .045);
+        margin-bottom: 20px;
+    }
+
+    .detail-card-header {
+        padding: 17px 20px;
+        border-bottom: 1px solid #edf0f4;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .detail-card-body {
+        padding: 20px;
+    }
+
+    .detail-title {
+        font-size: 21px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .detail-subtitle {
+        font-size: 13px;
+        color: #64748b;
+        margin-top: 5px;
+    }
+
+    .detail-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 6px;
+    }
+
+    .detail-value {
+        font-size: 14px;
+        color: #1e293b;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    .detail-info-item {
+        padding: 13px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+        .detail-info-item:last-child {
+            border-bottom: 0;
+        }
+
+    .detail-version {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 7px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .detail-badge {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .status-success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-failed {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-partial {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .detail-content {
+        color: #334155;
+        font-size: 14px;
+        line-height: 1.75;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .detail-empty {
+        color: #94a3b8;
+        font-style: italic;
+    }
+
+    .detail-meta {
+        background: #f8fafc;
+        border: 1px solid #edf0f4;
+        border-radius: 9px;
+        padding: 14px;
+    }
+
+    .btn-update-light {
+        background: #fff;
+        color: #475569;
+        border: 1px solid #dbe2ea;
+        border-radius: 8px;
+        font-size: 13px;
+        padding: 9px 14px;
+        text-decoration: none;
+    }
+
+        .btn-update-light:hover {
+            background: #f8fafc;
+            color: #334155;
+        }
+
+    @@media (max-width: 767px) {
+        .detail-card-body {
+            padding: 15px;
+        }
+
+        .detail-card-header {
+            padding: 15px;
+        }
+
+        .detail-title {
+            font-size: 18px;
+        }
+    }
+</style>
+
+<div class="update-detail-page">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="detail-title">
+                <i class="fas fa-file-alt text-primary me-2"></i>
+                Chi tiết cập nhật hệ thống
+            </h4>
+
+            <div class="detail-subtitle">
+                Thông tin chi tiết của lần triển khai đã được ghi nhận.
+            </div>
+        </div>
+
+        <a asp-controller="SystemUpdateLogs"
+           asp-action="Index"
+           class="btn-update-light">
+            <i class="fas fa-arrow-left me-1"></i>
+            Quay lại danh sách
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            @TempData["Info"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="detail-card">
+        <div class="detail-card-header">
+            <i class="fas fa-info-circle text-primary me-2"></i>
+            Tổng quan lần cập nhật
+        </div>
+
+        <div class="detail-card-body">
+            <div class="row g-4">
+
+                <div class="col-lg-8">
+                    <div class="detail-label">Tiêu đề cập nhật</div>
+                    <div class="detail-value fs-5 fw-bold">@Model.Title</div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="detail-label">Phiên bản</div>
+                    <span class="detail-version">@Model.Version</span>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Nhóm cập nhật</div>
+                    <div class="detail-value">@GetCategoryName(Model.Category)</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Trạng thái triển khai</div>
+                    <span class="detail-badge @statusClass">@statusText</span>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Thời gian triển khai</div>
+                    <div class="detail-value">
+                        @Model.DeployedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")
+                    </div>
+                    <div class="text-muted small">Giờ Việt Nam (UTC+7)</div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-card-header">
+            <i class="fas fa-align-left text-primary me-2"></i>
+            Nội dung cập nhật
+        </div>
+
+        <div class="detail-card-body">
+            <div class="detail-content">@Model.Description</div>
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-card-header">
+            <i class="fas fa-code text-primary me-2"></i>
+            Chức năng và tệp đã cập nhật
+        </div>
+
+        <div class="detail-card-body">
+            @if (!string.IsNullOrWhiteSpace(Model.ChangedItems))
+            {
+                <div class="detail-content">@Model.ChangedItems</div>
+            }
+            else
+            {
+                <div class="detail-empty">Không có thông tin chi tiết.</div>
+            }
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-card-header">
+            <i class="fas fa-user-clock text-primary me-2"></i>
+            Thông tin ghi nhận
+        </div>
+
+        <div class="detail-card-body">
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <div class="detail-meta h-100">
+                        <div class="detail-label">Người triển khai</div>
+                        <div class="detail-value">
+                            @(string.IsNullOrWhiteSpace(Model.DeployedByName)
+                                ? "Không xác định"
+                                : Model.DeployedByName)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-meta h-100">
+                        <div class="detail-label">Mã tài khoản triển khai</div>
+                        <div class="detail-value">
+                            @(string.IsNullOrWhiteSpace(Model.DeployedBy)
+                                ? "Không có thông tin"
+                                : Model.DeployedBy)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-meta h-100">
+                        <div class="detail-label">Thời điểm tạo nhật ký</div>
+                        <div class="detail-value">
+                            @Model.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")
+                        </div>
+                        <div class="text-muted small">Giờ Việt Nam (UTC+7)</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-meta h-100">
+                        <div class="detail-label">Mã nhật ký</div>
+                        <div class="detail-value">#@Model.Id</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-3">
+                <div class="detail-label">Ghi chú</div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <div class="detail-content">@Model.Notes</div>
+                }
+                else
+                {
+                    <div class="detail-empty">Không có ghi chú.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end">
+        <a asp-controller="SystemUpdateLogs"
+           asp-action="Index"
+           class="btn-update-light">
+            <i class="fas fa-arrow-left me-1"></i>
+            Quay lại danh sách
+        </a>
+    </div>
+
+</div>

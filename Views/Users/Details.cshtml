@@ -1,0 +1,1347 @@
+﻿@model ThuVienDienTuApi.Models.User
+
+@{
+    ViewData["Title"] = "Chi tiết bạn đọc";
+
+    // ============================================================
+    // THỜI GIAN
+    // ============================================================
+
+    var createdAtText =
+        Model.CreatedAt.ToLocalTime()
+            .ToString("dd/MM/yyyy HH:mm");
+
+    var updatedAtText =
+        Model.UpdatedAt.HasValue
+            ? Model.UpdatedAt.Value
+                .ToLocalTime()
+                .ToString("dd/MM/yyyy HH:mm")
+            : "-";
+
+    // ============================================================
+    // HIỂN THỊ VAI TRÒ TIẾNG VIỆT
+    //
+    // Không đổi giá trị Role trong database.
+    // Database vẫn:
+    // User / Staff / Admin
+    //
+    // Chỉ chuyển sang tiếng Việt khi hiển thị.
+    // ============================================================
+
+    var roleText = Model.Role switch
+    {
+        "User" => "Bạn đọc",
+        "Staff" => "Cán bộ",
+        "Admin" => "Quản trị viên",
+        _ => Model.Role
+    };
+
+    var roleClass = Model.Role switch
+    {
+        "User" => "bg-info text-dark",
+        "Staff" => "bg-primary",
+        "Admin" => "bg-dark",
+        _ => "bg-secondary"
+    };
+
+    // ============================================================
+    // TRẠNG THÁI TÀI KHOẢN
+    // ============================================================
+
+    var statusText = Model.Status switch
+    {
+        "Pending" => "Đang hoạt động",
+        "Approved" => "Đang hoạt động",
+        "Locked" => "Bị khóa",
+        "Deleted" => "Đã vô hiệu hóa",
+        "Rejected" => "Không hoạt động",
+        _ => Model.Status
+    };
+
+    var statusClass = Model.Status switch
+    {
+        "Pending" => "status-approved",
+        "Approved" => "status-approved",
+        "Locked" => "status-locked",
+        "Deleted" => "status-deleted",
+        "Rejected" => "status-default",
+        _ => "status-default"
+    };
+
+    var isDeleted = Model.Status == "Deleted";
+    var isLocked = Model.Status == "Locked";
+    var isActiveAccount = Model.Status == "Approved" || Model.Status == "Pending";
+
+    // Hoạt động đọc sách
+    var readingRecords = ViewBag.ReadingRecords as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+    int totalReadBooks = ViewBag.TotalReadBooks ?? 0;
+    int currentlyReadingCount = ViewBag.CurrentlyReadingCount ?? 0;
+    int endedReadingCount = ViewBag.EndedReadingCount ?? 0;
+
+}
+
+<style>
+    .user-detail-page {
+        padding-bottom: 30px;
+    }
+
+    .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .detail-title {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .detail-subtitle {
+        margin-top: 5px;
+        color: #6b7280;
+        font-size: 0.9rem;
+    }
+
+    .detail-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
+        overflow: hidden;
+    }
+
+    .detail-card-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #f9fafb;
+    }
+
+    .detail-card-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #374151;
+    }
+
+    .detail-card-body {
+        padding: 20px;
+    }
+
+    .profile-box {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 20px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .profile-avatar {
+        width: 64px;
+        height: 64px;
+        flex: 0 0 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 50%;
+        background: #eef2ff;
+        color: #4f46e5;
+        font-size: 25px;
+    }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .profile-name {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #111827;
+    }
+
+    .profile-email {
+        margin-top: 3px;
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+
+    .profile-id {
+        margin-top: 3px;
+        color: #9ca3af;
+        font-size: 0.75rem;
+    }
+
+    .info-table {
+        margin: 0;
+    }
+
+        .info-table th {
+            width: 180px;
+            padding: 10px 0;
+            color: #6b7280;
+            font-size: 0.85rem;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+
+        .info-table td {
+            padding: 10px 0;
+            color: #1f2937;
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 650;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-approved {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-locked {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .status-deleted {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-default {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .action-card {
+        margin-top: 20px;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
+    }
+
+    .action-card-body {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 18px 20px;
+    }
+
+    .action-description {
+        width: 100%;
+        margin-bottom: 4px;
+        color: #6b7280;
+        font-size: 0.84rem;
+    }
+
+    .alert {
+        border-radius: 10px;
+    }
+
+    .modal-warning {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fff7ed;
+        color: #9a3412;
+        font-size: 0.88rem;
+    }
+
+    .modal-danger {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fef2f2;
+        color: #991b1b;
+        font-size: 0.88rem;
+    }
+
+    .modal-success {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f0fdf4;
+        color: #166534;
+        font-size: 0.88rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .detail-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .info-table th {
+            width: 145px;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .detail-title {
+            font-size: 1.2rem;
+        }
+
+        .detail-card-body {
+            padding: 15px;
+        }
+
+        .info-table th {
+            width: 125px;
+        }
+
+        .info-table th,
+        .info-table td {
+            font-size: 0.82rem;
+        }
+
+        .action-card-body {
+            padding: 15px;
+        }
+
+            .action-card-body .btn {
+                width: 100%;
+            }
+    }
+
+    /* =========================================================
+           READING ACTIVITY
+           ========================================================= */
+    .reading-section {
+        margin-top: 24px;
+    }
+
+    .reading-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .reading-stat {
+        padding: 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .reading-stat-label {
+        color: #6b7280;
+        font-size: .82rem;
+        margin-bottom: 7px;
+    }
+
+    .reading-stat-value {
+        color: #111827;
+        font-size: 1.5rem;
+        font-weight: 750;
+    }
+
+    .reading-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .reading-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 15px;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .reading-item-icon {
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 20px;
+    }
+
+    .reading-book-title {
+        color: #111827;
+        font-weight: 700;
+        margin-bottom: 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .reading-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px 16px;
+        color: #6b7280;
+        font-size: .82rem;
+    }
+
+    .reading-empty {
+        padding: 35px 20px;
+        text-align: center;
+        color: #9ca3af;
+        border: 1px dashed #d1d5db;
+        border-radius: 12px;
+        background: #fafafa;
+    }
+
+    @@media (max-width: 576px) {
+        .reading-stat-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .reading-item {
+            padding: 12px;
+        }
+    }
+</style>
+
+<div class="container-fluid user-detail-page">
+
+    <!-- =========================================================
+         HEADER
+         ========================================================= -->
+
+    <div class="detail-header">
+
+        <div>
+            <h1 class="detail-title">
+                <i class="bi bi-person-vcard me-2"></i>
+                Chi tiết bạn đọc
+            </h1>
+
+            <div class="detail-subtitle">
+                Xem thông tin và quản lý tài khoản bạn đọc
+            </div>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Quay lại danh sách
+
+        </a>
+
+    </div>
+
+
+    <!-- =========================================================
+         TEMP DATA
+         ========================================================= -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4"
+             role="alert">
+
+            <i class="bi bi-check-circle me-2"></i>
+
+            @TempData["Success"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle me-2"></i>
+
+            @TempData["Error"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+
+    <!-- =========================================================
+         THÔNG TIN BẠN ĐỌC
+         ========================================================= -->
+
+    <div class="detail-card shadow-sm">
+
+        <div class="detail-card-header">
+
+            <h2 class="detail-card-title">
+                <i class="bi bi-person-lines-fill me-2"></i>
+                Thông tin bạn đọc
+            </h2>
+
+        </div>
+
+
+        <div class="detail-card-body">
+
+            <div class="row g-4">
+
+                <!-- =================================================
+                     THÔNG TIN
+                     ================================================= -->
+
+                <div class="col-lg-7">
+
+                    <div class="profile-box">
+
+                        <div class="profile-avatar">
+
+                            @if (!string.IsNullOrWhiteSpace(Model.Avatar))
+                            {
+                                <img src="@Model.Avatar"
+                                     alt="@Model.FullName" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-person"></i>
+                            }
+
+                        </div>
+
+                        <div>
+
+                            <div class="profile-name">
+                                @Model.FullName
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(Model.Email))
+                            {
+                                <div class="profile-email">
+                                    <i class="bi bi-envelope me-1"></i>
+                                    @Model.Email
+                                </div>
+                            }
+
+                            <div class="profile-id">
+                                Mã tài khoản: @Model.Id
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <table class="table table-borderless info-table">
+
+                        <tbody>
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-person me-2"></i>
+                                    Họ và tên
+                                </th>
+
+                                <td class="fw-semibold">
+                                    @Model.FullName
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <i class="bi bi-phone me-2"></i>
+                                    Số điện thoại
+                                </th>
+
+                                <td>
+                                    @Model.PhoneNumber
+                                </td>
+                            </tr>
+
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-envelope me-2"></i>
+                                    Email
+                                </th>
+
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(Model.Email)
+                                                                        ? "-"
+                                                                        : Model.Email)
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <i class="bi bi-file-earmark-check me-2"></i>
+                                    Điều khoản
+                                </th>
+                                <td>
+                                    @if (Model.TermsAccepted)
+                                    {
+                                        <span class="text-success">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            Đã đồng ý
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            Chưa ghi nhận
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-calendar-check me-2"></i>
+                                    Thời điểm đồng ý
+                                </th>
+                                <td>
+                                    @if (Model.TermsAcceptedAt.HasValue)
+                                    {
+                                        @(Model.TermsAcceptedAt.Value
+                                            .ToLocalTime()
+                                            .ToString("dd/MM/yyyy HH:mm"))
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-tag me-2"></i>
+                                    Phiên bản điều khoản
+                                </th>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(Model.TermsVersion)
+                                        ? "-"
+                                        : Model.TermsVersion)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-shield-check me-2"></i>
+                                    Vai trò
+                                </th>
+
+                                <td>
+                                    <span class="badge @roleClass">
+                                        @roleText
+                                    </span>
+                                </td>
+                            </tr>
+
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-circle-half me-2"></i>
+                                    Trạng thái
+                                </th>
+
+                                <td>
+
+                                    <span class="status-badge @statusClass">
+                                        @if (Model.Status == "Locked")
+                                        {
+                                            <i class="bi bi-lock"></i>
+                                        }
+                                        else if (Model.Status == "Deleted")
+                                        {
+                                            <i class="bi bi-x-circle"></i>
+                                        }
+                                        else if (isActiveAccount)
+                                        {
+                                            <i class="bi bi-check-circle"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-info-circle"></i>
+                                        }
+
+                                        @statusText
+
+                                    </span>
+
+                                </td>
+                            </tr>
+
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-calendar-plus me-2"></i>
+                                    Ngày đăng ký
+                                </th>
+
+                                <td>
+                                    @createdAtText
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>
+                                    <i class="bi bi-pencil-square me-2"></i>
+                                    Cập nhật lần cuối
+                                </th>
+
+                                <td>
+                                    @updatedAtText
+                                </td>
+                            </tr>
+
+
+                            @* <tr>
+                                <th>
+                                    <i class="bi bi-key me-2"></i>
+                                    Mật khẩu
+                                </th>
+
+                                <td>
+
+                                    @if (Model.HasPassword)
+                                    {
+                                        <span class="text-success">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            Đã thiết lập
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            Chưa thiết lập
+                                        </span>
+                                    }
+
+                                </td>
+                            </tr> *@
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         HOẠT ĐỘNG ĐỌC SÁCH
+         ========================================================= -->
+
+    <div class="detail-card reading-section shadow-sm">
+        <div class="detail-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2 class="detail-card-title">
+                    <i class="bi bi-book-half me-2"></i>
+                    Hoạt động đọc sách
+                </h2>
+                <small class="text-muted">Theo dõi tài liệu bạn đọc đã và đang đọc</small>
+            </div>
+            <span class="badge bg-primary">@totalReadBooks đầu sách</span>
+        </div>
+
+        <div class="detail-card-body">
+            <div class="reading-stat-grid">
+                <div class="reading-stat">
+                    <div class="reading-stat-label">Tổng đầu sách đã ghi nhận</div>
+                    <div class="reading-stat-value">@totalReadBooks</div>
+                </div>
+                <div class="reading-stat">
+                    <div class="reading-stat-label">Đang đọc</div>
+                    <div class="reading-stat-value text-primary">@currentlyReadingCount</div>
+                </div>
+                <div class="reading-stat">
+                    <div class="reading-stat-label">Đã kết thúc phiên đọc</div>
+                    <div class="reading-stat-value text-success">@endedReadingCount</div>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h3 class="detail-card-title">
+                    <i class="bi bi-clock-history me-2"></i>Lịch sử đọc sách
+                </h3>
+                <small class="text-muted">Sắp xếp theo lần cập nhật gần nhất</small>
+            </div>
+
+            @if (totalReadBooks > 0)
+            {
+                <div class="reading-list">
+                    @foreach (var record in readingRecords)
+                    {
+                        var lastPage = Math.Max(1, Convert.ToInt32(record.LastPage));
+                        var isCurrentlyReading = record.IsReading == true && record.EndedAt == null;
+                        var format = string.Equals(
+                            Convert.ToString(record.ReadingFormat),
+                            "pdf",
+                            StringComparison.OrdinalIgnoreCase) ? "PDF" : "Văn bản";
+
+                        <div class="reading-item">
+                            <div class="reading-item-icon"><i class="bi bi-book"></i></div>
+
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                    <div class="reading-book-title">@record.BookTitle</div>
+
+                                    @if (isCurrentlyReading)
+                                    {
+                                        <span class="badge bg-primary">
+                                            <i class="bi bi-book-half me-1"></i>Đang đọc
+                                        </span>
+                                    }
+                                    else if (record.EndedAt != null)
+                                    {
+                                        <span class="badge bg-secondary">Đã kết thúc phiên đọc</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark">Chưa có phiên đọc hoạt động</span>
+                                    }
+                                </div>
+
+                                <div class="reading-meta">
+                                    <span><i class="bi bi-file-earmark-text me-1"></i>@format</span>
+                                    <span><i class="bi bi-bookmark me-1"></i>Trang hiện tại: @lastPage</span>
+                                    <span>
+                                        <i class="bi bi-calendar-event me-1"></i>
+                                        Bắt đầu: @(((DateTime)record.StartedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                                    </span>
+                                    <span>
+                                        <i class="bi bi-clock me-1"></i>
+                                        Cập nhật: @(((DateTime)record.UpdatedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                                    </span>
+                                    @if (record.EndedAt != null)
+                                    {
+                                        <span>
+                                            <i class="bi bi-calendar-check me-1"></i>
+                                            Kết thúc: @(((DateTime)record.EndedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="reading-empty">
+                    <i class="bi bi-book display-5 d-block mb-2"></i>
+                    <div class="fw-semibold">Chưa có dữ liệu đọc sách</div>
+                    <small>Hoạt động đọc sách của bạn đọc sẽ hiển thị tại đây.</small>
+                </div>
+            }
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         ACTIONS
+         ========================================================= -->
+
+    <div class="action-card shadow-sm">
+
+        <div class="action-card-body">
+
+            <div class="action-description">
+                <i class="bi bi-gear me-1"></i>
+                Thao tác quản lý tài khoản
+            </div>
+
+            <!-- ================================================
+                 KHÓA / MỞ KHÓA
+                 ================================================ -->
+            @if (isActiveAccount || isLocked)
+            {
+                <button type="button"
+                        class="btn @(isLocked
+                                                    ? "btn-outline-success"
+                                                    : "btn-outline-warning")"
+                        data-bs-toggle="modal"
+                        data-bs-target="#lockModal">
+
+                    @if (isLocked)
+                    {
+                        <i class="bi bi-unlock me-1"></i>
+                        <span>Mở khóa tài khoản</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-lock me-1"></i>
+                        <span>Khóa tài khoản</span>
+                    }
+
+                </button>
+            }
+
+
+            <!-- ================================================
+                 RESET PASSWORD
+                 ================================================ -->
+            @if (!isDeleted)
+            {
+                <button type="button"
+                        class="btn btn-outline-primary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#resetPasswordModal">
+
+                    <i class="bi bi-key me-1"></i>
+                    Reset mật khẩu
+
+                </button>
+            }
+
+
+            <!-- ================================================
+                 VÔ HIỆU HÓA
+                 ================================================ -->
+            @if (!isDeleted)
+            {
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#disableModal">
+
+                    <i class="bi bi-person-x me-1"></i>
+                    Vô hiệu hóa
+
+                </button>
+            }
+
+
+            <!-- ================================================
+                 KHÔI PHỤC
+                 ================================================ -->
+            @if (isDeleted)
+            {
+                <button type="button"
+                        class="btn btn-success"
+                        data-bs-toggle="modal"
+                        data-bs-target="#restoreModal">
+
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                    Khôi phục tài khoản
+
+                </button>
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     LOCK / UNLOCK MODAL
+     ============================================================= -->
+@if (isActiveAccount || isLocked)
+{
+    <div class="modal fade"
+         id="lockModal"
+         tabindex="-1"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form asp-action="ToggleLock"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title">
+
+                            @if (isLocked)
+                            {
+                                <i class="bi bi-unlock text-success me-2"></i>
+                                <span>Mở khóa tài khoản</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-lock text-warning me-2"></i>
+                                <span>Khóa tài khoản</span>
+                            }
+
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        @if (isLocked)
+                        {
+                            <p>
+                                Bạn có chắc muốn mở khóa tài khoản
+                                <strong>@Model.FullName</strong>?
+                            </p>
+
+                            <div class="modal-success">
+
+                                <i class="bi bi-unlock me-1"></i>
+
+                                Sau khi mở khóa, bạn đọc có thể tiếp tục
+                                sử dụng tài khoản.
+
+                            </div>
+                        }
+                        else
+                        {
+                            <p>
+                                Bạn có chắc muốn khóa tài khoản
+                                <strong>@Model.FullName</strong>?
+                            </p>
+
+                            <div class="modal-warning">
+
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+
+                                Bạn đọc sẽ không thể sử dụng tài khoản
+                                cho đến khi được mở khóa.
+
+                            </div>
+                        }
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                class="btn @(isLocked
+                                                                    ? "btn-success"
+                                                                    : "btn-warning")">
+
+                            @if (isLocked)
+                            {
+                                <i class="bi bi-unlock me-1"></i>
+                                <span>Xác nhận mở khóa</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-lock me-1"></i>
+                                <span>Xác nhận khóa</span>
+                            }
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+
+<!-- =============================================================
+     RESET PASSWORD MODAL
+     ============================================================= -->
+@if (!isDeleted)
+{
+    <div class="modal fade"
+         id="resetPasswordModal"
+         tabindex="-1"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form asp-action="ResetPassword"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title text-primary">
+
+                            <i class="bi bi-key me-2"></i>
+
+                            Reset mật khẩu
+
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <p>
+                            Bạn có chắc muốn reset mật khẩu cho
+                            <strong>@Model.FullName</strong>?
+                        </p>
+
+                        <div class="modal-warning">
+
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+
+                            Hệ thống sẽ tạo một mật khẩu tạm thời mới.
+                            Bạn cần cung cấp mật khẩu này cho bạn đọc
+                            và yêu cầu đổi mật khẩu sau khi đăng nhập.
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            <i class="bi bi-key me-1"></i>
+
+                            Xác nhận reset
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+
+<!-- =============================================================
+     SOFT DELETE / DISABLE MODAL
+     ============================================================= -->
+@if (!isDeleted)
+{
+    <div class="modal fade"
+         id="disableModal"
+         tabindex="-1"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form asp-action="SoftDelete"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title text-danger">
+
+                            <i class="bi bi-person-x me-2"></i>
+
+                            Vô hiệu hóa tài khoản
+
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <p>
+                            Bạn có chắc muốn vô hiệu hóa tài khoản
+                            <strong>@Model.FullName</strong>?
+                        </p>
+
+                        <div class="modal-danger">
+
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+
+                            Tài khoản sẽ không thể đăng nhập,
+                            nhưng toàn bộ lịch sử và dữ liệu nghiệp vụ
+                            vẫn được giữ lại.
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger">
+
+                            <i class="bi bi-person-x me-1"></i>
+
+                            Vô hiệu hóa
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+
+<!-- =============================================================
+     RESTORE MODAL
+     ============================================================= -->
+@if (isDeleted)
+{
+    <div class="modal fade"
+         id="restoreModal"
+         tabindex="-1"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form asp-action="Restore"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title text-success">
+
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>
+
+                            Khôi phục tài khoản
+
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <p>
+                            Bạn có chắc muốn khôi phục tài khoản
+                            <strong>@Model.FullName</strong>?
+                        </p>
+
+                        <div class="modal-success">
+
+                            <i class="bi bi-check-circle me-1"></i>
+
+                            Tài khoản sẽ được chuyển về trạng thái
+                            <strong>Đã duyệt</strong> và được phép
+                            đăng nhập trở lại.
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-success">
+
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                            Xác nhận khôi phục
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+}

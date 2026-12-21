@@ -1,0 +1,822 @@
+﻿@model ThuVienDienTuAdmin.Controllers.UpdateAdminProfileViewModel
+
+@{
+    ViewData["Title"] = "Cập nhật thông tin tài khoản";
+
+    /*
+     * View này dùng chung cho Admin và Staff.
+     *
+     * Model hiện tại chỉ chứa thông tin cần cập nhật,
+     * nên không có Role.
+     *
+     * Role sẽ được truyền từ Controller qua ViewBag:
+     * ViewBag.AccountRole = "Admin" / "Staff"
+     *
+     * Nếu Controller chưa truyền Role thì mặc định là Staff
+     * để tránh hiển thị sai "Admin".
+     */
+
+    var accountRole =
+        ViewBag.AccountRole as string ?? "Staff";
+
+    var isAdmin =
+        string.Equals(
+            accountRole,
+            "Admin",
+            StringComparison.OrdinalIgnoreCase);
+
+    var isStaff =
+        string.Equals(
+            accountRole,
+            "Staff",
+            StringComparison.OrdinalIgnoreCase);
+
+    var profileRoleText =
+        isAdmin
+            ? "Quản trị hệ thống"
+            : isStaff
+                ? "Cán bộ thư viện"
+                : "Tài khoản hệ thống";
+
+    var profileDescription =
+        isAdmin
+            ? "Tài khoản quản trị"
+            : isStaff
+                ? "Tài khoản cán bộ"
+                : "Tài khoản hệ thống";
+
+    var roleDisplayText =
+        isAdmin
+            ? "Admin"
+            : isStaff
+                ? "Cán bộ"
+                : "Tài khoản hệ thống";
+
+    var roleDescription =
+        isAdmin
+            ? "Quyền Admin chỉ có thể được quản lý bởi hệ thống quản trị."
+            : isStaff
+                ? "Quyền cán bộ được quản lý bởi tài khoản quản trị."
+                : "Vai trò tài khoản được quản lý bởi hệ thống.";
+}
+
+
+<style>
+
+    /* =========================================================
+                   PAGE
+                   ========================================================= */
+
+    .account-edit-page {
+        padding-bottom: 30px;
+    }
+
+
+    /* =========================================================
+                   HEADER
+                   ========================================================= */
+
+    .account-edit-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: 20px;
+    }
+
+    .account-edit-header-icon {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eef2ff;
+        color: #4f46e5;
+        font-size: 17px;
+    }
+
+    .account-edit-header-content h1 {
+        margin: 0;
+        color: #111827;
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .account-edit-header-content p {
+        margin: 4px 0 0;
+        color: #6b7280;
+        font-size: .76rem;
+    }
+
+
+    /* =========================================================
+                   MAIN CARD
+                   ========================================================= */
+
+    .account-edit-card {
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, .05);
+    }
+
+
+    /* =========================================================
+                   CARD HEADER
+                   ========================================================= */
+
+    .account-edit-card-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .account-edit-card-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0;
+        color: #111827;
+        font-size: .92rem;
+        font-weight: 700;
+    }
+
+        .account-edit-card-title i {
+            color: #2563eb;
+            font-size: .85rem;
+        }
+
+    .account-edit-card-description {
+        margin: 5px 0 0;
+        color: #6b7280;
+        font-size: .74rem;
+    }
+
+
+    /* =========================================================
+                   BODY
+                   ========================================================= */
+
+    .account-edit-card-body {
+        padding: 24px;
+    }
+
+
+    /* =========================================================
+                   PROFILE SUMMARY
+                   ========================================================= */
+
+    .account-edit-profile {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: 24px;
+        padding: 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 11px;
+        background: #f8fafc;
+    }
+
+    .account-edit-avatar {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #fff;
+        font-size: 19px;
+        font-weight: 700;
+        overflow: hidden;
+    }
+
+        .account-edit-avatar img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+    .account-edit-profile-name {
+        color: #111827;
+        font-size: .86rem;
+        font-weight: 700;
+    }
+
+    .account-edit-profile-role {
+        margin-top: 3px;
+        color: #2563eb;
+        font-size: .7rem;
+        font-weight: 600;
+    }
+
+
+    /* =========================================================
+                   FORM
+                   ========================================================= */
+
+    .account-edit-form-label {
+        display: block;
+        margin-bottom: 6px;
+        color: #374151;
+        font-size: .75rem;
+        font-weight: 700;
+    }
+
+        .account-edit-form-label .required {
+            color: #dc2626;
+        }
+
+    .account-edit-form-control {
+        min-height: 42px;
+        border-color: #d1d5db;
+        border-radius: 8px;
+        color: #111827;
+        font-size: .8rem;
+    }
+
+        .account-edit-form-control:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 .2rem rgba(99, 102, 241, .1);
+        }
+
+    select.account-edit-form-control {
+        cursor: pointer;
+    }
+
+    .account-edit-help {
+        margin-top: 5px;
+        color: #9ca3af;
+        font-size: .68rem;
+        line-height: 1.45;
+    }
+
+    .account-edit-validation {
+        display: block;
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .7rem;
+    }
+
+
+    /* =========================================================
+                   READONLY FIELD
+                   ========================================================= */
+
+    .account-edit-readonly {
+        background: #f8fafc;
+        color: #6b7280;
+        cursor: not-allowed;
+    }
+
+
+    /* =========================================================
+                   SECURITY NOTE
+                   ========================================================= */
+
+    .account-edit-security {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 20px;
+        padding: 12px 14px;
+        border: 1px solid #dbeafe;
+        border-radius: 9px;
+        background: #eff6ff;
+        color: #1e40af;
+        font-size: .72rem;
+        line-height: 1.55;
+    }
+
+        .account-edit-security i {
+            margin-top: 2px;
+        }
+
+
+    /* =========================================================
+                   ACTIONS
+                   ========================================================= */
+
+    .account-edit-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+        .account-edit-actions .btn {
+            min-height: 38px;
+            padding-left: 16px;
+            padding-right: 16px;
+            border-radius: 8px;
+            font-size: .76rem;
+            font-weight: 600;
+        }
+
+
+    /* =========================================================
+                   RESPONSIVE
+                   ========================================================= */
+
+    @@media (max-width: 767.98px) {
+
+        .account-edit-card-body {
+            padding: 18px;
+        }
+
+        .account-edit-header-content h1 {
+            font-size: 1.1rem;
+        }
+
+        .account-edit-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+            .account-edit-actions .btn {
+                width: 100%;
+            }
+    }
+
+</style>
+
+
+<div class="account-edit-page">
+
+
+    <!-- =========================================================
+         PAGE HEADER
+         ========================================================= -->
+
+    <div class="account-edit-header">
+
+        <div class="account-edit-header-icon">
+
+            <i class="fas fa-user-edit"></i>
+
+        </div>
+
+        <div class="account-edit-header-content">
+
+            <h1>
+                Cập nhật thông tin tài khoản
+            </h1>
+
+            <p>
+                Cập nhật thông tin cá nhân của
+                @(isAdmin
+                                ? "tài khoản quản trị"
+                                : isStaff
+                                ? "cán bộ thư viện"
+                                : "tài khoản hệ thống")
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         MAIN CARD
+         ========================================================= -->
+
+    <div class="account-edit-card">
+
+
+        <!-- =====================================================
+             CARD HEADER
+             ===================================================== -->
+
+        <div class="account-edit-card-header">
+
+            <h2 class="account-edit-card-title">
+
+                <i class="fas fa-id-card"></i>
+
+                Thông tin cá nhân
+
+            </h2>
+
+            <p class="account-edit-card-description">
+
+                Các thông tin bên dưới có thể được cập nhật.
+                Thông tin quyền hạn và định danh hệ thống không thể
+                thay đổi tại đây.
+
+            </p>
+
+        </div>
+
+
+        <!-- =====================================================
+             BODY
+             ===================================================== -->
+
+        <div class="account-edit-card-body">
+
+
+            <!-- =================================================
+                 PROFILE SUMMARY
+                 ================================================= -->
+
+            <div class="account-edit-profile">
+
+                <div class="account-edit-avatar">
+
+                    @{
+                        var profileInitial =
+                        string.IsNullOrWhiteSpace(Model.FullName)
+                        ? "A"
+                        : Model.FullName
+                        .Trim()
+                        .Substring(0, 1)
+                        .ToUpper();
+                    }
+
+                    @profileInitial
+
+                </div>
+
+
+                <div>
+
+                    <div class="account-edit-profile-name">
+
+                        @(string.IsNullOrWhiteSpace(Model.FullName)
+                                                ? "Tài khoản"
+                                                : Model.FullName)
+
+                    </div>
+
+                    <div class="account-edit-profile-role">
+
+                        @profileRoleText
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 FORM
+                 ================================================= -->
+
+            <form asp-controller="AdminAccount"
+                  asp-action="Edit"
+                  method="post"
+                  autocomplete="off">
+
+                @Html.AntiForgeryToken()
+
+
+                <!-- =================================================
+                     MODEL VALIDATION
+                     ================================================= -->
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger"
+                     style="font-size:.76rem; border-radius:9px;">
+                </div>
+
+
+                <div class="row g-3">
+
+
+                    <!-- =================================================
+                         HỌ VÀ TÊN
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label asp-for="FullName"
+                               class="account-edit-form-label">
+
+                            Họ và tên
+
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <input asp-for="FullName"
+                               class="form-control account-edit-form-control"
+                               maxlength="100"
+                               autocomplete="name"
+                               placeholder="Nhập họ và tên" />
+
+
+                        <span asp-validation-for="FullName"
+                              class="account-edit-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         EMAIL - READONLY
+                         Email đăng nhập do hệ thống quản lý.
+                         Muốn thay đổi email phải dùng quy trình riêng.
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label class="account-edit-form-label">
+                            Email đăng nhập
+                        </label>
+
+                        <input type="email"
+                               class="form-control account-edit-form-control account-edit-readonly"
+                               value="@Model.Email"
+                               readonly
+                               aria-readonly="true"
+                               autocomplete="off" />
+
+                        <div class="account-edit-help">
+                            Email được sử dụng để đăng nhập và không thể thay đổi tại trang này.
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         SỐ ĐIỆN THOẠI
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label asp-for="PhoneNumber"
+                               class="account-edit-form-label">
+
+                            Số điện thoại
+
+                            <span class="text-muted fw-normal">(không bắt buộc)</span>
+
+                        </label>
+
+
+                        <input asp-for="PhoneNumber"
+                               type="tel"
+                               class="form-control account-edit-form-control"
+                               maxlength="15"
+                               inputmode="tel"
+                               autocomplete="tel"
+                               placeholder="Nhập số điện thoại" />
+
+
+                        <span asp-validation-for="PhoneNumber"
+                              class="account-edit-validation">
+                        </span>
+
+
+                        <div class="account-edit-help">
+
+                            Có thể để trống nếu tài khoản chưa cung cấp số điện thoại.
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         NGÀY SINH
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label asp-for="DateOfBirth"
+                               class="account-edit-form-label">
+
+                            Ngày sinh
+
+                        </label>
+
+
+                        <input asp-for="DateOfBirth"
+                               type="date"
+                               class="form-control account-edit-form-control" />
+
+
+                        <span asp-validation-for="DateOfBirth"
+                              class="account-edit-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         GIỚI TÍNH
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label asp-for="Gender"
+                               class="account-edit-form-label">
+
+                            Giới tính
+
+                        </label>
+
+
+                        <select asp-for="Gender"
+                                class="form-select account-edit-form-control">
+
+                            <option value="">
+                                -- Chưa cập nhật --
+                            </option>
+
+                            <option value="Nam">
+                                Nam
+                            </option>
+
+                            <option value="Nữ">
+                                Nữ
+                            </option>
+
+                            <option value="Khác">
+                                Khác
+                            </option>
+
+                        </select>
+
+
+                        <span asp-validation-for="Gender"
+                              class="account-edit-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         ĐƠN VỊ
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label asp-for="Organization"
+                               class="account-edit-form-label">
+
+                            Đơn vị
+
+                        </label>
+
+
+                        <input asp-for="Organization"
+                               class="form-control account-edit-form-control"
+                               maxlength="200"
+                               autocomplete="organization"
+                               placeholder="Nhập tên đơn vị" />
+
+
+                        <span asp-validation-for="Organization"
+                              class="account-edit-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         CCCD - OPTIONAL / EDITABLE
+                         ================================================= -->
+
+                    <div class="col-md-6">
+                        <label asp-for="CitizenId" class="account-edit-form-label">
+                            Số căn cước công dân
+                            <span class="text-muted fw-normal">(không bắt buộc)</span>
+                        </label>
+
+                        <input asp-for="CitizenId"
+                               type="text"
+                               class="form-control account-edit-form-control"
+                               maxlength="12"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               placeholder="Nhập CCCD" />
+
+                        <span asp-validation-for="CitizenId"
+                              class="account-edit-validation">
+                        </span>
+
+                        <div class="account-edit-help">
+                            Có thể để trống. Nếu nhập, CCCD phải gồm đúng 12 chữ số.
+                            Để trống khi lưu sẽ giữ nguyên CCCD hiện có.
+                        </div>
+                    </div>
+
+
+                    <!-- =================================================
+                         ROLE - READONLY
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <label class="account-edit-form-label">
+
+                            Vai trò
+
+                        </label>
+
+
+                        <input type="text"
+                               class="form-control account-edit-form-control account-edit-readonly"
+                               value="@roleDisplayText"
+                               readonly
+                               disabled />
+
+
+                        <div class="account-edit-help">
+
+                            @roleDescription
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     SECURITY NOTE
+                     ================================================= -->
+
+                <div class="account-edit-security">
+
+                    <i class="fas fa-shield-alt"></i>
+
+                    <div>
+
+                        <strong>Lưu ý bảo mật:</strong>
+
+                        Bạn chỉ đang cập nhật thông tin cá nhân.
+                        Mật khẩu đăng nhập được quản lý riêng tại
+                        chức năng <strong>Đổi mật khẩu</strong>.
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     ACTIONS
+                     ================================================= -->
+
+                <div class="account-edit-actions">
+
+                    <a asp-controller="AdminAccount"
+                       asp-action="Index"
+                       class="btn btn-light">
+
+                        <i class="fas fa-arrow-left me-1"></i>
+
+                        Quay lại
+
+                    </a>
+
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        <i class="fas fa-save me-1"></i>
+
+                        Lưu thay đổi
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+            const citizenIdInput = document.getElementById("CitizenId");
+            if (!citizenIdInput) return;
+
+            citizenIdInput.addEventListener("input", () => {
+                citizenIdInput.value = citizenIdInput.value
+                    .replace(/\\D/g, "")
+                    .slice(0, 12);
+            });
+        })();
+    </script>
+
+}

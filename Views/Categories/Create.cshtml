@@ -1,23 +1,556 @@
 ﻿@model ThuVienDienTuApi.Models.Category
+
 @{
     ViewData["Title"] = "Thêm thể loại";
 }
 
-<h2>🏷️ Thêm thể loại</h2>
+<style>
+    /* =========================================================
+           CATEGORY CREATE
+           ========================================================= */
 
-<form asp-action="Create" method="post">
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label">Tên thể loại</label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger"></span>
+    .category-create-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .category-form-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .category-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .category-title-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .category-form-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .category-form-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .85rem;
+    }
+
+    /* =========================================================
+           FORM CARD
+           ========================================================= */
+
+    .category-form-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 6px 25px rgba(15, 23, 42, .04);
+        overflow: hidden;
+    }
+
+    .category-form-body {
+        padding: 28px;
+    }
+
+    /* =========================================================
+           SECTION
+           ========================================================= */
+
+    .category-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 18px;
+        color: #334155;
+        font-size: .98rem;
+        font-weight: 700;
+    }
+
+        .category-section-title i {
+            color: #2563eb;
+        }
+
+    /* =========================================================
+           FORM
+           ========================================================= */
+
+    .category-form-group {
+        margin-bottom: 20px;
+    }
+
+    .category-form-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+
+    .required-mark {
+        margin-left: 2px;
+        color: #dc2626;
+    }
+
+    .category-form-control {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: #fff;
+        color: #1f2937;
+        font-size: .88rem;
+        outline: none;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .category-form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
+        }
+
+        .category-form-control.input-validation-error {
+            border-color: #dc2626;
+        }
+
+    textarea.category-form-control {
+        min-height: 150px;
+        resize: vertical;
+        line-height: 1.6;
+    }
+
+    .category-form-help {
+        display: block;
+        margin-top: 6px;
+        color: #94a3b8;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+    .field-validation-error {
+        display: block;
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .76rem;
+    }
+
+    .validation-summary-errors {
+        margin-bottom: 20px;
+        padding: 12px 14px;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: .84rem;
+    }
+
+        .validation-summary-errors ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+    /* =========================================================
+           INFO BOX
+           ========================================================= */
+
+    .category-info-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 4px;
+        padding: 12px 14px;
+        border: 1px solid #dbeafe;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: #1e40af;
+        font-size: .78rem;
+        line-height: 1.55;
+    }
+
+        .category-info-box i {
+            margin-top: 1px;
+            font-size: 16px;
+        }
+
+        .category-info-box p {
+            margin: 0;
+        }
+
+    /* =========================================================
+           FOOTER
+           ========================================================= */
+
+    .category-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 28px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+    .category-form-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .84rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    .category-save-btn {
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+        .category-save-btn:hover:not(:disabled) {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
+        }
+
+    .category-cancel-btn {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .category-cancel-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+    .category-form-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .category-form-btn:focus-visible {
+        outline: 3px solid rgba(37, 99, 235, .18);
+        outline-offset: 2px;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .category-create-page {
+            padding-top: 18px;
+        }
+
+        .category-form-body {
+            padding: 20px;
+        }
+
+        .category-form-footer {
+            padding: 16px 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .category-form-title {
+            font-size: 1.25rem;
+        }
+
+        .category-title-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+        }
+
+        .category-form-footer {
+            flex-direction: column-reverse;
+        }
+
+        .category-form-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+
+<div class="container-fluid category-create-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="category-form-header">
+
+        <div class="category-title-wrap">
+
+            <div class="category-title-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-tag"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="category-form-title">
+                    Thêm thể loại
+                </h1>
+
+                <p class="category-form-subtitle">
+                    Thêm một thể loại tài liệu mới vào hệ thống.
+                </p>
+
+            </div>
+
+        </div>
+
     </div>
-    <div class="mb-3">
-        <label asp-for="Description" class="form-label">Mô tả</label>
-        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
-        <span asp-validation-for="Description" class="text-danger"></span>
+
+
+    <!-- =====================================================
+         FORM
+         ===================================================== -->
+
+    <div class="category-form-card">
+
+        <form asp-controller="Categories"
+              asp-action="Create"
+              method="post"
+              id="createCategoryForm">
+
+            @Html.AntiForgeryToken()
+
+            <div class="category-form-body">
+
+                <!-- VALIDATION SUMMARY -->
+
+                <div asp-validation-summary="ModelOnly"
+                     class="validation-summary-errors"
+                     role="alert">
+                </div>
+
+
+                <!-- =================================================
+                     THÔNG TIN THỂ LOẠI
+                     ================================================= -->
+
+                <h2 class="category-section-title">
+
+                    <i class="bi bi-info-circle"
+                       aria-hidden="true"></i>
+
+                    Thông tin thể loại
+
+                </h2>
+
+
+                <!-- TÊN -->
+
+                <div class="category-form-group">
+
+                    <label asp-for="Name"
+                           class="category-form-label">
+
+                        Tên thể loại
+
+                        <span class="required-mark"
+                              aria-hidden="true">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input asp-for="Name"
+                           class="category-form-control"
+                           maxlength="255"
+                           autocomplete="off"
+                           placeholder="Nhập tên thể loại"
+                           autofocus />
+
+                    <span asp-validation-for="Name"
+                          class="field-validation-error">
+                    </span>
+
+                    <small class="category-form-help">
+                        Tên thể loại không được vượt quá 255 ký tự
+                        và không nên trùng với thể loại đã có.
+                    </small>
+
+                </div>
+
+
+                <!-- MÔ TẢ -->
+
+                <div class="category-form-group">
+
+                    <label asp-for="Description"
+                           class="category-form-label">
+
+                        Mô tả
+
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="category-form-control"
+                              rows="6"
+                              placeholder="Nhập mô tả cho thể loại nếu cần..."></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="field-validation-error">
+                    </span>
+
+                    <small class="category-form-help">
+                        Mô tả giúp cán bộ quản lý dễ dàng nhận biết
+                        phạm vi hoặc nội dung của thể loại.
+                    </small>
+
+                </div>
+
+
+                <!-- =================================================
+                     INFO
+                     ================================================= -->
+
+                <div class="category-info-box">
+
+                    <i class="bi bi-shield-check"
+                       aria-hidden="true"></i>
+
+                    <p>
+                        Sau khi lưu, hệ thống sẽ kiểm tra tên thể loại
+                        để tránh tạo dữ liệu trùng lặp.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 FOOTER
+                 ================================================= -->
+
+            <div class="category-form-footer">
+
+                <a asp-controller="Categories"
+                   asp-action="Index"
+                   class="category-form-btn category-cancel-btn">
+
+                    <i class="bi bi-arrow-left"
+                       aria-hidden="true"></i>
+
+                    Quay lại
+
+                </a>
+
+
+                <button type="submit"
+                        class="category-form-btn category-save-btn"
+                        id="saveCategoryButton">
+
+                    <i class="bi bi-check-lg"
+                       aria-hidden="true"></i>
+
+                    <span id="saveCategoryText">
+                        Lưu thể loại
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
     </div>
 
+</div>
 
-    <button type="submit" class="btn btn-primary">Lưu</button>
-    <a href="/Categories" class="btn btn-secondary">Quay lại</a>
-</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+
+            "use strict";
+
+            const form =
+                document.getElementById(
+                    "createCategoryForm"
+                );
+
+            const saveButton =
+                document.getElementById(
+                    "saveCategoryButton"
+                );
+
+            if (!form || !saveButton) {
+                return;
+            }
+
+
+            form.addEventListener(
+                "submit",
+                function () {
+
+                    /*
+                     * Không chặn submit ở đây.
+                     * ASP.NET Core sẽ xử lý ModelState.
+                     *
+                     * Chỉ khóa nút để tránh người dùng
+                     * bấm nhiều lần tạo trùng dữ liệu.
+                     */
+
+                    saveButton.disabled = true;
+
+                    saveButton.setAttribute(
+                        "aria-busy",
+                        "true"
+                    );
+
+                    saveButton.innerHTML = `
+                        <span class="spinner-border spinner-border-sm"
+                              role="status"
+                              aria-hidden="true"></span>
+                        <span>Đang lưu...</span>
+                    `;
+
+                }
+            );
+
+        })();
+    </script>
+}

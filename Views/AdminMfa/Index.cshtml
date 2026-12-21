@@ -1,0 +1,279 @@
+﻿@model ThuVienDienTuApi.Controllers.Admin.AdminMfaIndexViewModel
+
+@{
+    ViewData["Title"] = "Bảo mật tài khoản";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 p-lg-5">
+
+                    <!-- HEADER -->
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="rounded-3 bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="bi bi-shield-lock fs-3 text-primary"></i>
+                        </div>
+
+                        <div>
+                            <h4 class="fw-bold mb-1">
+                                Bảo mật tài khoản
+                            </h4>
+                            <p class="text-muted mb-0">
+                                Quản lý xác thực hai lớp MFA
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- NOTIFICATIONS -->
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show"
+                             role="alert">
+                            <i class="bi bi-check-circle me-2"></i>
+                            @TempData["Success"]
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Đóng">
+                            </button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show"
+                             role="alert">
+                            <i class="bi bi-exclamation-circle me-2"></i>
+                            @TempData["Error"]
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Đóng">
+                            </button>
+                        </div>
+                    }
+
+                    @if (Model.IsMfaEnabled)
+                    {
+                        <!-- MFA ENABLED -->
+                        <div class="border border-success border-opacity-25
+                                            bg-success bg-opacity-10 rounded-3 p-4 mb-4">
+
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-shield-check fs-2 text-success me-3"></i>
+
+                                <div>
+                                    <div class="fw-bold text-success">
+                                        Tài khoản đã được bảo vệ
+                                    </div>
+
+                                    <div class="small text-muted mt-1">
+                                        Xác thực hai lớp MFA đang hoạt động.
+                                        Bạn cần mã OTP khi đăng nhập quản trị.
+                                    </div>
+                                </div>
+
+                                <div class="ms-auto">
+                                    <span class="badge bg-success">
+                                        Đang bật
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MFA INFORMATION -->
+                        <div class="border rounded-3 p-3 mb-4">
+
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="bi bi-phone fs-5 text-primary me-2"></i>
+
+                                <span class="fw-semibold">
+                                    Thông tin xác thực
+                                </span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="text-muted small mb-1">
+                                    Phương thức
+                                </div>
+
+                                <div class="fw-semibold">
+                                    Google Authenticator / Microsoft Authenticator
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="text-muted small mb-1">
+                                    Thời điểm kích hoạt
+                                </div>
+
+                                <div class="fw-semibold">
+                                    @(Model.MfaEnabledAtLocal.HasValue
+                                                                    ? Model.MfaEnabledAtLocal.Value.ToString("dd/MM/yyyy HH:mm:ss")
+                                                                    : "Không xác định")
+                            </div>
+
+                                <div class="text-muted small">
+                                    Giờ Việt Nam (UTC+7)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DEVICE MANAGEMENT -->
+                        <div class="alert alert-info d-flex align-items-start rounded-3">
+                            <i class="bi bi-info-circle fs-5 me-2"></i>
+
+                            <div class="small">
+                                <div class="fw-bold mb-1">
+                                    Quản lý thiết bị Authenticator
+                                </div>
+
+                                Nếu thay điện thoại hoặc muốn chuyển ứng dụng
+                                Authenticator sang thiết bị khác, hãy thực hiện
+                                quy trình đổi thiết bị có xác thực.
+
+                                Thiết bị hiện tại vẫn hoạt động cho đến khi
+                                thiết bị mới được xác nhận thành công.
+                            </div>
+                        </div>
+
+                        <!-- CHANGE DEVICE BUTTON -->
+                        <div class="mb-3">
+                            <a asp-controller="AdminMfa"
+                               asp-action="ChangeDevice"
+                               class="btn btn-outline-primary px-4">
+
+                                <i class="bi bi-arrow-repeat me-2"></i>
+                                Đổi thiết bị Authenticator
+                            </a>
+                        </div>
+
+                        <!-- RECOVERY CODES -->
+                        <div class="border rounded-3 p-3 mb-4">
+                            <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-semibold mb-1">
+                                        <i class="bi bi-key me-2 text-primary"></i>
+                                        Mã khôi phục MFA
+                                    </div>
+                                    <div class="text-muted small">
+                                        Dùng khi bạn không thể truy cập ứng dụng Authenticator.
+                                    </div>
+                                </div>
+                                <span class="badge @(Model.RemainingRecoveryCodes > 3 ? "bg-success" : "bg-warning text-dark")">
+                                    @Model.RemainingRecoveryCodes / 10 mã còn lại
+                                </span>
+                            </div>
+
+                        @if (Model.RemainingRecoveryCodes == 0)
+                            {
+                                <div class="alert alert-danger small mt-3 mb-3">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Bạn đã sử dụng hết mã khôi phục. Hãy tạo bộ mã mới để tránh mất quyền truy cập khi không có thiết bị Authenticator.
+                                </div>
+                            }
+                            else if (Model.RemainingRecoveryCodes <= 3)
+                            {
+                                <div class="alert alert-warning small mt-3 mb-3">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Số mã khôi phục còn ít. Bạn nên tạo bộ mã mới và lưu ở nơi an toàn.
+                                </div>
+                            }
+
+                            <a asp-controller="AdminMfa"
+                               asp-action="RecoveryCodes"
+                               class="btn btn-outline-primary">
+                                <i class="bi bi-shield-lock me-2"></i>
+                                Quản lý mã khôi phục
+                            </a>
+                        </div>
+
+                        <!-- RECOVERY NOTICE -->
+                        <div class="text-muted small mt-3">
+                            <i class="bi bi-shield-lock me-1"></i>
+
+                            Nếu mất điện thoại và không thể tạo mã OTP,
+                            vui lòng liên hệ quản trị viên để được hỗ trợ
+                            khôi phục MFA.
+
+                            Không chia sẻ mã xác thực hoặc Secret cho người khác.
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- MFA DISABLED -->
+                        <div class="alert alert-warning d-flex align-items-start rounded-3">
+                            <i class="bi bi-exclamation-triangle fs-4 me-3"></i>
+
+                            <div>
+                                <div class="fw-bold">
+                                    Tài khoản chưa được bảo vệ bằng MFA
+                                </div>
+
+                                <div class="small mt-1">
+                                    Bạn chưa kích hoạt xác thực hai lớp.
+                                    Hãy thiết lập MFA để tăng cường bảo vệ
+                                    tài khoản quản trị.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MFA BENEFITS -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold">
+                                MFA giúp bảo vệ tài khoản như thế nào?
+                            </h6>
+
+                            <ul class="text-muted small mb-0">
+                                <li>
+                                    Yêu cầu mã xác thực ngoài mật khẩu đăng nhập.
+                                </li>
+
+                                <li>
+                                    Hỗ trợ Google Authenticator và Microsoft Authenticator.
+                                </li>
+
+                                <li>
+                                    Tạo mã OTP trực tiếp trên điện thoại,
+                                    không cần kết nối Internet.
+                                </li>
+
+                                <li>
+                                    Tăng cường bảo vệ tài khoản quản trị
+                                    khi mật khẩu bị lộ.
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- SETUP MFA BUTTON -->
+                        <a asp-controller="AdminMfa"
+                           asp-action="Setup"
+                           class="btn btn-primary px-4">
+
+                            <i class="bi bi-shield-lock me-2"></i>
+                            Thiết lập MFA
+                        </a>
+                    }
+
+                    <hr class="my-4" />
+
+                    <!-- BACK BUTTON -->
+                    <!-- BACK BUTTON -->
+                    <a href="/Dashboard"
+                       class="btn btn-outline-secondary">
+
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Quay lại trang quản trị
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

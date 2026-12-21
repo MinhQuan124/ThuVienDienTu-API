@@ -1,19 +1,1104 @@
 ﻿@model ThuVienDienTuApi.Models.Author
 
-<h2>Thêm tác giả</h2>
+@{
+    ViewData["Title"] = "Thêm tác giả";
 
-<form asp-action="Create" method="post">
-    <div class="mb-3">
-        <label>Tên tác giả</label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger"></span>
+    const long MaxAvatarSize = 5 * 1024 * 1024;
+}
+
+<style>
+    /* =========================================================
+           AUTHOR CREATE
+           ========================================================= */
+
+    .author-create-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .author-form-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .author-form-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .author-form-title-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .author-form-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .author-form-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .85rem;
+    }
+
+    /* =========================================================
+           FORM CARD
+           ========================================================= */
+
+    .author-form-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 6px 25px rgba(15, 23, 42, .04);
+        overflow: hidden;
+    }
+
+    .author-form-card-body {
+        padding: 28px;
+    }
+
+    /* =========================================================
+           FORM
+           ========================================================= */
+
+    .form-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 18px;
+        color: #334155;
+        font-size: .98rem;
+        font-weight: 700;
+    }
+
+        .form-section-title i {
+            color: #2563eb;
+        }
+
+    .author-form-group {
+        margin-bottom: 18px;
+    }
+
+    .author-form-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+
+    .required-mark {
+        color: #dc2626;
+        margin-left: 2px;
+    }
+
+    .author-form-control {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: #fff;
+        color: #1f2937;
+        font-size: .88rem;
+        outline: none;
+        transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+    }
+
+        .author-form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
+        }
+
+        .author-form-control.input-validation-error {
+            border-color: #dc2626;
+        }
+
+    textarea.author-form-control {
+        min-height: 150px;
+        resize: vertical;
+        line-height: 1.6;
+    }
+
+    .form-help {
+        display: block;
+        margin-top: 5px;
+        color: #94a3b8;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+    .field-validation-error {
+        display: block;
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .76rem;
+    }
+
+    .validation-summary-errors {
+        margin-bottom: 20px;
+        padding: 12px 14px;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: .84rem;
+    }
+
+        .validation-summary-errors ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+    /* =========================================================
+           AVATAR
+           ========================================================= */
+
+    .avatar-upload-layout {
+        display: flex;
+        align-items: flex-start;
+        gap: 24px;
+    }
+
+    .avatar-preview-wrapper {
+        width: 130px;
+        min-width: 130px;
+    }
+
+    .avatar-preview {
+        width: 120px;
+        height: 120px;
+        display: block;
+        object-fit: cover;
+        border-radius: 16px;
+        border: 1px solid #dbeafe;
+        background: #eff6ff;
+    }
+
+    .avatar-preview-empty {
+        width: 120px;
+        height: 120px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        border: 1px solid #dbeafe;
+        color: #93c5fd;
+        font-size: 36px;
+    }
+
+    .avatar-upload-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .avatar-file-input {
+        padding: 8px;
+        cursor: pointer;
+    }
+
+        .avatar-file-input::file-selector-button {
+            margin-right: 10px;
+            padding: 7px 12px;
+            border: 0;
+            border-radius: 6px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: .8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .avatar-file-input::file-selector-button:hover {
+                background: #dbeafe;
+            }
+
+    .avatar-selected-file {
+        display: none;
+        margin-top: 8px;
+        color: #475569;
+        font-size: .78rem;
+        overflow-wrap: anywhere;
+    }
+
+    .avatar-error {
+        display: none;
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 7px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: .76rem;
+        line-height: 1.5;
+    }
+
+    /* =========================================================
+           FORM FOOTER
+           ========================================================= */
+
+    .author-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 28px;
+        background: #f8fafc;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .btn-author-form {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .84rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    .btn-author-save {
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+        .btn-author-save:hover:not(:disabled) {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
+        }
+
+    .btn-author-cancel {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .btn-author-cancel:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+    .btn-author-form:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .btn-author-form:focus-visible,
+    .avatar-file-input:focus-visible {
+        outline: 3px solid rgba(37, 99, 235, .18);
+        outline-offset: 2px;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .author-create-page {
+            padding-top: 18px;
+        }
+
+        .author-form-header {
+            align-items: flex-start;
+        }
+
+        .author-form-card-body {
+            padding: 20px;
+        }
+
+        .avatar-upload-layout {
+            flex-direction: column;
+        }
+
+        .avatar-preview-wrapper {
+            width: auto;
+        }
+
+        .author-form-footer {
+            padding: 16px 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .author-form-title {
+            font-size: 1.25rem;
+        }
+
+        .author-form-title-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+        }
+
+        .author-form-footer {
+            flex-direction: column-reverse;
+        }
+
+        .btn-author-form {
+            width: 100%;
+        }
+    }
+</style>
+
+
+<div class="container-fluid author-create-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="author-form-header">
+
+        <div class="author-form-title-wrap">
+
+            <div class="author-form-title-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-person-plus"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="author-form-title">
+                    Thêm tác giả
+                </h1>
+
+                <p class="author-form-subtitle">
+                    Nhập thông tin để thêm tác giả mới vào hệ thống.
+                </p>
+
+            </div>
+
+        </div>
+
     </div>
 
-    <div class="mb-3">
-        <label>Tiểu sử</label>
-        <textarea asp-for="Bio" class="form-control"></textarea>
+
+    <!-- =====================================================
+         FORM CARD
+         ===================================================== -->
+
+    <div class="author-form-card">
+
+        <form asp-controller="Authors"
+              asp-action="Create"
+              method="post"
+              enctype="multipart/form-data"
+              id="createAuthorForm">
+
+            @Html.AntiForgeryToken()
+
+            <div class="author-form-card-body">
+
+                <!-- =================================================
+                     VALIDATION
+                     ================================================= -->
+
+                <div asp-validation-summary="ModelOnly"
+                     class="validation-summary-errors"
+                     role="alert">
+                </div>
+
+
+                <!-- =================================================
+                     THÔNG TIN CƠ BẢN
+                     ================================================= -->
+
+                <h2 class="form-section-title">
+
+                    <i class="bi bi-person-vcard"
+                       aria-hidden="true"></i>
+
+                    Thông tin tác giả
+
+                </h2>
+
+
+                <div class="row">
+
+                    <!-- TÊN -->
+
+                    <div class="col-lg-8">
+
+                        <div class="author-form-group">
+
+                            <label asp-for="Name"
+                                   class="author-form-label">
+
+                                Tên tác giả
+
+                                <span class="required-mark"
+                                      aria-hidden="true">
+                                    *
+                                </span>
+
+                            </label>
+
+                            <input asp-for="Name"
+                                   class="author-form-control"
+                                   autocomplete="name"
+                                   maxlength="255"
+                                   placeholder="Nhập tên tác giả"
+                                   autofocus />
+
+                            <span asp-validation-for="Name"
+                                  class="field-validation-error">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- QUỐC TỊCH -->
+
+                    <div class="col-lg-4">
+
+                        <div class="author-form-group">
+
+                            <label asp-for="Nationality"
+                                   class="author-form-label">
+
+                                Quốc tịch
+
+                            </label>
+
+                            <input asp-for="Nationality"
+                                   class="author-form-control"
+                                   maxlength="200"
+                                   placeholder="Ví dụ: Việt Nam" />
+
+                            <span asp-validation-for="Nationality"
+                                  class="field-validation-error">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- TÊN KHÁC -->
+
+                    <div class="col-lg-12">
+
+                        <div class="author-form-group">
+
+                            <label asp-for="AlternativeName"
+                                   class="author-form-label">
+
+                                Tên khác / bút danh
+
+                            </label>
+
+                            <input asp-for="AlternativeName"
+                                   class="author-form-control"
+                                   maxlength="500"
+                                   placeholder="Nhập tên khác hoặc bút danh nếu có" />
+
+                            <span asp-validation-for="AlternativeName"
+                                  class="field-validation-error">
+                            </span>
+
+                            <small class="form-help">
+                                Có thể nhập bút danh, tên khai sinh hoặc tên thường dùng khác.
+                            </small>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- NĂM SINH -->
+
+                    <div class="col-md-6">
+
+                        <div class="author-form-group">
+
+                            <label asp-for="BirthYear"
+                                   class="author-form-label">
+
+                                Năm sinh
+
+                            </label>
+
+                            <input asp-for="BirthYear"
+                                   class="author-form-control"
+                                   maxlength="50"
+                                   placeholder="Ví dụ: 1950" />
+
+                            <span asp-validation-for="BirthYear"
+                                  class="field-validation-error">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- NĂM MẤT -->
+
+                    <div class="col-md-6">
+
+                        <div class="author-form-group">
+
+                            <label asp-for="DeathYear"
+                                   class="author-form-label">
+
+                                Năm mất
+
+                            </label>
+
+                            <input asp-for="DeathYear"
+                                   class="author-form-control"
+                                   maxlength="50"
+                                   placeholder="Ví dụ: 2020" />
+
+                            <span asp-validation-for="DeathYear"
+                                  class="field-validation-error">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- TIỂU SỬ -->
+
+                    <div class="col-12">
+
+                        <div class="author-form-group">
+
+                            <label asp-for="Bio"
+                                   class="author-form-label">
+
+                                Tiểu sử
+
+                            </label>
+
+                            <textarea asp-for="Bio"
+                                      class="author-form-control"
+                                      rows="6"
+                                      placeholder="Nhập thông tin giới thiệu hoặc tiểu sử của tác giả..."></textarea>
+
+                            <span asp-validation-for="Bio"
+                                  class="field-validation-error">
+                            </span>
+
+                            <small class="form-help">
+                                Có thể nhập quá trình hoạt động, lĩnh vực sáng tác,
+                                thành tựu hoặc thông tin giới thiệu khác.
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     AVATAR
+                     ================================================= -->
+
+                <hr class="my-4" />
+
+                <h2 class="form-section-title">
+
+                    <i class="bi bi-image"
+                       aria-hidden="true"></i>
+
+                    Ảnh đại diện
+
+                </h2>
+
+
+                <div class="avatar-upload-layout">
+
+                    <div class="avatar-preview-wrapper">
+
+                        <div class="avatar-preview-empty"
+                             id="avatarPreviewPlaceholder"
+                             aria-hidden="true">
+
+                            <i class="bi bi-person"></i>
+
+                        </div>
+
+                        <img id="avatarPreview"
+                             class="avatar-preview"
+                             src=""
+                             alt="Xem trước ảnh đại diện"
+                             style="display:none;" />
+
+                    </div>
+
+
+                    <div class="avatar-upload-content">
+
+                        <div class="author-form-group">
+
+                            <label for="avatarInput"
+                                   class="author-form-label">
+
+                                Chọn ảnh đại diện
+
+                            </label>
+
+                            <input type="file"
+                                   name="AvatarFile"
+                                   id="avatarInput"
+                                   class="author-form-control avatar-file-input"
+                                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+
+                            <small class="form-help">
+
+                                Định dạng hỗ trợ:
+                                JPG, JPEG, PNG, WEBP.
+                                Dung lượng tối đa 5 MB.
+
+                            </small>
+
+
+                            <div id="avatarSelectedFile"
+                                 class="avatar-selected-file">
+                            </div>
+
+
+                            <div id="avatarError"
+                                 class="avatar-error"
+                                 role="alert">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 FOOTER
+                 ================================================= -->
+
+            <div class="author-form-footer">
+
+                <a href="/Authors"
+                   class="btn-author-form btn-author-cancel">
+
+                    <i class="bi bi-arrow-left"
+                       aria-hidden="true"></i>
+
+                    <span>Hủy</span>
+
+                </a>
+
+
+                <button type="submit"
+                        class="btn-author-form btn-author-save"
+                        id="saveAuthorButton">
+
+                    <i class="bi bi-check-lg"
+                       aria-hidden="true"></i>
+
+                    <span id="saveAuthorText">
+                        Lưu tác giả
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
     </div>
 
-    <button type="submit" class="btn btn-success">Lưu</button>
-    <a href="/Authors" class="btn btn-secondary">Hủy</a>
-</form>
+</div>
+
+
+<!-- =========================================================
+     VALIDATION SCRIPTS
+     ========================================================= -->
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+
+            "use strict";
+
+
+            /* =================================================
+               CONFIG
+               ================================================= */
+
+            const MAX_FILE_SIZE =
+                5 * 1024 * 1024;
+
+            const ALLOWED_TYPES =
+                [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                ];
+
+
+            /* =================================================
+               DOM
+               ================================================= */
+
+            const form =
+                document.getElementById(
+                    "createAuthorForm"
+                );
+
+            const avatarInput =
+                document.getElementById(
+                    "avatarInput"
+                );
+
+            const avatarPreview =
+                document.getElementById(
+                    "avatarPreview"
+                );
+
+            const avatarPlaceholder =
+                document.getElementById(
+                    "avatarPreviewPlaceholder"
+                );
+
+            const avatarSelectedFile =
+                document.getElementById(
+                    "avatarSelectedFile"
+                );
+
+            const avatarError =
+                document.getElementById(
+                    "avatarError"
+                );
+
+            const saveButton =
+                document.getElementById(
+                    "saveAuthorButton"
+                );
+
+            const saveText =
+                document.getElementById(
+                    "saveAuthorText"
+                );
+
+
+            /* =================================================
+               SHOW ERROR
+               ================================================= */
+
+            function showAvatarError(
+                message
+            ) {
+
+                if (!avatarError) {
+                    return;
+                }
+
+                avatarError.textContent =
+                    message || "";
+
+                avatarError.style.display =
+                    message
+                        ? "block"
+                        : "none";
+            }
+
+
+            /* =================================================
+               RESET PREVIEW
+               ================================================= */
+
+            function resetAvatarPreview() {
+
+                if (avatarPreview) {
+
+                    avatarPreview.src =
+                        "";
+
+                    avatarPreview.style.display =
+                        "none";
+                }
+
+                if (avatarPlaceholder) {
+
+                    avatarPlaceholder.style.display =
+                        "flex";
+                }
+
+                if (avatarSelectedFile) {
+
+                    avatarSelectedFile.textContent =
+                        "";
+
+                    avatarSelectedFile.style.display =
+                        "none";
+                }
+
+                showAvatarError("");
+            }
+
+
+            /* =================================================
+               AVATAR CHANGE
+               ================================================= */
+
+            if (avatarInput) {
+
+                avatarInput.addEventListener(
+                    "change",
+                    event => {
+
+                        showAvatarError("");
+
+                        const input =
+                            event.currentTarget;
+
+                        const file =
+                            input.files?.[0];
+
+                        if (!file) {
+
+                            resetAvatarPreview();
+
+                            return;
+                        }
+
+
+                        /* -------------------------------------
+                           FILE SIZE
+                           ------------------------------------- */
+
+                        if (
+                            file.size >
+                            MAX_FILE_SIZE
+                        ) {
+
+                            showAvatarError(
+                                "Ảnh đại diện không được vượt quá 5 MB."
+                            );
+
+                            input.value =
+                                "";
+
+                            resetAvatarPreview();
+
+                            return;
+                        }
+
+
+                        /* -------------------------------------
+                           MIME TYPE
+                           ------------------------------------- */
+
+                        if (
+                            !ALLOWED_TYPES.includes(
+                                file.type
+                            )
+                        ) {
+
+                            showAvatarError(
+                                "Chỉ hỗ trợ ảnh JPG, JPEG, PNG hoặc WEBP."
+                            );
+
+                            input.value =
+                                "";
+
+                            resetAvatarPreview();
+
+                            return;
+                        }
+
+
+                        /* -------------------------------------
+                           FILE NAME
+                           ------------------------------------- */
+
+                        if (avatarSelectedFile) {
+
+                            avatarSelectedFile.textContent =
+                                `Đã chọn: ${file.name}`;
+
+                            avatarSelectedFile.style.display =
+                                "block";
+                        }
+
+
+                        /* -------------------------------------
+                           PREVIEW
+                           ------------------------------------- */
+
+                        const reader =
+                            new FileReader();
+
+                        reader.onload =
+                            event => {
+
+                                if (
+                                    avatarPreview &&
+                                    typeof event.target?.result === "string"
+                                ) {
+
+                                    avatarPreview.src =
+                                        event.target.result;
+
+                                    avatarPreview.style.display =
+                                        "block";
+                                }
+
+                                if (avatarPlaceholder) {
+
+                                    avatarPlaceholder.style.display =
+                                        "none";
+                                }
+                            };
+
+                        reader.onerror =
+                            () => {
+
+                                showAvatarError(
+                                    "Không thể đọc ảnh đã chọn."
+                                );
+
+                                resetAvatarPreview();
+                            };
+
+                        reader.readAsDataURL(
+                            file
+                        );
+
+                    }
+                );
+            }
+
+
+            /* =================================================
+               SUBMIT
+               ================================================= */
+
+            if (form) {
+
+                form.addEventListener(
+                    "submit",
+                    event => {
+
+                        showAvatarError("");
+
+
+                        /* -------------------------------------
+                           CHECK AVATAR AGAIN
+                           ------------------------------------- */
+
+                        if (
+                            avatarInput &&
+                            avatarInput.files &&
+                            avatarInput.files.length > 0
+                        ) {
+
+                            const file =
+                                avatarInput.files[0];
+
+                            if (
+                                file.size >
+                                MAX_FILE_SIZE
+                            ) {
+
+                                event.preventDefault();
+
+                                showAvatarError(
+                                    "Ảnh đại diện không được vượt quá 5 MB."
+                                );
+
+                                avatarInput.focus();
+
+                                return;
+                            }
+
+                            if (
+                                !ALLOWED_TYPES.includes(
+                                    file.type
+                                )
+                            ) {
+
+                                event.preventDefault();
+
+                                showAvatarError(
+                                    "Chỉ hỗ trợ ảnh JPG, JPEG, PNG hoặc WEBP."
+                                );
+
+                                avatarInput.focus();
+
+                                return;
+                            }
+                        }
+
+
+                        /* -------------------------------------
+                           DISABLE BUTTON
+                           ------------------------------------- */
+
+                        if (saveButton) {
+
+                            saveButton.disabled =
+                                true;
+
+                            saveButton.setAttribute(
+                                "aria-busy",
+                                "true"
+                            );
+
+                            saveButton.innerHTML = `
+                                <span class="spinner-border spinner-border-sm"
+                                      role="status"
+                                      aria-hidden="true"></span>
+                                <span>Đang lưu...</span>
+                            `;
+                        }
+
+                    }
+                );
+            }
+
+        })();
+    </script>
+}

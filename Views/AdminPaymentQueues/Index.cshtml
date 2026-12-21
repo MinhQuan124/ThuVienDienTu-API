@@ -1,0 +1,411 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Payments.TopupOrder>
+@using ThuVienDienTuApi.Models.Enums
+
+@{
+    ViewData["Title"] = "Hàng đợi xử lý thanh toán";
+
+    string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            PaymentStatus.Pending => "warning",
+            PaymentStatus.Paid => "info",
+            PaymentStatus.Credited => "success",
+            PaymentStatus.Failed => "danger",
+            PaymentStatus.Expired => "warning",
+            PaymentStatus.Cancelled => "dark",
+            _ => "secondary"
+        };
+    }
+
+    string GetStatusText(string status)
+    {
+        return status switch
+        {
+            PaymentStatus.Pending => "Chờ thanh toán",
+            PaymentStatus.Paid => "Đã thanh toán",
+            PaymentStatus.Credited => "Đã cộng xu",
+            PaymentStatus.Failed => "Lỗi",
+            PaymentStatus.Expired => "Hết hạn",
+            PaymentStatus.Cancelled => "Đã hủy",
+            _ => status
+        };
+    }
+}
+
+<style>
+
+    .queue-card {
+        border: none;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+        font-weight: 600;
+    }
+
+    .table tbody tr:hover {
+        background: #fafafa;
+    }
+
+    .queue-code {
+        font-weight: 600;
+        color: #2563eb;
+    }
+
+    .sub-text {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .error-box {
+        max-width: 320px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #dc2626;
+        font-size: 13px;
+    }
+
+    .retry-count {
+        font-weight: 600;
+    }
+
+    .system-box {
+        border-radius: 14px;
+        border: 1px solid #e5e7eb;
+        background: white;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="mb-1">
+
+            <i class="fas fa-stream me-2 text-warning"></i>
+            Theo dõi giao dịch nạp xu
+
+        </h2>
+
+        <div class="text-muted">
+
+            Theo dõi trạng thái thanh toán và cộng xu của người dùng
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= THỐNG KÊ ================= -->
+
+<div class="row g-3 mb-4">
+
+    <!-- READY -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0 h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted mb-2">
+                    Chờ thanh toán
+                </div>
+
+                <h2 class="mb-0 text-primary">
+
+                    @Model.Count(x => x.Status == PaymentStatus.Pending)
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- PROCESSING -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0 h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted mb-2">
+                    Đã thanh toán
+                </div>
+
+                <h2 class="mb-0 text-warning">
+
+                    @Model.Count(x => x.Status == PaymentStatus.Paid)
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- FAILED -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0 h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted mb-2">
+                    Giao dịch lỗi
+                </div>
+
+                <h2 class="mb-0 text-danger">
+
+                    @Model.Count(x => x.Status == PaymentStatus.Failed)
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- DONE -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0 h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted mb-2">
+                    Đã cộng xu
+                </div>
+
+                <h2 class="mb-0 text-success">
+
+                    @Model.Count(x => x.Status == PaymentStatus.Credited)
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= BẢNG ================= -->
+
+<div class="card shadow-sm queue-card">
+
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Mã đơn</th>
+
+                        <th>Trạng thái</th>
+
+                        <th>Số tiền</th>
+                        <th>Số xu</th>
+
+                        <th>Thời gian tạo</th>
+
+                        <th width="160"></th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6"
+                                class="text-center text-muted py-5">
+
+                                Chưa có giao dịch nạp xu nào
+
+                            </td>
+
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+
+                                <!-- ORDER -->
+
+                                <td>
+
+                                    <div class="queue-code">
+
+                                        @item.OrderCode
+
+                                    </div>
+
+                                    <div class="sub-text">
+
+                                        #@(item.Id.ToString()[..8])
+
+                                    </div>
+
+                                </td>
+
+                                <!-- STATUS -->
+
+                                <td>
+
+                                    <span class="badge bg-@GetStatusClass(item.Status)">
+
+                                        @GetStatusText(item.Status)
+
+                                    </span>
+
+                                </td>
+
+                            
+
+                                <td>
+
+                                    <span class="fw-semibold">
+
+                                        @item.Amount.ToString("N0") VNĐ
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    @item.CoinAmount.ToString("N0") xu
+
+                                    @if (item.BonusCoin > 0)
+                                    {
+                                        <div class="sub-text text-success">
+
+                                            +@item.BonusCoin xu khuyến mãi
+
+                                        </div>
+                                    }
+
+                        </td>
+
+                                <!-- CREATED -->
+
+                        <td>
+
+                            <div>
+
+                                @(item.CreatedAt
+                                                                .ToLocalTime()
+                                                                .ToString("dd/MM/yyyy"))
+
+                            </div>
+
+                            <div class="sub-text">
+
+                                @(item.CreatedAt
+                                                                .ToLocalTime()
+                                                                .ToString("HH:mm:ss"))
+
+                            </div>
+
+                                </td>
+
+                                <!-- ACTION -->
+
+                                <td>
+
+                            @if (item.Status == PaymentStatus.Paid)
+                                    {
+                                        <a asp-controller="AdminPayments"
+                                           asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-success">
+
+                                            <i class="fas fa-coins me-1"></i>
+                                            Cộng xu
+
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="AdminPayments"
+                                           asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-primary">
+
+                                            <i class="fas fa-eye me-1"></i>
+                                            Chi tiết
+
+                                        </a>
+                                    }
+
+                                </td>
+
+                            </tr>
+                        }
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= GHI CHÚ ================= -->
+
+<div class="system-box p-4 mt-4">
+
+    <h5 class="mb-3">
+
+        <i class="fas fa-circle-info me-2 text-primary"></i>
+        Lưu ý vận hành
+
+    </h5>
+
+    <ul class="mb-0 text-muted">
+
+        <li class="mb-2">
+            Theo dõi các giao dịch chờ thanh toán quá lâu để hỗ trợ người dùng
+        </li>
+
+        <li class="mb-2">
+            Kiểm tra các giao dịch đã thanh toán nhưng chưa được cộng xu
+        </li>
+
+        <li class="mb-2">
+            Đối chiếu mã giao dịch ngân hàng khi cần xác minh thủ công
+        </li>
+
+        <li>
+            Kiểm tra hệ thống trung gian thanh toán nếu webhook không hoạt động
+        </li>
+    </ul>
+
+</div>

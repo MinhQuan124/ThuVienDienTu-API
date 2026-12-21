@@ -1,0 +1,1251 @@
+﻿@model ThuVienDienTuApi.Models.ViewModels.News.NewsManagementViewModel
+
+@using ThuVienDienTuApi.Models.News
+@using ThuVienDienTuApi.Models.DTOs.News
+
+@{
+    ViewData["Title"] = "Quản lý tin tức";
+
+    var articles = Model.Articles;
+    var categories = Model.Categories;
+    var showDeleted = ViewBag.ShowDeleted is bool deletedMode && deletedMode;
+    var deletedCount = ViewBag.DeletedCount is int count ? count : 0;
+
+    var totalItems = Math.Max(0, Model.TotalItems);
+    var totalPages = Math.Max(0, Model.TotalPages);
+    var pageSize = Math.Clamp(Model.PageSize, 10, 100);
+    var currentPage = Math.Max(1, Model.Page);
+
+    if (totalPages > 0)
+    {
+        currentPage = Math.Min(currentPage, totalPages);
+    }
+
+    var startItem = totalItems == 0
+        ? 0
+        : ((currentPage - 1) * pageSize) + 1;
+
+    var endItem = Math.Min(currentPage * pageSize, totalItems);
+
+    var firstPage = Math.Max(1, currentPage - 2);
+    var lastPage = Math.Min(totalPages, currentPage + 2);
+
+    string StatusLabel(NewsArticleStatus status) => status switch
+    {
+        NewsArticleStatus.Draft => "Bản nháp",
+        NewsArticleStatus.Published => "Đã xuất bản",
+        NewsArticleStatus.Archived => "Đã lưu trữ",
+        _ => "Không xác định"
+    };
+
+    string StatusClass(NewsArticleStatus status) => status switch
+    {
+        NewsArticleStatus.Draft => "status-draft",
+        NewsArticleStatus.Published => "status-published",
+        NewsArticleStatus.Archived => "status-archived",
+        _ => "status-unknown"
+    };
+
+    // Dữ liệu CreatedAt/PublishedAt được NewsService ghi bằng DateTime.UtcNow.
+    // SQL Server thường trả DateTime không có Kind, vì vậy coi Unspecified là UTC.
+    // Chuyển sang giờ Việt Nam chỉ tại tầng hiển thị; không thay đổi dữ liệu trong DB.
+    string FormatDate(DateTime? date)
+    {
+        if (!date.HasValue)
+        {
+            return "—";
+        }
+
+        var value = date.Value;
+
+        DateTime utcValue = value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
+
+        TimeZoneInfo vietnamTimeZone;
+
+        try
+        {
+            // Windows Server / Windows hosting.
+            vietnamTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+                "SE Asia Standard Time");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            // Linux hosting.
+            vietnamTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+                "Asia/Ho_Chi_Minh");
+        }
+        catch (InvalidTimeZoneException)
+        {
+            vietnamTimeZone = TimeZoneInfo.Utc;
+        }
+
+        var vietnamTime = TimeZoneInfo.ConvertTimeFromUtc(
+            utcValue,
+            vietnamTimeZone);
+
+        return vietnamTime.ToString(
+            "dd/MM/yyyy HH:mm",
+            System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+    }
+
+    string? GetImageUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        var value = url.Trim();
+
+        if (value.StartsWith("~/", StringComparison.Ordinal))
+        {
+            return Url.Content(value);
+        }
+
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
+        {
+            return uri.Scheme == Uri.UriSchemeHttps ||
+                   uri.Scheme == Uri.UriSchemeHttp
+                ? uri.ToString()
+                : null;
+        }
+
+        // Chỉ nhận đường dẫn tương đối bắt đầu bằng /.
+        // Không nhận protocol-relative URL, đường dẫn có backslash
+        // hoặc đường dẫn chứa dấu hiệu traversal.
+        if (value.StartsWith("/", StringComparison.Ordinal) &&
+            !value.StartsWith("//", StringComparison.Ordinal) &&
+            !value.Contains('\\') &&
+            !value.Contains("..", StringComparison.Ordinal) &&
+            !value.Any(char.IsControl))
+        {
+            return value;
+        }
+
+        return null;
+    }
+}
+
+@section Styles {
+    <style>
+        .news-page {
+            --news-primary: #2457a7;
+            --news-border: #e5eaf1;
+            --news-muted: #64748b;
+            color: #1e293b;
+        }
+
+            .news-page .page-heading {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+                margin-bottom: 24px;
+            }
+
+            .news-page .page-title {
+                margin: 0;
+                font-size: 1.65rem;
+                font-weight: 750;
+                letter-spacing: -.025em;
+                color: #172b4d;
+            }
+
+            .news-page .page-description {
+                color: var(--news-muted);
+                margin: 7px 0 0;
+                font-size: .94rem;
+            }
+
+            .news-page .btn-primary {
+                background: var(--news-primary);
+                border-color: var(--news-primary);
+            }
+
+                .news-page .btn-primary:hover {
+                    background: #194687;
+                    border-color: #194687;
+                }
+
+            .news-page .news-card {
+                background: #fff;
+                border: 1px solid var(--news-border);
+                border-radius: 14px;
+                box-shadow: 0 3px 14px rgba(15, 23, 42, .035);
+                overflow: hidden;
+            }
+
+            .news-page .card-toolbar {
+                padding: 20px;
+                border-bottom: 1px solid var(--news-border);
+            }
+
+            .news-page .toolbar-title {
+                font-size: 1rem;
+                font-weight: 700;
+                margin: 0 0 16px;
+                color: #24344d;
+            }
+
+            .news-page .form-label {
+                font-size: .84rem;
+                font-weight: 650;
+                color: #475569;
+                margin-bottom: 7px;
+            }
+
+            .news-page .form-control,
+            .news-page .form-select {
+                min-height: 42px;
+                border-color: #dbe2ec;
+                border-radius: 8px;
+                font-size: .9rem;
+            }
+
+                .news-page .form-control:focus,
+                .news-page .form-select:focus {
+                    border-color: #80a7e4;
+                    box-shadow: 0 0 0 .2rem rgba(36, 87, 167, .12);
+                }
+
+            .news-page .toolbar-actions {
+                display: flex;
+                align-items: flex-end;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+                .news-page .toolbar-actions .btn {
+                    min-height: 42px;
+                    border-radius: 8px;
+                }
+
+            .news-page .news-table {
+                width: 100%;
+                margin: 0;
+                vertical-align: middle;
+            }
+
+                .news-page .news-table thead th {
+                    background: #f8fafc;
+                    color: #64748b;
+                    font-size: .75rem;
+                    font-weight: 750;
+                    letter-spacing: .045em;
+                    text-transform: uppercase;
+                    padding: 14px 16px;
+                    border-bottom: 1px solid var(--news-border);
+                    white-space: nowrap;
+                }
+
+                .news-page .news-table tbody td {
+                    padding: 15px 16px;
+                    border-bottom: 1px solid #edf1f6;
+                    font-size: .88rem;
+                }
+
+                .news-page .news-table tbody tr:last-child td {
+                    border-bottom: 0;
+                }
+
+                .news-page .news-table tbody tr:hover {
+                    background: #fbfdff;
+                }
+
+            .news-page .news-thumbnail,
+            .news-page .thumbnail-placeholder {
+                width: 76px;
+                height: 54px;
+                border-radius: 8px;
+                border: 1px solid #e8edf4;
+                background: #f1f5f9;
+            }
+
+            .news-page .news-thumbnail {
+                object-fit: cover;
+                display: block;
+            }
+
+            .news-page .thumbnail-placeholder {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #94a3b8;
+            }
+
+            .news-page .article-title {
+                color: #24344d;
+                font-weight: 700;
+                text-decoration: none;
+                line-height: 1.45;
+                overflow-wrap: anywhere;
+            }
+
+                .news-page .article-title:hover {
+                    color: var(--news-primary);
+                }
+
+            .news-page .article-summary {
+                max-width: 420px;
+                color: #64748b;
+                font-size: .82rem;
+                line-height: 1.5;
+                margin-top: 5px;
+                overflow-wrap: anywhere;
+            }
+
+            .news-page .article-meta {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 7px;
+                margin-top: 7px;
+                color: #64748b;
+                font-size: .76rem;
+            }
+
+            .news-page .meta-separator {
+                color: #cbd5e1;
+            }
+
+            .news-page .status-badge,
+            .news-page .featured-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 5px 9px;
+                border-radius: 999px;
+                font-size: .76rem;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .news-page .status-draft {
+                color: #92400e;
+                background: #fef3c7;
+            }
+
+            .news-page .status-published {
+                color: #166534;
+                background: #dcfce7;
+            }
+
+            .news-page .status-archived {
+                color: #475569;
+                background: #e2e8f0;
+            }
+
+            .news-page .status-unknown {
+                color: #991b1b;
+                background: #fee2e2;
+            }
+
+            .news-page .featured-badge {
+                color: #92400e;
+                background: #fff7ed;
+                border: 1px solid #fed7aa;
+            }
+
+            .news-page .category-name {
+                font-weight: 600;
+                color: #334155;
+            }
+
+            .news-page .muted {
+                color: #94a3b8;
+            }
+
+            .news-page .view-count {
+                font-variant-numeric: tabular-nums;
+                font-weight: 650;
+                white-space: nowrap;
+            }
+
+            .news-page .action-group {
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                gap: 6px;
+                white-space: nowrap;
+            }
+
+            .news-page .action-btn {
+                width: 35px;
+                height: 35px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 8px;
+                border: 1px solid #e2e8f0;
+                background: #fff;
+                color: #475569;
+                text-decoration: none;
+                cursor: pointer;
+                transition: background .15s ease, color .15s ease;
+            }
+
+                .news-page .action-btn:hover {
+                    background: #eff6ff;
+                    color: #1d4ed8;
+                    border-color: #bfdbfe;
+                }
+
+                .news-page .action-btn.action-delete:hover {
+                    background: #fef2f2;
+                    color: #b91c1c;
+                    border-color: #fecaca;
+                }
+
+            .news-page .table-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                flex-wrap: wrap;
+                padding: 17px 20px;
+                border-top: 1px solid var(--news-border);
+            }
+
+            .news-page .result-summary {
+                color: #64748b;
+                font-size: .85rem;
+            }
+
+            .news-page .pagination {
+                margin: 0;
+                gap: 4px;
+            }
+
+                .news-page .pagination .page-link {
+                    min-width: 36px;
+                    min-height: 36px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 8px !important;
+                    border: 1px solid #e2e8f0;
+                    color: #475569;
+                    font-size: .84rem;
+                }
+
+                .news-page .pagination .page-item.active .page-link {
+                    background: var(--news-primary);
+                    border-color: var(--news-primary);
+                    color: #fff;
+                }
+
+                .news-page .pagination .page-item.disabled .page-link {
+                    color: #cbd5e1;
+                    background: #f8fafc;
+                }
+
+            .news-page .empty-state {
+                padding: 58px 20px;
+                text-align: center;
+            }
+
+            .news-page .empty-icon {
+                width: 68px;
+                height: 68px;
+                border-radius: 20px;
+                background: #eff6ff;
+                color: #3b82f6;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.7rem;
+                margin-bottom: 16px;
+            }
+
+            .news-page .empty-state h3 {
+                font-size: 1.05rem;
+                font-weight: 750;
+                color: #334155;
+                margin-bottom: 8px;
+            }
+
+            .news-page .empty-state p {
+                color: #64748b;
+                font-size: .9rem;
+                margin-bottom: 18px;
+            }
+
+            .news-page .stats-line {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                color: #64748b;
+                font-size: .84rem;
+                margin-bottom: 16px;
+            }
+
+                .news-page .stats-line strong {
+                    color: #334155;
+                }
+
+            .news-page .alert {
+                border-radius: 10px;
+            }
+
+            .news-page .news-tabs {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin: 0 0 18px;
+            }
+
+            .news-page .news-tab {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 14px;
+                border: 1px solid var(--news-border);
+                border-radius: 9px;
+                color: #475569;
+                text-decoration: none;
+                background: #fff;
+                font-weight: 650;
+            }
+
+                .news-page .news-tab.active {
+                    background: #eff6ff;
+                    color: #1d4ed8;
+                    border-color: #bfdbfe;
+                }
+
+            .news-page .count-pill {
+                display: inline-flex;
+                min-width: 22px;
+                height: 22px;
+                padding: 0 6px;
+                border-radius: 999px;
+                align-items: center;
+                justify-content: center;
+                background: #e2e8f0;
+                color: #334155;
+                font-size: .75rem;
+            }
+
+            .news-page .restore-form {
+                display: inline;
+                margin: 0;
+            }
+
+            .news-page .action-restore:hover {
+                background: #f0fdf4;
+                color: #15803d;
+                border-color: #bbf7d0;
+            }
+
+        @@media (max-width: 767.98px) {
+            .news-page .page-title {
+                font-size: 1.4rem;
+            }
+
+            .news-page .card-toolbar {
+                padding: 16px;
+            }
+
+            .news-page .table-footer {
+                padding: 15px;
+            }
+
+            .news-page .toolbar-actions {
+                width: 100%;
+            }
+
+                .news-page .toolbar-actions .btn {
+                    flex: 1;
+                }
+        }
+    </style>
+}
+
+<div class="news-page">
+    <div class="page-heading">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-newspaper me-2 text-primary" aria-hidden="true"></i>
+                Quản lý tin tức
+            </h1>
+            <p class="page-description">
+                Quản lý bài viết, danh mục, trạng thái xuất bản và tin nổi bật của thư viện.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a asp-controller="NewsCategoriesAdmin"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                <i class="fas fa-folder-open me-1" aria-hidden="true"></i>
+                Danh mục tin tức
+            </a>
+
+            <a asp-controller="NewsManagement"
+               asp-action="Create"
+               class="btn btn-primary">
+                <i class="fas fa-plus me-1" aria-hidden="true"></i>
+                Thêm bài viết
+            </a>
+        </div>
+    </div>
+
+   
+    <nav class="news-tabs" aria-label="Chế độ danh sách tin tức">
+        <a class="news-tab @(!showDeleted ? "active" : "")"
+           asp-controller="NewsManagement" asp-action="Index"
+           asp-route-keyword="@Model.Keyword" asp-route-categoryId="@Model.CategoryId"
+           asp-route-status="@Model.Status" asp-route-pageSize="@pageSize">
+            <i class="fas fa-newspaper" aria-hidden="true"></i> Tin tức hiện hành
+        </a>
+        <a class="news-tab @(showDeleted ? "active" : "")"
+           asp-controller="NewsManagement" asp-action="Index"
+           asp-route-showDeleted="true" asp-route-keyword="@Model.Keyword"
+           asp-route-categoryId="@Model.CategoryId" asp-route-status="@Model.Status"
+           asp-route-pageSize="@pageSize">
+            <i class="fas fa-archive" aria-hidden="true"></i> Tin tức đã xóa
+            <span class="count-pill">@deletedCount</span>
+        </a>
+    </nav>
+
+    <div class="stats-line">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+        Tổng số bài viết: <strong>@totalItems</strong>
+        <span class="meta-separator">|</span>
+        Số bài trên trang: <strong>@articles.Count</strong>
+    </div>
+
+    <section class="news-card" aria-label="Danh sách tin tức">
+        <div class="card-toolbar">
+            <h2 class="toolbar-title">
+                <i class="fas fa-filter me-2 text-primary" aria-hidden="true"></i>
+                Tìm kiếm và lọc tin tức
+            </h2>
+
+            <form asp-controller="NewsManagement"
+                  asp-action="Index"
+                  method="get"
+                  id="newsFilterForm">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-lg-4">
+                        <label for="keyword" class="form-label">Từ khóa</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white">
+                                <i class="fas fa-search text-muted" aria-hidden="true"></i>
+                            </span>
+                            <input type="search"
+                                   class="form-control"
+                                   id="keyword"
+                                   name="keyword"
+                                   value="@Model.Keyword"
+                                   maxlength="200"
+                                   placeholder="Nhập tiêu đề hoặc từ khóa..."
+                                   autocomplete="off" />
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <label for="categoryId" class="form-label">Danh mục</label>
+                        <select class="form-select" id="categoryId" name="categoryId">
+                            <option value="">Tất cả danh mục</option>
+                            @foreach (var category in categories)
+                            {
+                                <option value="@category.Id"
+                                        selected="@(string.Equals(Model.CategoryId, category.Id, StringComparison.Ordinal))">
+                                    @category.Name
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label for="status" class="form-label">Trạng thái</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Draft"
+                                    selected="@(string.Equals(Model.Status, "Draft", StringComparison.OrdinalIgnoreCase) || Model.Status == "0")">
+                                Bản nháp
+                            </option>
+                            <option value="Published"
+                                    selected="@(string.Equals(Model.Status, "Published", StringComparison.OrdinalIgnoreCase) || Model.Status == "1")">
+                                Đã xuất bản
+                            </option>
+                            <option value="Archived"
+                                    selected="@(string.Equals(Model.Status, "Archived", StringComparison.OrdinalIgnoreCase) || Model.Status == "2")">
+                                Đã lưu trữ
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-lg-3">
+                        <div class="toolbar-actions">
+                            <input type="hidden" name="page" value="1" />
+                            <input type="hidden" name="showDeleted" value="@(showDeleted ? "true" : "false")" />
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-1" aria-hidden="true"></i>
+                                Tìm kiếm
+                            </button>
+
+                            <a asp-controller="NewsManagement"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary"
+                               title="Xóa bộ lọc">
+                                <i class="fas fa-undo me-1" aria-hidden="true"></i>
+                                Đặt lại
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        @if (articles.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="fas fa-newspaper" aria-hidden="true"></i>
+                </div>
+
+                <h3>Chưa có bài viết phù hợp</h3>
+                <p>
+                    Không tìm thấy bài viết theo điều kiện hiện tại.
+                    @(showDeleted
+                                    ? "Các bài viết đã xóa được lưu tại đây và có thể khôi phục để tiếp tục quản lý."
+                                    : "Không tìm thấy bài viết phù hợp. Bạn có thể điều chỉnh bộ lọc hoặc tạo bài viết mới.")
+            </p>
+
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a asp-controller="NewsManagement"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-1" aria-hidden="true"></i>
+                        Xóa bộ lọc
+                    </a>
+
+                @if (!showDeleted)
+                    {
+                        <a asp-controller="NewsManagement" asp-action="Create" class="btn btn-primary">
+                            <i class="fas fa-plus me-1" aria-hidden="true"></i> Thêm bài viết
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table news-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width: 100px;">Ảnh</th>
+                            <th scope="col">Thông tin bài viết</th>
+                            <th scope="col" style="min-width: 145px;">Danh mục</th>
+                            <th scope="col" style="min-width: 140px;">Trạng thái</th>
+                            <th scope="col" style="min-width: 150px;">Ngày xuất bản</th>
+                            <th scope="col" class="text-end" style="min-width: 90px;">Lượt xem</th>
+                            <th scope="col" class="text-end" style="width: 135px;">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var article in articles)
+                        {
+                            var imageUrl = GetImageUrl(article.ThumbnailUrl);
+
+                            <tr>
+                                <td>
+                                    @if (imageUrl != null)
+                                    {
+                                        <img src="@imageUrl"
+                                             class="news-thumbnail"
+                                             alt="Ảnh đại diện"
+                                             loading="lazy"
+                                             decoding="async"
+                                             referrerpolicy="no-referrer"
+                                             onerror="this.hidden=true; this.nextElementSibling.hidden=false;" />
+
+                                        <div class="thumbnail-placeholder"
+                                             hidden
+                                             aria-label="Không tải được ảnh">
+                                            <i class="fas fa-image" aria-hidden="true"></i>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="thumbnail-placeholder"
+                                             aria-label="Chưa có ảnh đại diện">
+                                            <i class="fas fa-image" aria-hidden="true"></i>
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="mb-1">
+                                        @if (showDeleted)
+                                        {
+                                            <span class="article-title">@article.Title</span>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="NewsManagement" asp-action="Edit" asp-route-id="@article.Id" class="article-title">@article.Title</a>
+                                        }
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(article.Summary))
+                                    {
+                                        <div class="article-summary">@article.Summary</div>
+                                    }
+
+                                <div class="article-meta">
+                                    <span>
+                                        <i class="fas fa-user-edit me-1" aria-hidden="true"></i>
+                                        @(string.IsNullOrWhiteSpace(article.AuthorName)
+                                                                            ? "Chưa xác định tác giả"
+                                                                            : article.AuthorName)
+                                </span>
+
+                                        <span class="meta-separator">•</span>
+
+                                        <span>
+                                            <i class="far fa-calendar-alt me-1" aria-hidden="true"></i>
+                                            @FormatDate(article.CreatedAt)
+                                        </span>
+
+                                @if (article.IsFeatured)
+                                        {
+                                            <span class="featured-badge">
+                                                <i class="fas fa-star" aria-hidden="true"></i>
+                                                Tin nổi bật
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(article.CategoryName))
+                                    {
+                                        <span class="category-name">@article.CategoryName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Chưa phân loại</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="status-badge @StatusClass(article.Status)">
+                                        @StatusLabel(article.Status)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @FormatDate(article.PublishedAt)
+
+                                    @if (article.Status == NewsArticleStatus.Published &&
+                                                                article.PublishedAt == null)
+                                    {
+                                        <div class="small text-warning">
+                                            Chưa có thời điểm xuất bản
+                                        </div>
+                                    }
+                                </td>
+
+                                <td class="text-end">
+                                    <span class="view-count">@article.ViewCount.ToString("N0")</span>
+                                </td>
+
+                                <td>
+                                    <div class="action-group">
+                                        @if (showDeleted)
+                                        {
+                                            <form asp-controller="NewsManagement" asp-action="Restore" method="post" class="restore-form js-restore-form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@article.Id" />
+                                                <button type="submit" class="action-btn action-restore" title="Khôi phục bài viết" aria-label="Khôi phục bài viết">
+                                                    <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="NewsManagement" asp-action="Edit" asp-route-id="@article.Id" class="action-btn" title="Chỉnh sửa bài viết" aria-label="Chỉnh sửa bài viết">
+                                                <i class="fas fa-pen" aria-hidden="true"></i>
+                                            </a>
+                                            <button type="button" class="action-btn action-delete js-delete-article" data-article-id="@article.Id" data-article-title="@article.Title" title="Xóa bài viết" aria-label="Xóa bài viết">
+                                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                            </button>
+                                            <form asp-controller="NewsManagement" asp-action="Delete" method="post" class="d-none js-delete-form" data-article-id="@article.Id">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@article.Id" />
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <div class="result-summary">
+                    Hiển thị <strong>@startItem–@endItem</strong>
+                    trong tổng số <strong>@totalItems</strong> bài viết
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <nav aria-label="Phân trang danh sách tin tức">
+                        <ul class="pagination">
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                @if (currentPage <= 1)
+                                {
+                                    <span class="page-link" aria-disabled="true"
+                                          aria-label="Trang trước">
+                                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-page="@(currentPage - 1)"
+                                       asp-route-pageSize="@pageSize"
+                                       asp-route-keyword="@Model.Keyword"
+                                       asp-route-categoryId="@Model.CategoryId"
+                                       asp-route-status="@Model.Status"
+                                       asp-route-showDeleted="@showDeleted"
+                                       aria-label="Trang trước">
+                                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                                    </a>
+                                }
+                            </li>
+
+                            @if (firstPage > 1)
+                            {
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-page="1"
+                                       asp-route-pageSize="@pageSize"
+                                       asp-route-keyword="@Model.Keyword"
+                                       asp-route-categoryId="@Model.CategoryId"
+                                       asp-route-status="@Model.Status"
+                                       asp-route-showDeleted="@showDeleted">1</a>
+                                </li>
+
+                                @if (firstPage > 2)
+                                {
+                                    <li class="page-item disabled">
+                                        <span class="page-link">…</span>
+                                    </li>
+                                }
+                            }
+
+                            @for (var pageNumber = firstPage;
+                                                pageNumber <= lastPage;
+                                                pageNumber++)
+                            {
+                                <li class="page-item @(pageNumber == currentPage ? "active" : "")">
+                                    @if (pageNumber == currentPage)
+                                    {
+                                        <span class="page-link" aria-current="page">@pageNumber</span>
+                                    }
+                                    else
+                                    {
+                                        <a class="page-link"
+                                           asp-action="Index"
+                                           asp-route-page="@pageNumber"
+                                           asp-route-pageSize="@pageSize"
+                                           asp-route-keyword="@Model.Keyword"
+                                           asp-route-categoryId="@Model.CategoryId"
+                                           asp-route-status="@Model.Status">
+                                            @pageNumber
+                                        </a>
+                                    }
+                                </li>
+                            }
+
+                            @if (lastPage < totalPages)
+                            {
+                                @if (lastPage < totalPages - 1)
+                                {
+                                    <li class="page-item disabled">
+                                        <span class="page-link">…</span>
+                                    </li>
+                                }
+
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-page="@totalPages"
+                                       asp-route-pageSize="@pageSize"
+                                       asp-route-keyword="@Model.Keyword"
+                                       asp-route-categoryId="@Model.CategoryId"
+                                       asp-route-status="@Model.Status"
+                                       asp-route-showDeleted="@showDeleted">
+                                        @totalPages
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                @if (currentPage >= totalPages)
+                                {
+                                    <span class="page-link" aria-disabled="true"
+                                          aria-label="Trang tiếp theo">
+                                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-page="@(currentPage + 1)"
+                                       asp-route-pageSize="@pageSize"
+                                       asp-route-keyword="@Model.Keyword"
+                                       asp-route-categoryId="@Model.CategoryId"
+                                       asp-route-status="@Model.Status"
+                                       aria-label="Trang tiếp theo">
+                                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                    </a>
+                                }
+                            </li>
+                        </ul>
+                    </nav>
+                }
+
+                <form asp-controller="NewsManagement"
+                      asp-action="Index"
+                      method="get"
+                      class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="page" value="1" />
+                    <input type="hidden" name="keyword" value="@Model.Keyword" />
+                    <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+                    <input type="hidden" name="status" value="@Model.Status" />
+                    <input type="hidden" name="showDeleted" value="@(showDeleted ? "true" : "false")" />
+
+                    <label for="pageSize" class="small text-muted text-nowrap">
+                        Số dòng
+                    </label>
+
+                    <select id="pageSize"
+                            name="pageSize"
+                            class="form-select form-select-sm"
+                            style="width: 82px;"
+                            onchange="this.form.submit()">
+                        <option value="10" selected="@(pageSize == 10)">10</option>
+                        <option value="20" selected="@(pageSize == 20)">20</option>
+                        <option value="50" selected="@(pageSize == 50)">50</option>
+                        <option value="100" selected="@(pageSize == 100)">100</option>
+                    </select>
+                </form>
+            </div>
+        }
+    </section>
+</div>
+
+
+@section Scripts {
+    @{
+        // Đọc TempData một lần để tránh hiển thị thông báo trùng.
+        var successMessage = TempData["Success"] as string;
+        var errorMessage = TempData["Error"] as string;
+    }
+
+    <script>
+        (() => {
+            "use strict";
+
+            const page = document.querySelector(".news-page");
+            if (!page) return;
+
+            // Thông báo kết quả từ Controller.
+            const successMessage = @Html.Raw(
+                            System.Text.Json.JsonSerializer.Serialize(successMessage)
+                    );
+
+        const errorMessage = @Html.Raw(
+                        System.Text.Json.JsonSerializer.Serialize(errorMessage)
+                );
+
+        const swalAvailable =
+            window.Swal &&
+            typeof window.Swal.fire === "function";
+
+            function showNotification(type, message) {
+                if (!message) return;
+
+                if (swalAvailable) {
+                    window.Swal.fire({
+                        icon: type,
+                        title: type === "success"
+                            ? "Thao tác thành công"
+                            : "Không thể thực hiện",
+                        text: message,
+                        confirmButtonText: "Đóng",
+                        confirmButtonColor: "#2457a7"
+                    });
+                    return;
+                }
+
+                // Không sử dụng alert() mặc định.
+                console.warn(message);
+            }
+
+            if (errorMessage) {
+                showNotification("error", errorMessage);
+            } else if (successMessage) {
+                showNotification("success", successMessage);
+            }
+
+            // Khôi phục bài viết đã xóa mềm.
+            page.querySelectorAll(".js-restore-form").forEach((form) => {
+                form.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+
+                    if (form.dataset.submitting === "true") return;
+
+                    if (!swalAvailable) {
+                        console.error("SweetAlert2 chưa được tải.");
+                        return;
+                    }
+
+                    let result;
+
+                    try {
+                        result = await window.Swal.fire({
+                            title: "Xác nhận khôi phục bài viết",
+                            text: "Bài viết sẽ được đưa trở lại danh sách tin tức hiện hành.",
+                            icon: "question",
+                            showCancelButton: true,
+                            confirmButtonText: "Khôi phục",
+                            cancelButtonText: "Hủy",
+                            confirmButtonColor: "#2457a7",
+                            cancelButtonColor: "#64748b",
+                            reverseButtons: true,
+                            focusCancel: true
+                        });
+                    } catch (error) {
+                        console.error("Không thể mở hộp thoại khôi phục.", error);
+                        return;
+                    }
+
+                    if (!result.isConfirmed) return;
+
+                    const button = form.querySelector('button[type="submit"]');
+
+                    form.dataset.submitting = "true";
+
+                    if (button) {
+                        button.disabled = true;
+                        button.setAttribute("aria-busy", "true");
+                    }
+
+                    try {
+                        // Gửi form POST, giữ nguyên AntiForgeryToken.
+                        HTMLFormElement.prototype.submit.call(form);
+                    } catch (error) {
+                        form.dataset.submitting = "false";
+
+                        if (button) {
+                            button.disabled = false;
+                            button.removeAttribute("aria-busy");
+                        }
+
+                        console.error("Không thể gửi yêu cầu khôi phục.", error);
+
+                        showNotification(
+                            "error",
+                            "Không thể gửi yêu cầu khôi phục bài viết. Vui lòng thử lại."
+                        );
+                    }
+                });
+            });
+
+            // Xóa mềm bài viết.
+            page.querySelectorAll(".js-delete-article").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    if (button.disabled) return;
+
+                    const articleId = button.dataset.articleId;
+                    const articleTitle =
+                        button.dataset.articleTitle || "bài viết này";
+
+                    const forms = page.querySelectorAll(".js-delete-form");
+                    let form = null;
+
+                    for (const candidate of forms) {
+                        if (candidate.dataset.articleId === articleId) {
+                            form = candidate;
+                            break;
+                        }
+                    }
+
+                    if (!form || !articleId) {
+                        showNotification(
+                            "error",
+                            "Không xác định được bài viết cần xóa."
+                        );
+                        return;
+                    }
+
+                    if (!swalAvailable) {
+                        console.error("SweetAlert2 chưa được tải.");
+                        return;
+                    }
+
+                    let result;
+
+                    try {
+                        result = await window.Swal.fire({
+                            title: "Xác nhận xóa bài viết",
+                            text: `Bài viết "${articleTitle}" sẽ được chuyển vào danh sách tin tức đã xóa và có thể khôi phục khi cần.`,
+                            icon: "warning",
+                            showCancelButton: true,
+                            confirmButtonText: "Xóa bài viết",
+                            cancelButtonText: "Hủy",
+                            confirmButtonColor: "#b91c1c",
+                            cancelButtonColor: "#64748b",
+                            reverseButtons: true,
+                            focusCancel: true
+                        });
+                    } catch (error) {
+                        console.error("Không thể mở hộp thoại xác nhận.", error);
+                        return;
+                    }
+
+                    if (!result.isConfirmed) return;
+
+                    button.disabled = true;
+                    button.setAttribute("aria-busy", "true");
+
+                    try {
+                        // Gửi form POST có AntiForgeryToken.
+                        HTMLFormElement.prototype.submit.call(form);
+                    } catch (error) {
+                        button.disabled = false;
+                        button.removeAttribute("aria-busy");
+
+                        console.error("Không thể gửi yêu cầu xóa bài viết.", error);
+
+                        showNotification(
+                            "error",
+                            "Không thể gửi yêu cầu xóa bài viết. Vui lòng thử lại."
+                        );
+                    }
+                });
+            });
+        })();
+    </script>
+}
+

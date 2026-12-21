@@ -1,0 +1,841 @@
+﻿@using ThuVienDienTuApi.Models.Audit
+@model IEnumerable<SystemErrorLog>
+
+@{
+    ViewData["Title"] = "Nhật ký lỗi kỹ thuật";
+
+    var logs = Model?.ToList() ?? new List<SystemErrorLog>();
+
+    string keyword = ViewBag.Keyword ?? "";
+    string level = ViewBag.Level ?? "";
+    string status = ViewBag.Status ?? "";
+
+    string? fromDate = ViewBag.FromDate is DateTime from
+        ? from.ToString("yyyy-MM-dd")
+        : ViewBag.FromDate?.ToString();
+
+    string? toDate = ViewBag.ToDate is DateTime to
+        ? to.ToString("yyyy-MM-dd")
+        : ViewBag.ToDate?.ToString();
+
+    // Khớp chính xác với ViewBag trong Controller.
+    int totalCount = ViewBag.TotalRecords ?? logs.Count;
+    int currentPage = ViewBag.Page ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int pageSize = ViewBag.PageSize ?? 20;
+
+    int firstRecord = totalCount == 0
+        ? 0
+        : (currentPage - 1) * pageSize + 1;
+
+    int lastRecord = Math.Min(currentPage * pageSize, totalCount);
+
+    string GetLevelLabel(string? value) => value?.ToLowerInvariant() switch
+    {
+        "critical" or "fatal" => "Nghiêm trọng",
+        "error" => "Lỗi",
+        "warning" => "Cảnh báo",
+        "information" or "info" => "Thông tin",
+        _ => string.IsNullOrWhiteSpace(value) ? "Không xác định" : value
+    };
+
+    string GetLevelClass(string? value) => value?.ToLowerInvariant() switch
+    {
+        "critical" or "fatal" => "error-level-critical",
+        "error" => "error-level-error",
+        "warning" => "error-level-warning",
+        "information" or "info" => "error-level-info",
+        _ => "error-level-default"
+    };
+
+    string GetCategoryLabel(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        "database" or "db" => "Cơ sở dữ liệu",
+        "application" or "app" => "Ứng dụng",
+        "authentication" or "auth" => "Xác thực",
+        "authorization" => "Phân quyền",
+        "middleware" => "Thành phần trung gian",
+        "api" => "Dịch vụ API",
+        "file" or "files" or "storage" => "Tệp và lưu trữ",
+        "network" => "Kết nối mạng",
+        "security" => "Bảo mật",
+        "backgroundservice" or "background service" => "Tác vụ nền",
+        "system" => "Hệ thống",
+        null or "" => "Chưa phân loại",
+        _ => value!
+    };
+
+    DateTime ToVietnamTime(DateTime value)
+    {
+        var utc = value.Kind == DateTimeKind.Utc
+            ? value
+            : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+        return utc.AddHours(7);
+    }
+}
+
+<style>
+    .system-error-page {
+        --se-primary: #2563eb;
+        --se-border: #e8edf4;
+        --se-muted: #64748b;
+        color: #1e293b;
+    }
+
+        .system-error-page .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .system-error-page .page-title {
+            font-size: 25px;
+            font-weight: 750;
+            letter-spacing: -.5px;
+            margin: 0;
+        }
+
+        .system-error-page .page-subtitle {
+            color: var(--se-muted);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .system-error-page .se-card {
+            background: #fff;
+            border: 1px solid var(--se-border);
+            border-radius: 14px;
+            box-shadow: 0 3px 14px rgba(15, 23, 42, .035);
+        }
+
+        .system-error-page .stat-card {
+            padding: 18px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .system-error-page .stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            flex-shrink: 0;
+        }
+
+        .system-error-page .stat-label {
+            font-size: 12px;
+            color: var(--se-muted);
+            margin-bottom: 5px;
+        }
+
+        .system-error-page .stat-value {
+            font-size: 23px;
+            font-weight: 750;
+            line-height: 1.2;
+        }
+
+        .system-error-page .filter-card {
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .system-error-page .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .system-error-page .form-label {
+            font-size: 12px;
+            font-weight: 650;
+            color: #475569;
+            margin-bottom: 7px;
+        }
+
+        .system-error-page .form-control,
+        .system-error-page .form-select {
+            min-height: 42px;
+            border-color: #dfe5ee;
+            border-radius: 9px;
+            font-size: 13px;
+            box-shadow: none;
+        }
+
+            .system-error-page .form-control:focus,
+            .system-error-page .form-select:focus {
+                border-color: #93b4ff;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, .09);
+            }
+
+        .system-error-page .btn {
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+            .system-error-page .btn i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 !important;
+                line-height: 1;
+            }
+
+        .system-error-page .page-heading-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+            .system-error-page .page-heading-actions .btn {
+                min-width: 110px;
+                height: 40px;
+                padding: 0 14px;
+            }
+
+        .system-error-page .btn:disabled {
+            opacity: .75;
+            cursor: wait;
+        }
+
+        .system-error-page .btn-primary {
+            background: var(--se-primary);
+            border-color: var(--se-primary);
+        }
+
+        .system-error-page .table-card {
+            overflow: hidden;
+        }
+
+        .system-error-page .table-toolbar {
+            padding: 17px 20px;
+            border-bottom: 1px solid var(--se-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .system-error-page .table-responsive {
+            min-height: 220px;
+        }
+
+        .system-error-page .table {
+            margin: 0;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+            .system-error-page .table thead th {
+                background: #f8fafc;
+                color: #64748b;
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: .35px;
+                padding: 14px 15px;
+                white-space: nowrap;
+                border-bottom: 1px solid var(--se-border);
+            }
+
+            .system-error-page .table tbody td {
+                padding: 14px 15px;
+                border-bottom: 1px solid #f0f2f6;
+            }
+
+            .system-error-page .table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+            .system-error-page .table tbody tr:hover {
+                background: #f8fbff;
+            }
+
+        .system-error-page .error-message {
+            font-weight: 650;
+            color: #334155;
+            max-width: 360px;
+            overflow-wrap: anywhere;
+        }
+
+        .system-error-page .error-meta {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 5px;
+            overflow-wrap: anywhere;
+            line-height: 1.5;
+        }
+
+        .system-error-page .source-name {
+            color: #334155;
+            font-size: 12px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+        .system-error-page .source-category {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .system-error-page .filter-hint {
+            color: var(--se-muted);
+            font-size: 12px;
+        }
+
+        .system-error-page .readonly-note {
+            color: var(--se-muted);
+            font-size: 12px;
+            margin-top: 16px;
+        }
+
+        .system-error-page .level-badge,
+        .system-error-page .resolve-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border-radius: 20px;
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .system-error-page .error-level-critical,
+        .system-error-page .error-level-error {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .system-error-page .error-level-warning {
+            background: #fffbeb;
+            color: #b45309;
+        }
+
+        .system-error-page .error-level-info {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .system-error-page .error-level-default {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .system-error-page .resolve-badge.resolved {
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .system-error-page .resolve-badge.unresolved {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .system-error-page .date-text {
+            white-space: nowrap;
+            color: #475569;
+            font-size: 12px;
+        }
+
+        .system-error-page .pagination {
+            margin: 0;
+            gap: 4px;
+        }
+
+        .system-error-page .page-link {
+            border-radius: 7px !important;
+            border-color: #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            min-width: 34px;
+            text-align: center;
+        }
+
+        .system-error-page .page-item.active .page-link {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        .system-error-page .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 230px;
+            text-align: center;
+            padding: 35px 20px;
+            color: #94a3b8;
+        }
+
+            .system-error-page .empty-state i {
+                font-size: 38px;
+                margin-bottom: 16px;
+                color: #cbd5e1;
+            }
+
+        .system-error-page .empty-title {
+            font-size: 14px;
+            font-weight: 650;
+            color: #475569;
+        }
+
+        .system-error-page .empty-description {
+            font-size: 12px;
+            margin-top: 8px;
+            color: #94a3b8;
+        }
+
+        .system-error-page .table .btn-outline-primary {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+    @@media (max-width: 767px) {
+        .system-error-page .page-title {
+            font-size: 21px;
+        }
+
+        .system-error-page .filter-card {
+            padding: 15px;
+        }
+
+        .system-error-page .stat-value {
+            font-size: 20px;
+        }
+
+        .system-error-page .table-toolbar {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="system-error-page">
+
+    <div class="page-heading">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="text-danger">
+                    <i class="fas fa-shield-alt"></i>
+                </span>
+                <span class="text-muted small fw-semibold">
+                    HỆ THỐNG QUẢN TRỊ / NHẬT KÝ HỆ THỐNG
+                </span>
+            </div>
+
+            <h1 class="page-title">Nhật ký lỗi kỹ thuật</h1>
+
+            <div class="page-subtitle">
+                Theo dõi, tra cứu và kiểm soát các sự cố phát sinh trong hệ thống.
+            </div>
+        </div>
+
+        <div class="page-heading-actions">
+            <a asp-controller="SystemErrorLogs"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                <i class="fas fa-sync-alt"></i>
+                Làm mới
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="se-card stat-card">
+                <div class="stat-icon" style="background:#eff6ff;color:#2563eb;">
+                    <i class="fas fa-list-alt"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Tổng bản ghi phù hợp</div>
+                    <div class="stat-value">@totalCount.ToString("N0")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="se-card stat-card">
+                <div class="stat-icon" style="background:#fef2f2;color:#dc2626;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Chưa xử lý trên trang</div>
+                    <div class="stat-value">
+                        @logs.Count(x => !x.IsResolved).ToString("N0")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="se-card stat-card">
+                <div class="stat-icon" style="background:#ecfdf5;color:#059669;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Đã xử lý trên trang</div>
+                    <div class="stat-value">
+                        @logs.Count(x => x.IsResolved).ToString("N0")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="se-card filter-card">
+
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="section-title">
+                <i class="fas fa-filter text-primary me-2"></i>
+                Bộ lọc nhật ký lỗi
+            </h2>
+
+            <span class="filter-hint"><i class="fas fa-sliders-h me-1"></i> Lọc theo nội dung và thời gian phát sinh</span>
+        </div>
+
+        <form id="systemErrorFilterForm" method="get" asp-controller="SystemErrorLogs" asp-action="Index">
+            <div class="row g-3">
+
+                <div class="col-12 col-md-6 col-xl-4">
+                    <label class="form-label">Từ khóa</label>
+                    <input type="text"
+                           name="keyword"
+                           value="@keyword"
+                           class="form-control"
+                           placeholder="Nội dung lỗi, nguồn phát sinh, đường dẫn..." />
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Mức độ</label>
+                    <select name="level" class="form-select">
+                        <option value="">Tất cả mức độ</option>
+                        <option value="Critical" selected="@(level == "Critical")">Nghiêm trọng</option>
+                        <option value="Error" selected="@(level == "Error")">Lỗi</option>
+                        <option value="Warning" selected="@(level == "Warning")">Cảnh báo</option>
+                        <option value="Information" selected="@(level == "Information")">Thông tin</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Unresolved" selected="@(status == "Unresolved")">Chưa xử lý</option>
+                        <option value="Resolved" selected="@(status == "Resolved")">Đã xử lý</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="fromDate" value="@fromDate" class="form-control" />
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="toDate" value="@toDate" class="form-control" />
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">Số bản ghi mỗi trang</label>
+                    <select name="pageSize" class="form-select">
+                        <option value="20" selected="@(pageSize == 20)">20 bản ghi</option>
+                        <option value="50" selected="@(pageSize == 50)">50 bản ghi</option>
+                        <option value="100" selected="@(pageSize == 100)">100 bản ghi</option>
+                    </select>
+                </div>
+
+                <input type="hidden" name="page" value="1" />
+
+                <div class="col-12 d-flex flex-wrap gap-2 pt-1">
+                    <button type="submit" id="systemErrorSearchButton" class="btn btn-primary px-4">
+                        <span class="button-idle-content">
+                            <i class="fas fa-search"></i>
+                            Tìm kiếm
+                        </span>
+                        <span class="button-loading-content d-none">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            Đang tìm kiếm...
+                        </span>
+                    </button>
+
+                    <a asp-controller="SystemErrorLogs"
+                       asp-action="Index"
+                       class="btn btn-light border px-4">
+                        <i class="fas fa-undo me-1"></i>
+                        Xóa bộ lọc
+                    </a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <div class="se-card table-card">
+
+        <div class="table-toolbar">
+            <div>
+                <h2 class="section-title">
+                    <i class="fas fa-list-ul text-primary me-2"></i>
+                    Danh sách sự cố kỹ thuật
+                </h2>
+
+                <div class="text-muted small mt-1">
+                    Hiển thị @firstRecord - @lastRecord
+                    trong tổng số @totalCount.ToString("N0") bản ghi
+                </div>
+            </div>
+
+            <div class="text-muted small">
+                <i class="fas fa-clock me-1"></i>
+                Sắp xếp mới nhất trước
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width:75px;">ID</th>
+                        <th style="min-width:280px;">Thông tin lỗi</th>
+                        <th>Mức độ</th>
+                        <th>Nguồn</th>
+                        <th>Thời gian</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (logs.Any())
+                    {
+                        foreach (var item in logs)
+                        {
+                            var vietnamTime = ToVietnamTime(item.OccurredAt);
+
+                            <tr>
+                                <td class="text-muted fw-semibold">
+                                    #@item.Id
+                                </td>
+
+                                <td>
+                                    <div class="error-message">
+                                        @item.Message
+                                    </div>
+
+                                    <div class="error-meta">
+                                        @if (!string.IsNullOrWhiteSpace(item.ExceptionType))
+                                        {
+                                            <span>@item.ExceptionType</span>
+                                        }
+
+                                        @if (!string.IsNullOrWhiteSpace(item.RequestPath))
+                                        {
+                                            <span class="ms-1">· @item.RequestPath</span>
+                                        }
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="level-badge @GetLevelClass(item.Level)">
+                                        <i class="fas fa-circle-exclamation"></i>
+                                        @GetLevelLabel(item.Level)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="source-name">
+                                        @(string.IsNullOrWhiteSpace(item.Source)
+                                            ? "Không xác định nguồn"
+                                            : item.Source)
+                                    </div>
+                                    <div class="source-category">
+                                        @GetCategoryLabel(item.Category)
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="date-text">
+                                        @vietnamTime.ToString("dd/MM/yyyy")
+                                    </div>
+                                    <div class="text-muted small">
+                                        @vietnamTime.ToString("HH:mm:ss")
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @if (item.IsResolved)
+                                    {
+                                        <span class="resolve-badge resolved">
+                                            <i class="fas fa-check-circle"></i>
+                                            Đã xử lý
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="resolve-badge unresolved">
+                                            <i class="fas fa-clock"></i>
+                                            Chưa xử lý
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-center">
+                                    <a asp-controller="SystemErrorLogs"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Xem chi tiết"
+                                       aria-label="Xem chi tiết lỗi @item.Id">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    <div class="empty-title">Chưa có nhật ký lỗi kỹ thuật</div>
+                                    <div class="empty-description">
+                                        Không tìm thấy bản ghi phù hợp với điều kiện tìm kiếm.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 border-top">
+
+                <div class="text-muted small">
+                    Trang @currentPage / @totalPages
+                </div>
+
+                <nav aria-label="Phân trang nhật ký lỗi">
+                    <ul class="pagination">
+
+                        <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage - 1)"
+                               asp-route-pageSize="@pageSize"
+                               asp-route-keyword="@keyword"
+                               asp-route-level="@level"
+                               asp-route-status="@status"
+                               asp-route-fromDate="@fromDate"
+                               asp-route-toDate="@toDate">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        @{
+                            var startPage = Math.Max(1, currentPage - 2);
+                            var endPage = Math.Min(totalPages, currentPage + 2);
+                        }
+
+                        @for (var p = startPage; p <= endPage; p++)
+                        {
+                            <li class="page-item @(p == currentPage ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@pageSize"
+                                   asp-route-keyword="@keyword"
+                                   asp-route-level="@level"
+                                   asp-route-status="@status"
+                                   asp-route-fromDate="@fromDate"
+                                   asp-route-toDate="@toDate">
+                                    @p
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage + 1)"
+                               asp-route-pageSize="@pageSize"
+                               asp-route-keyword="@keyword"
+                               asp-route-level="@level"
+                               asp-route-status="@status"
+                               asp-route-fromDate="@fromDate"
+                               asp-route-toDate="@toDate">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+
+    <div class="readonly-note">
+        <i class="fas fa-lock me-1"></i>
+        Nhật ký lỗi kỹ thuật được cung cấp ở chế độ chỉ đọc tại màn hình này.
+        Việc xử lý hoặc đánh dấu sự cố (nếu được hỗ trợ) cần thực hiện tại chức năng quản lý tương ứng.
+    </div>
+</div>
+
+<script>
+    (() => {
+        const form = document.getElementById("systemErrorFilterForm");
+        const button = document.getElementById("systemErrorSearchButton");
+
+        if (!form || !button) return;
+
+        let isSubmitting = false;
+
+        form.addEventListener("submit", (event) => {
+            if (isSubmitting) {
+                event.preventDefault();
+                return;
+            }
+
+            isSubmitting = true;
+            button.disabled = true;
+            button.setAttribute("aria-busy", "true");
+
+            const idle = button.querySelector(".button-idle-content");
+            const loading = button.querySelector(".button-loading-content");
+
+            if (idle) idle.classList.add("d-none");
+            if (loading) loading.classList.remove("d-none");
+        });
+    })();
+</script>

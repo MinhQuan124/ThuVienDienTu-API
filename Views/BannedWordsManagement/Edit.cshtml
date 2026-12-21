@@ -1,0 +1,607 @@
+﻿
+@model ThuVienDienTuApi.Models.ContentModeration.BannedWord
+
+@{
+    ViewData["Title"] = "Chỉnh sửa từ ngữ kiểm duyệt";
+}
+
+<div class="banned-form-page container-fluid py-3 py-lg-4">
+
+    <!-- HEADER -->
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div class="d-flex align-items-center gap-3">
+            <div class="banned-form-icon">
+                <i class="fas fa-shield-alt" aria-hidden="true"></i>
+            </div>
+
+            <div>
+                <div class="banned-form-eyebrow">KIỂM DUYỆT NỘI DUNG</div>
+
+                <h1 class="banned-form-title mb-1">
+                    Chỉnh sửa từ ngữ kiểm duyệt
+                </h1>
+
+                <p class="banned-form-subtitle mb-0">
+                    Cập nhật thông tin và trạng thái áp dụng của từ ngữ.
+                </p>
+            </div>
+        </div>
+
+        <a asp-controller="BannedWordsManagement"
+           asp-action="Index"
+           class="btn btn-outline-secondary banned-back-btn">
+
+            <i class="fas fa-arrow-left me-2" aria-hidden="true"></i>
+            Quay lại danh sách
+        </a>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- MAIN FORM -->
+        <div class="col-12 col-xl-8">
+
+            <section class="banned-form-card">
+
+                <div class="banned-form-card-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="banned-card-icon">
+                            <i class="fas fa-pen" aria-hidden="true"></i>
+                        </div>
+
+                        <div>
+                            <h2 class="banned-card-title">
+                                Thông tin từ ngữ
+                            </h2>
+
+                            <p class="banned-card-description mb-0">
+                                Mã từ ngữ: #@Model.Id
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <form asp-controller="BannedWordsManagement"
+                      asp-action="Edit"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      id="editBannedWordForm">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="id" value="@Model.Id" />
+
+                    <div class="banned-form-body">
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="alert alert-danger banned-validation-summary"
+                             role="alert"></div>
+
+                        <div class="mb-4">
+                            <label asp-for="Word"
+                                   class="form-label banned-field-label">
+
+                                Từ ngữ cần kiểm duyệt
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input asp-for="Word"
+                                   name="word"
+                                   class="form-control banned-input"
+                                   maxlength="200"
+                                   autocomplete="off"
+                                   placeholder="Nhập từ hoặc cụm từ cần kiểm duyệt..."
+                                   aria-describedby="wordHelp wordError" />
+
+                            <span asp-validation-for="Word"
+                                  id="wordError"
+                                  class="text-danger small"></span>
+
+                            <div id="wordHelp" class="banned-field-help">
+                                <i class="fas fa-info-circle me-1"
+                                   aria-hidden="true"></i>
+
+                                Hệ thống tự chuẩn hóa từ ngữ khi lưu.
+                                Nếu từ đã tồn tại sau chuẩn hóa, hệ thống
+                                sẽ yêu cầu nhập từ khác.
+                            </div>
+                        </div>
+
+                        <div class="banned-status-setting">
+                            <div class="banned-status-setting-icon">
+                                <i class="fas fa-toggle-on"
+                                   aria-hidden="true"></i>
+                            </div>
+
+                            <div class="flex-grow-1">
+                                <label for="IsActive"
+                                       class="banned-status-setting-title">
+
+                                    Áp dụng kiểm duyệt
+                                </label>
+
+                                <p class="banned-status-setting-description mb-0">
+                                    Bật để áp dụng từ ngữ trong các lần kiểm
+                                    tra nội dung tiếp theo; tắt để ngừng áp dụng.
+                                </p>
+                            </div>
+
+                            <div class="form-check form-switch mb-0">
+                                <input asp-for="IsActive"
+                                       name="isActive"
+                                       class="form-check-input banned-switch"
+                                       role="switch"
+                                       type="checkbox" />
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="banned-form-footer">
+                        <a asp-controller="BannedWordsManagement"
+                           asp-action="Index"
+                           class="btn btn-light banned-cancel-btn">
+
+                            Hủy bỏ
+                        </a>
+
+                        <button type="submit"
+                                class="btn btn-primary banned-save-btn"
+                                id="saveBannedWordButton">
+
+                            <i class="fas fa-save me-2"
+                               aria-hidden="true"></i>
+                            Lưu thay đổi
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="col-12 col-xl-4">
+
+            <aside class="banned-guide-card">
+
+                <div class="banned-guide-header">
+                    <div class="banned-guide-icon">
+                        <i class="fas fa-info-circle"
+                           aria-hidden="true"></i>
+                    </div>
+
+                    <h2 class="banned-guide-title mb-0">
+                        Thông tin hiện tại
+                    </h2>
+                </div>
+
+                <div class="banned-record-info">
+
+                    <div class="banned-record-row">
+                        <span>Mã từ ngữ</span>
+                        <strong>#@Model.Id</strong>
+                    </div>
+
+                    <div class="banned-record-row">
+                        <span>Ngày tạo</span>
+                        <strong>
+                            @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        </strong>
+                    </div>
+
+                    <div class="banned-record-row">
+                        <span>Ngày cập nhật</span>
+
+                        <strong>
+                            @(Model.UpdatedAt.HasValue
+                                ? Model.UpdatedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                : "Chưa cập nhật")
+                        </strong>
+                    </div>
+
+                    <div class="banned-record-row">
+                        <span>Trạng thái</span>
+
+                        @if (Model.IsActive)
+                        {
+                            <span class="banned-record-status active">
+                                <span class="status-dot"></span>
+                                Đang áp dụng
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="banned-record-status inactive">
+                                <span class="status-dot"></span>
+                                Đã tắt
+                            </span>
+                        }
+                    </div>
+
+                </div>
+
+                <div class="banned-guide-note">
+                    <i class="fas fa-history me-2" aria-hidden="true"></i>
+
+                    Việc chỉnh sửa chỉ cập nhật từ ngữ và trạng thái.
+                    Hệ thống không xóa lịch sử hoặc dữ liệu liên quan
+                    trong cơ sở dữ liệu.
+                </div>
+
+            </aside>
+
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .banned-form-page {
+            color: #1e293b;
+        }
+
+        .banned-form-icon {
+            display: flex;
+            flex: 0 0 52px;
+            width: 52px;
+            height: 52px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            color: #2563eb;
+            background: #eff6ff;
+            font-size: 22px;
+        }
+
+        .banned-form-eyebrow {
+            margin-bottom: 5px;
+            color: #2563eb;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .banned-form-title {
+            color: #17243a;
+            font-size: clamp(22px, 2vw, 28px);
+            font-weight: 750;
+            letter-spacing: -.5px;
+        }
+
+        .banned-form-subtitle {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .banned-back-btn {
+            min-height: 41px;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .banned-form-card,
+        .banned-guide-card {
+            overflow: hidden;
+            border: 1px solid #e8edf4;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgb(15 23 42 / 3%);
+        }
+
+        .banned-form-card-header {
+            padding: 22px 24px;
+            border-bottom: 1px solid #edf1f6;
+        }
+
+        .banned-card-icon {
+            display: flex;
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            color: #2563eb;
+            background: #eff6ff;
+            font-size: 17px;
+        }
+
+        .banned-card-title {
+            margin-bottom: 5px;
+            color: #17243a;
+            font-size: 16px;
+            font-weight: 750;
+        }
+
+        .banned-card-description {
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .banned-form-body {
+            padding: 26px 24px;
+        }
+
+        .banned-field-label {
+            margin-bottom: 10px;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 750;
+        }
+
+        .banned-input {
+            min-height: 48px;
+            padding: 12px 14px;
+            border-color: #dce3ec;
+            border-radius: 9px;
+            color: #1e293b;
+            font-size: 13px;
+        }
+
+        .banned-input:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 .2rem rgb(37 99 235 / 12%);
+        }
+
+        .banned-field-help {
+            margin-top: 9px;
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .banned-validation-summary:empty {
+            display: none;
+        }
+
+        .banned-validation-summary {
+            border-radius: 9px;
+            font-size: 12px;
+        }
+
+        .banned-status-setting {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            background: #f8fafc;
+        }
+
+        .banned-status-setting-icon {
+            display: flex;
+            flex: 0 0 40px;
+            width: 40px;
+            height: 40px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: #059669;
+            background: #ecfdf5;
+            font-size: 18px;
+        }
+
+        .banned-status-setting-title {
+            display: block;
+            margin-bottom: 5px;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 750;
+            cursor: pointer;
+        }
+
+        .banned-status-setting-description {
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .banned-switch {
+            width: 2.5em !important;
+            height: 1.3em;
+            cursor: pointer;
+        }
+
+        .banned-form-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 18px 24px;
+            border-top: 1px solid #edf1f6;
+            background: #fbfcfe;
+        }
+
+        .banned-cancel-btn,
+        .banned-save-btn {
+            min-height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 17px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .banned-cancel-btn {
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            background: #fff;
+        }
+
+        .banned-save-btn {
+            box-shadow: 0 4px 12px rgb(37 99 235 / 14%);
+        }
+
+        .banned-guide-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 21px;
+            border-bottom: 1px solid #edf1f6;
+        }
+
+        .banned-guide-icon {
+            display: flex;
+            flex: 0 0 38px;
+            width: 38px;
+            height: 38px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: #2563eb;
+            background: #eff6ff;
+            font-size: 16px;
+        }
+
+        .banned-guide-title {
+            color: #17243a;
+            font-size: 15px;
+            font-weight: 750;
+        }
+
+        .banned-record-info {
+            padding: 12px 21px;
+        }
+
+        .banned-record-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 15px 0;
+            border-bottom: 1px solid #edf1f6;
+        }
+
+        .banned-record-row:last-child {
+            border-bottom: 0;
+        }
+
+        .banned-record-row > span:first-child {
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .banned-record-row > strong {
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .banned-record-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 9px;
+            border-radius: 7px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .banned-record-status.active {
+            color: #047857;
+            background: #ecfdf5;
+        }
+
+        .banned-record-status.inactive {
+            color: #64748b;
+            background: #f1f5f9;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            flex: 0 0 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .banned-guide-note {
+            padding: 17px 20px;
+            border-top: 1px solid #dbeafe;
+            color: #1e40af;
+            background: #eff6ff;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        @@media (max-width: 767.98px) {
+            .banned-form-page {
+                padding-right: 12px;
+                padding-left: 12px;
+            }
+
+            .banned-form-body {
+                padding: 20px 16px;
+            }
+
+            .banned-form-card-header,
+            .banned-form-footer {
+                padding-right: 16px;
+                padding-left: 16px;
+            }
+
+            .banned-status-setting {
+                align-items: flex-start;
+                flex-wrap: wrap;
+                padding: 15px;
+            }
+
+            .banned-status-setting .form-check {
+                margin-left: auto;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            "use strict";
+
+            const form = document.getElementById("editBannedWordForm");
+            const button = document.getElementById("saveBannedWordButton");
+
+            if (!form || !button) {
+                return;
+            }
+
+            form.addEventListener("submit", function (event) {
+                if (window.jQuery &&
+                    window.jQuery.validator &&
+                    window.jQuery.validator.unobtrusive) {
+
+                    const isValid = window.jQuery(form).valid();
+
+                    if (!isValid) {
+                        event.preventDefault();
+                        return;
+                    }
+                }
+
+                if (button.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+
+                button.disabled = true;
+                button.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" ' +
+                    'aria-hidden="true"></span>Đang lưu...';
+            });
+        })();
+    </script>
+}

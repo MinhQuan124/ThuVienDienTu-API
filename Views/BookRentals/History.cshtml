@@ -1,0 +1,81 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.BookRental>
+
+@{
+    ViewData["Title"] = "Lịch sử thuê";
+    var now = DateTime.UtcNow;
+}
+
+<h2 class="mb-4">
+    <i class="fas fa-history me-2"></i>
+    Lịch sử thuê
+</h2>
+
+<table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+
+    <thead class="table-light">
+        <tr>
+            <th>Người thuê</th>
+            <th>Sách</th>
+            <th class="text-center">Bắt đầu</th>
+            <th class="text-center">Hết hạn</th>
+            <th class="text-center">Trạng thái</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                    Không có dữ liệu
+                </td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var r in Model)
+            {
+                var status =
+                r.IsActive && r.ExpireDate > now ? "Active" :
+                !r.IsActive && r.ExpireDate > now ? "Returned" :
+                "Expired";
+
+                <tr>
+
+                    <td>@r.User?.FullName</td>
+
+                    <td>@r.Book?.Title</td>
+
+                    <td class="text-center">
+                        @r.StartDate.ToLocalTime().ToString("dd/MM/yyyy")
+                    </td>
+
+                    <td class="text-center">
+                        @r.ExpireDate.ToLocalTime().ToString("dd/MM/yyyy")
+                    </td>
+
+                    <td class="text-center">
+
+                        @if (status == "Active")
+                        {
+                            <span class="badge bg-success">Đang thuê</span>
+                        }
+                        else if (status == "Returned")
+                        {
+                            <span class="badge bg-secondary">Đã trả</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Hết hạn</span>
+                        }
+
+                    </td>
+
+                </tr>
+            }
+        }
+
+    </tbody>
+
+</table>

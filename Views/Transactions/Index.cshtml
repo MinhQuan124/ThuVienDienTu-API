@@ -1,0 +1,430 @@
+﻿
+@model List<ThuVienDienTuApi.Controllers.Admin.TransactionViewModel>
+
+@using ThuVienDienTuApi.Models.Enums
+
+@{
+    ViewData["Title"] = "Quản lý giao dịch";
+
+    string currentType =
+        ViewBag.Type as string ?? "";
+
+    int tongThu =
+        Model.Where(x => x.Amount > 0)
+             .Sum(x => x.Amount);
+
+    int tongChi =
+        Model.Where(x => x.Amount < 0)
+             .Sum(x => Math.Abs(x.Amount));
+
+    int page = ViewBag.Page ?? 1;
+    int total = ViewBag.Total ?? 0;
+    int pageSize = ViewBag.PageSize ?? 20;
+
+    int totalPage =
+        (int)Math.Ceiling((double)total / pageSize);
+}
+
+<div class="container-fluid">
+
+    <!-- HEADER -->
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+
+            <h3 class="mb-1">
+                Giao dịch hệ thống
+            </h3>
+
+            <div class="text-muted small">
+                Quản lý lịch sử ví và giao dịch người dùng
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- STATS -->
+
+    <div class="row mb-3">
+
+        <div class="col-md-3 mb-3">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <div class="text-muted small">
+                        Tổng giao dịch
+                    </div>
+
+                    <div class="fs-4 fw-bold">
+                        @total
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3 mb-3">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <div class="text-muted small">
+                        Tổng thu
+                    </div>
+
+                    <div class="fs-4 fw-bold text-success">
+                        +@tongThu.ToString("N0") xu
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3 mb-3">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <div class="text-muted small">
+                        Tổng chi
+                    </div>
+
+                    <div class="fs-4 fw-bold text-danger">
+                        -@tongChi.ToString("N0") xu
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- FILTER -->
+
+    <form method="get"
+          class="card border-0 shadow-sm p-3 mb-3">
+
+        <div class="row g-2">
+
+            <div class="col-md-3">
+
+                <input type="text"
+                       name="keyword"
+                       value="@ViewBag.Keyword"
+                       class="form-control"
+                       placeholder="Tên hoặc email..." />
+
+            </div>
+
+            <div class="col-md-2">
+
+                <input type="date"
+                       name="fromDate"
+                       value="@ViewBag.FromDate"
+                       class="form-control" />
+
+            </div>
+
+            <div class="col-md-2">
+
+                <input type="date"
+                       name="toDate"
+                       value="@ViewBag.ToDate"
+                       class="form-control" />
+
+            </div>
+
+            <div class="col-md-2">
+
+                <button class="btn btn-primary w-100">
+                    Lọc dữ liệu
+                </button>
+
+            </div>
+
+            <div class="col-md-2">
+
+                <a href="/Transactions"
+                   class="btn btn-outline-secondary w-100">
+                    Đặt lại
+                </a>
+
+            </div>
+
+        </div>
+
+    </form>
+
+    <!-- TABS -->
+
+    <ul class="nav nav-tabs mb-3 flex-wrap">
+
+        <li class="nav-item">
+            <a class="nav-link @(currentType == "" ? "active" : null)"
+               href="/Transactions">
+                Tất cả
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(currentType == TransactionTypes.RentBook ? "active" : null)"
+               href="/Transactions?type=@TransactionTypes.RentBook">
+                Thuê sách
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(currentType == TransactionTypes.ExtendRental ? "active" : null)"
+               href="/Transactions?type=@TransactionTypes.ExtendRental">
+                Gia hạn
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(currentType == TransactionTypes.MembershipPurchase ? "active" : null)"
+               href="/Transactions?type=@TransactionTypes.MembershipPurchase">
+                Mua gói
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(currentType == TransactionTypes.LateFee ? "active" : null)"
+               href="/Transactions?type=@TransactionTypes.LateFee">
+                Phạt trễ
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(currentType == TransactionTypes.Topup ? "active" : null)"
+               href="/Transactions?type=@TransactionTypes.Topup">
+                Nạp xu
+            </a>
+        </li>
+
+    </ul>
+
+    <!-- TABLE -->
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>Người dùng</th>
+
+                        <th>Loại</th>
+
+                        <th>Số xu</th>
+
+                        <th>Số dư</th>
+
+                        <th>Nội dung</th>
+
+                        <th>Thời gian</th>
+
+                        <th class="text-end">
+                            Chi tiết
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+
+                            <td colspan="7"
+                                class="text-center py-5 text-muted">
+
+                                Không có dữ liệu giao dịch
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    @foreach (var t in Model)
+                    {
+                        <tr>
+
+                            <td style="min-width:220px;">
+
+                                <div class="fw-semibold">
+                                    @t.UserName
+                                </div>
+
+                                <small class="text-muted">
+                                    @t.Email
+                                </small>
+
+                            </td>
+
+                            <td style="min-width:140px;">
+
+                                <span class="badge @GetBadgeClass(t.Type)">
+                                    @t.TypeLabel
+                                </span>
+
+                            </td>
+
+                            <td class="fw-semibold">
+
+                                @if (t.Amount > 0)
+                                {
+                                    <span class="text-success">
+                                        +@t.Amount.ToString("N0") xu
+                                    </span>
+                                }
+                                else if (t.Amount < 0)
+                                {
+                                    <span class="text-danger">
+                                        @t.Amount.ToString("N0") xu
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        0 xu
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td>
+                                @t.BalanceAfter.ToString("N0") xu
+                            </td>
+
+                            <td style="min-width:250px;">
+
+                                <div class="text-muted">
+                                    @(t.Description ?? "-")
+                                </div>
+
+                            </td>
+
+                        
+                        <td style="min-width:160px;">
+
+                            @(t.CreatedAt
+                                                        .ToLocalTime()
+                                                        .ToString("dd/MM/yyyy HH:mm"))
+
+                        </td>
+                        
+
+
+                            <td class="text-end">
+
+                                <a href="/Transactions/Detail/@t.Id"
+                                   class="btn btn-sm btn-outline-primary">
+
+                                    Xem
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- PAGINATION -->
+    @if (totalPage > 1)
+    {
+        <div class="d-flex justify-content-center mt-3">
+
+            <nav>
+
+                <ul class="pagination">
+
+                    @for (int i = 1; i <= totalPage; i++)
+                    {
+                        <li class="page-item @(i == page ? "active" : null)">
+
+                            <a class="page-link"
+                               href="?page=@i&type=@currentType&keyword=@ViewBag.Keyword&fromDate=@ViewBag.FromDate&toDate=@ViewBag.ToDate">
+
+                                @i
+
+                            </a>
+
+                        </li>
+                    }
+
+                </ul>
+
+            </nav>
+
+        </div>
+    }
+
+</div>
+
+@functions {
+
+    string GetBadgeClass(string? type)
+    {
+        return type switch
+        {
+            TransactionTypes.RentBook
+                => "bg-danger",
+
+            TransactionTypes.ExtendRental
+                => "bg-warning text-dark",
+
+            TransactionTypes.MembershipPurchase
+                => "bg-primary",
+
+            TransactionTypes.MembershipUpgrade
+                => "bg-info",
+              
+TransactionTypes.MembershipSchedule
+    => "bg-secondary",
+
+
+            TransactionTypes.RegisterBonus
+                => "bg-success",
+
+            TransactionTypes.Topup
+                => "bg-success",
+
+            TransactionTypes.Refund
+                => "bg-secondary",
+
+            TransactionTypes.LateFee
+                => "bg-danger",
+
+            TransactionTypes.AdminAdjust
+                => "bg-dark",
+
+            _ => "bg-secondary"
+        };
+    }
+}

@@ -1,0 +1,324 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Payments.PaymentTransaction>
+
+@{
+    ViewData["Title"] = "Lịch sử thanh toán nạp xu";
+
+    string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            "Pending" => "warning",
+            "Paid" => "info",
+            "Credited" => "success",
+            "Failed" => "danger",
+            "Expired" => "secondary",
+            "Cancelled" => "dark",
+            _ => "secondary"
+        };
+    }
+
+    string GetStatusText(string status)
+    {
+        return status switch
+        {
+            "Pending" => "Chờ thanh toán",
+            "Paid" => "Đã thanh toán",
+            "Credited" => "Đã cộng xu",
+            "Failed" => "Thanh toán thất bại",
+            "Expired" => "Đã hết hạn",
+            "Cancelled" => "Đã hủy",
+            _ => status
+        };
+    }
+}
+
+<style>
+
+    .transaction-card {
+        border: none;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .table tbody tr:hover {
+        background: #fafafa;
+    }
+
+    .transaction-code {
+        font-weight: 700;
+        color: #2563eb;
+    }
+
+    .sub-text {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .amount-text {
+        color: #16a34a;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        font-size: 13px;
+        padding: 6px 10px;
+        border-radius: 8px;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="mb-1">
+
+            <i class="fas fa-money-check-dollar me-2 text-primary"></i>
+            Lịch sử thanh toán nạp xu
+
+        </h2>
+
+        <div class="text-muted">
+
+            Theo dõi các giao dịch thanh toán và trạng thái cộng xu
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= TABLE ================= -->
+
+<div class="card shadow-sm transaction-card">
+
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Mã giao dịch</th>
+
+                        <th>Mã giao dịch ngân hàng</th>
+
+                        <th>Số tiền</th>
+
+                        <th>Ngân hàng</th>
+                        <th>Đối tác</th>
+
+                        <th>Trạng thái thanh toán</th>
+
+                        <th>Thời gian tạo</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+
+                            <td colspan="7"
+                                class="text-center text-muted py-5">
+
+                                Chưa có giao dịch thanh toán nào
+
+                            </td>
+
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+
+                                <!-- MÃ GD -->
+
+                                <td>
+
+                                    <div class="transaction-code">
+
+                                        @item.OrderCode
+
+                                    </div>
+
+                                    <div class="sub-text">
+
+                                        #@(item.Id.ToString()[..8])
+
+                                    </div>
+
+                                </td>
+
+                                <!-- BANK TX -->
+
+                                <td>
+
+                                    @if (string.IsNullOrWhiteSpace(item.BankTransactionId))
+                                    {
+                                        <span class="text-muted">
+
+                                            Chưa cập nhật
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <div>
+
+                                            @item.BankTransactionId
+
+                                        </div>
+                                    }
+
+                                </td>
+
+                                <!-- AMOUNT -->
+
+                                <td>
+
+                                    <span class="amount-text">
+
+                                        @item.Amount.ToString("N0") VNĐ
+
+                                    </span>
+
+                                </td>
+
+                                <!-- BANK -->
+
+                                <td>
+
+                                    @if (string.IsNullOrWhiteSpace(item.BankCode))
+                                    {
+                                        <span class="text-muted">
+
+                                            Chưa xác định
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        @item.BankCode
+                                    }
+
+                                </td>
+
+                        <td>
+
+                                    @if (string.IsNullOrWhiteSpace(item.ProviderName))
+                                    {
+                                        <span class="text-muted">
+                                            Chưa xác định
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        @item.ProviderName
+                                    }
+
+                        </td>
+
+                                <!-- STATUS -->
+
+                                <td>
+
+                                    <span class="badge bg-@GetStatusClass(item.Status) status-badge">
+
+                                        @GetStatusText(item.Status)
+
+                                    </span>
+
+                                </td>
+
+                        <!-- CREATED -->
+
+                        <td>
+
+                            <div>
+
+                                @(item.CreatedAt
+                                                                .ToLocalTime()
+                                                                .ToString("dd/MM/yyyy"))
+
+                            </div>
+
+                            <div class="sub-text">
+
+                                @(item.CreatedAt
+                                                                .ToLocalTime()
+                                                                .ToString("HH:mm:ss"))
+
+                            </div>
+
+                                </td>
+
+                            </tr>
+                            }
+                    }
+                    
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= NOTE ================= -->
+
+<div class="card border-0 shadow-sm mt-4">
+
+    <div class="card-body">
+
+        <h5 class="mb-3">
+
+            <i class="fas fa-circle-info me-2 text-primary"></i>
+            Lưu ý vận hành
+
+        </h5>
+
+        <ul class="mb-0 text-muted">
+
+            <li class="mb-2">
+                Kiểm tra các giao dịch chờ thanh toán quá lâu để kịp thời hỗ trợ người dùng
+            </li>
+
+            <li class="mb-2">
+                Đối chiếu mã giao dịch ngân hàng khi cần xác minh thủ công
+            </li>
+
+            <li class="mb-2">
+                Theo dõi các giao dịch đã thanh toán nhưng chưa được cộng xu
+            </li>
+
+            <li>
+                Kiểm tra hệ thống trung gian thanh toán nếu webhook không hoạt động
+            </li>
+
+        </ul>
+
+    </div>
+
+</div>

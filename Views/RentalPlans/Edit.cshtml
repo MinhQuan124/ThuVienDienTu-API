@@ -1,0 +1,23 @@
+﻿@model ThuVienDienTuApi.Models.RentalPlan
+
+@{
+    ViewData["Title"] = "Sửa gói thuê";
+}
+
+<h2>Sửa gói thuê</h2>
+
+<form asp-action="Edit" method="post" class="card p-4 shadow-sm bg-white">
+
+    <input type="hidden" asp-for="Id" />
+
+    @Html.Partial("_Form", Model)
+
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Cập nhật
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+    </div>
+
+</form>

@@ -1,0 +1,2396 @@
+﻿@using System.Text.Json
+@{
+    ViewData["Title"] = "Tổng quan";
+
+    /*
+     * =========================================================
+     * DỮ LIỆU DASHBOARD
+     * =========================================================
+     *
+     * Giữ nguyên các ViewBag hiện tại để tương thích với
+     * DashboardController đang sử dụng.
+     */
+
+    var topViewedBooks =
+        ViewBag.TopViewedBooks as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var latestBooks =
+        ViewBag.LatestBooks as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var booksByCategory =
+        ViewBag.BooksByCategory as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var bookTypes =
+        ViewBag.BookTypes as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    long totalBooks = ViewBag.TotalBooks ?? 0L;
+    long totalEbooks = ViewBag.TotalEbooks ?? 0L;
+    long totalViews = ViewBag.TotalViews ?? 0L;
+    long totalFavorites = ViewBag.TotalFavorites ?? 0L;
+
+    long totalUsers = ViewBag.TotalUsers ?? 0L;
+    long activeUsers = ViewBag.ActiveUsers ?? 0L;
+
+    // Thống kê truy cập và khai thác tài liệu.
+    long totalVisits = ViewBag.TotalVisits ?? 0L;
+    long visitsToday = ViewBag.VisitsToday ?? 0L;
+    long visitsThisMonth = ViewBag.VisitsThisMonth ?? 0L;
+    long onlineVisitors = ViewBag.OnlineVisitors ?? 0L;
+    long activeMembers = ViewBag.ActiveMembers ?? 0L;
+    long documentReadsToday = ViewBag.DocumentReadsToday ?? 0L;
+    long documentReadsThisMonth = ViewBag.DocumentReadsThisMonth ?? 0L;
+
+    long activeReaders = ViewBag.ActiveReaders ?? 0L;
+    long activeTextReaders = ViewBag.ActiveTextReaders ?? 0L;
+    long activePdfReaders = ViewBag.ActivePdfReaders ?? 0L;
+
+    long booksWithDigitalContent =
+        ViewBag.BooksWithDigitalContent ?? 0L;
+
+    long booksWithoutDigitalContent =
+        ViewBag.BooksWithoutDigitalContent ?? 0L;
+
+    long newUsersToday =
+        ViewBag.NewUsersToday ?? 0L;
+
+    long newUsersThisMonth =
+        ViewBag.NewUsersThisMonth ?? 0L;
+
+    // Thống kê các phân hệ quản trị mới. Mặc định 0 để View không lỗi
+    // nếu Controller chưa truyền một chỉ số nào đó.
+    long totalNews = ViewBag.TotalNews ?? 0L;
+    long deletedNews = ViewBag.DeletedNews ?? 0L;
+    long featuredNews = ViewBag.FeaturedNews ?? 0L;
+    long newsViews = ViewBag.NewsViews ?? 0L;
+
+    long totalForumTopics = ViewBag.TotalForumTopics ?? 0L;
+    long activeForumTopics = ViewBag.ActiveForumTopics ?? 0L;
+    long lockedForumTopics = ViewBag.LockedForumTopics ?? 0L;
+    long pinnedForumTopics = ViewBag.PinnedForumTopics ?? 0L;
+    long deletedForumTopics = ViewBag.DeletedForumTopics ?? 0L;
+    long activeForumPosts = ViewBag.ActiveForumPosts ?? 0L;
+
+    long totalBannedWords = ViewBag.TotalBannedWords ?? 0L;
+    long activeBannedWords = ViewBag.ActiveBannedWords ?? 0L;
+    long inactiveBannedWords = ViewBag.InactiveBannedWords ?? 0L;
+
+    DateTime lastUpdatedAt =
+        ViewBag.LastUpdatedAt is DateTime date
+            ? date
+            : DateTime.UtcNow;
+
+    // Dữ liệu giám sát hoạt động hệ thống từ ActivityLogs.
+    long activityToday = ViewBag.ActivityToday ?? 0L;
+    long activitySuccessToday = ViewBag.ActivitySuccessToday ?? 0L;
+    long activityFailedToday = ViewBag.ActivityFailedToday ?? 0L;
+
+    long activityThisMonth = ViewBag.ActivityThisMonth ?? 0L;
+    long activitySuccessThisMonth = ViewBag.ActivitySuccessThisMonth ?? 0L;
+    long activityFailedThisMonth = ViewBag.ActivityFailedThisMonth ?? 0L;
+
+    long staffActivityThisMonth = ViewBag.StaffActivityThisMonth ?? 0L;
+    long readerActivityThisMonth = ViewBag.ReaderActivityThisMonth ?? 0L;
+
+    var activityTrend =
+        ViewBag.ActivityTrend as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var activityByModule =
+        ViewBag.ActivityByModule as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var activityByAction =
+        ViewBag.ActivityByAction as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var recentActivities =
+        ViewBag.RecentActivities as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    var activityTodaySuccessPercent = activityToday > 0
+        ? activitySuccessToday * 100.0 / activityToday
+        : 0;
+
+    var activityMonthSuccessPercent = activityThisMonth > 0
+        ? activitySuccessThisMonth * 100.0 / activityThisMonth
+        : 0;
+
+    var activityTrendLabels = activityTrend
+        .Select(x => (string)x.Date)
+        .ToList();
+
+    var activityTrendTotals = activityTrend
+        .Select(x => (int)x.Total)
+        .ToList();
+
+    var activityTrendSuccess = activityTrend
+        .Select(x => (int)x.Success)
+        .ToList();
+
+    var activityTrendFailed = activityTrend
+        .Select(x => (int)x.Failed)
+        .ToList();
+
+    // Chuyển mã phân hệ/thao tác sang tiếng Việt ở lớp hiển thị.
+    // Không thay đổi dữ liệu gốc trong ActivityLogs.
+    string HienThiPhanHe(string value)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Authentication"] = "Xác thực tài khoản",
+            ["Books"] = "Quản lý sách",
+            ["NewsManagement"] = "Quản lý tin tức",
+            ["Users"] = "Quản lý bạn đọc",
+            ["BookNotes"] = "Ghi chú sách",
+            ["Authors"] = "Quản lý tác giả",
+            ["Staff"] = "Quản lý cán bộ",
+            ["BannedWords"] = "Từ ngữ kiểm duyệt",
+            ["Forum"] = "Diễn đàn",
+            ["Categories"] = "Danh mục",
+            ["Reports"] = "Báo cáo",
+            ["Permissions"] = "Phân quyền",
+            ["Roles"] = "Vai trò",
+            ["System"] = "Hệ thống"
+        };
+
+        return string.IsNullOrWhiteSpace(value)
+            ? "Chưa xác định"
+            : map.TryGetValue(value.Trim(), out var label) ? label : value;
+    }
+
+    string HienThiThaoTac(string value)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Update"] = "Cập nhật",
+            ["Login"] = "Đăng nhập",
+            ["StartReading"] = "Bắt đầu đọc",
+            ["Logout"] = "Đăng xuất",
+            ["FinishReading"] = "Hoàn thành đọc",
+            ["Create"] = "Thêm mới",
+            ["RefreshToken"] = "Làm mới phiên đăng nhập",
+            ["Delete"] = "Xóa",
+            ["Register"] = "Đăng ký",
+            ["Lock"] = "Khóa tài khoản",
+            ["Unlock"] = "Mở khóa tài khoản",
+            ["View"] = "Xem",
+            ["Read"] = "Đọc",
+            ["Download"] = "Tải xuống",
+            ["Approve"] = "Phê duyệt",
+            ["Reject"] = "Từ chối",
+            ["Restore"] = "Khôi phục",
+            ["ChangePassword"] = "Đổi mật khẩu",
+            ["ResetPassword"] = "Đặt lại mật khẩu",
+            ["Refresh"] = "Làm mới",
+            ["Search"] = "Tìm kiếm"
+        };
+
+        return string.IsNullOrWhiteSpace(value)
+            ? "Chưa xác định"
+            : map.TryGetValue(value.Trim(), out var label) ? label : value;
+    }
+
+    string HienThiLoaiNguoiDung(string value)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Admin"] = "Quản trị viên",
+            ["Staff"] = "Cán bộ",
+            ["Reader"] = "Bạn đọc",
+            ["User"] = "Người dùng",
+            ["Administrator"] = "Quản trị viên"
+        };
+
+        return string.IsNullOrWhiteSpace(value)
+            ? "Không xác định"
+            : map.TryGetValue(value.Trim(), out var label) ? label : value;
+    }
+
+    var jsonOptions = new JsonSerializerOptions
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
+    };
+}
+
+<style>
+    body {
+        background: #f5f7fb;
+    }
+
+    .dashboard-page {
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+    }
+
+    /* =========================================================
+                           HEADER
+                           ========================================================= */
+
+    .dashboard-header {
+        margin-bottom: 1.5rem;
+    }
+
+    .dashboard-title {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: .3rem;
+    }
+
+    .dashboard-subtitle {
+        color: #6b7280;
+        font-size: .9rem;
+        margin: 0;
+    }
+
+    .dashboard-updated {
+        font-size: .8rem;
+        color: #6b7280;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: .55rem .8rem;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+                           KPI
+                           ========================================================= */
+
+    .kpi-card {
+        height: 100%;
+        background: #fff;
+        border: 1px solid #edf0f4;
+        border-radius: 14px;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(15, 23, 42, .07);
+        }
+
+    .kpi-card-body {
+        padding: 1.15rem;
+    }
+
+    .kpi-label {
+        color: #6b7280;
+        font-size: .83rem;
+        font-weight: 500;
+        margin-bottom: .35rem;
+    }
+
+    .kpi-value {
+        color: #111827;
+        font-size: 1.65rem;
+        line-height: 1.2;
+        font-weight: 700;
+        margin-bottom: .35rem;
+    }
+
+    .kpi-note {
+        color: #6b7280;
+        font-size: .76rem;
+    }
+
+    .kpi-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1.15rem;
+    }
+
+    .kpi-icon-blue {
+        color: #2563eb;
+        background: #eff6ff;
+    }
+
+    .kpi-icon-green {
+        color: #059669;
+        background: #ecfdf5;
+    }
+
+    .kpi-icon-purple {
+        color: #7c3aed;
+        background: #f5f3ff;
+    }
+
+    .kpi-icon-orange {
+        color: #d97706;
+        background: #fffbeb;
+    }
+
+    .kpi-icon-red {
+        color: #dc2626;
+        background: #fef2f2;
+    }
+
+    .kpi-icon-gray {
+        color: #4b5563;
+        background: #f3f4f6;
+    }
+
+    /* =========================================================
+                           COMMON CARD
+                           ========================================================= */
+
+    .dashboard-card {
+        height: 100%;
+        background: #fff;
+        border: 1px solid #edf0f4;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .dashboard-card-header {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid #f0f2f5;
+    }
+
+    .dashboard-card-title {
+        color: #1f2937;
+        font-size: .95rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+        .dashboard-card-title i {
+            margin-right: .45rem;
+            color: #2563eb;
+        }
+
+    .dashboard-card-body {
+        padding: 1.15rem;
+    }
+
+    /* =========================================================
+                           STATUS
+                           ========================================================= */
+
+    .status-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: .8rem 0;
+        border-bottom: 1px solid #f1f3f5;
+    }
+
+        .status-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .status-item:first-child {
+            padding-top: 0;
+        }
+
+    .status-label {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        min-width: 0;
+        color: #4b5563;
+        font-size: .86rem;
+    }
+
+    .status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .status-dot-blue {
+        background: #3b82f6;
+    }
+
+    .status-dot-green {
+        background: #10b981;
+    }
+
+    .status-dot-orange {
+        background: #f59e0b;
+    }
+
+    .status-dot-red {
+        background: #ef4444;
+    }
+
+    .status-value {
+        color: #111827;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+                           TABLE
+                           ========================================================= */
+
+    .dashboard-table {
+        width: 100%;
+        margin-bottom: 0;
+        table-layout: fixed;
+    }
+
+        .dashboard-table thead th {
+            border-top: none;
+            border-bottom: 1px solid #e9ecef;
+            color: #6b7280;
+            font-size: .72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .02em;
+            white-space: nowrap;
+            padding: .7rem .75rem;
+        }
+
+        .dashboard-table tbody td {
+            border-color: #f1f3f5;
+            color: #374151;
+            font-size: .84rem;
+            vertical-align: middle;
+            padding: .7rem .75rem;
+        }
+
+        .dashboard-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+    /* =========================================================
+                           TOP VIEWED TABLE
+                           ========================================================= */
+
+    .top-table th:nth-child(1),
+    .top-table td:nth-child(1) {
+        width: 55px;
+    }
+
+    .top-table th:nth-child(3),
+    .top-table td:nth-child(3) {
+        width: 95px;
+    }
+
+    .top-table th:nth-child(4),
+    .top-table td:nth-child(4) {
+        width: 100px;
+    }
+
+    .book-title {
+        color: #1f2937;
+        font-weight: 600;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+        .book-title a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+            .book-title a:hover {
+                color: #2563eb;
+            }
+
+    .book-rank {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #f3f4f6;
+        color: #6b7280;
+        font-size: .75rem;
+        font-weight: 700;
+    }
+
+    .type-badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 7px;
+        padding: .28rem .55rem;
+        font-size: .7rem;
+        font-weight: 600;
+        background: #eff6ff;
+        color: #2563eb;
+        white-space: nowrap;
+    }
+
+    .view-count {
+        color: #111827;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+                           LATEST TABLE
+                           ========================================================= */
+
+    .latest-table th:first-child,
+    .latest-table td:first-child {
+        width: 72%;
+    }
+
+    .latest-table th:last-child,
+    .latest-table td:last-child {
+        width: 28%;
+    }
+
+    .latest-title {
+        color: #1f2937;
+        font-weight: 600;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .latest-date {
+        color: #6b7280;
+        font-size: .78rem;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+                           CATEGORY
+                           ========================================================= */
+
+    .category-item {
+        margin-bottom: 1rem;
+    }
+
+        .category-item:last-child {
+            margin-bottom: 0;
+        }
+
+    .category-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: .4rem;
+    }
+
+    .category-name {
+        color: #374151;
+        font-size: .82rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .category-count {
+        color: #6b7280;
+        font-size: .76rem;
+        white-space: nowrap;
+    }
+
+    .category-progress {
+        height: 7px;
+        background: #eef1f5;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .category-progress-bar {
+        height: 100%;
+        background: #2563eb;
+        border-radius: inherit;
+        min-width: 0;
+        transition: width .25s ease;
+    }
+
+    /* =========================================================
+                           READING
+                           ========================================================= */
+
+    .reading-total {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #f1f3f5;
+        margin-bottom: .3rem;
+    }
+
+    .reading-total-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: #eff6ff;
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .reading-total-number {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1;
+    }
+
+    .reading-total-label {
+        color: #6b7280;
+        font-size: .78rem;
+        margin-top: .25rem;
+    }
+
+    /* =========================================================
+                           ATTENTION
+                           ========================================================= */
+
+    .attention-box {
+        display: flex;
+        align-items: center;
+        gap: .9rem;
+        padding: .9rem;
+        border-radius: 11px;
+        background: #fff8eb;
+        border: 1px solid #fdecc8;
+    }
+
+    .attention-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        color: #d97706;
+        flex-shrink: 0;
+    }
+
+    .attention-title {
+        font-size: .82rem;
+        font-weight: 700;
+        color: #92400e;
+    }
+
+    .attention-text {
+        color: #92400e;
+        font-size: .75rem;
+        margin-top: .15rem;
+    }
+
+    /* =========================================================
+                           EMPTY STATE
+                           ========================================================= */
+
+    .empty-state {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: #9ca3af;
+        font-size: .85rem;
+    }
+
+        .empty-state i {
+            display: block;
+            font-size: 1.6rem;
+            margin-bottom: .5rem;
+        }
+
+    /* =========================================================
+                           RESPONSIVE
+                           ========================================================= */
+
+    @@media (max-width: 1199.98px) {
+
+        .top-table th:nth-child(3),
+        .top-table td:nth-child(3) {
+            width: 85px;
+        }
+
+        .top-table th:nth-child(4),
+        .top-table td:nth-child(4) {
+            width: 90px;
+        }
+
+        .latest-table th:first-child,
+        .latest-table td:first-child {
+            width: 65%;
+        }
+
+        .latest-table th:last-child,
+        .latest-table td:last-child {
+            width: 35%;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+
+        .dashboard-title {
+            font-size: 1.3rem;
+        }
+
+        .dashboard-updated {
+            display: none;
+        }
+
+        .dashboard-card-body,
+        .dashboard-card-header {
+            padding: .9rem;
+        }
+
+        .dashboard-table {
+            min-width: 520px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .kpi-value {
+            font-size: 1.45rem;
+        }
+
+        .kpi-card-body {
+            padding: 1rem;
+        }
+
+        .category-row {
+            gap: .6rem;
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+
+        .dashboard-header {
+            margin-bottom: 1.15rem;
+        }
+
+        .dashboard-title {
+            font-size: 1.2rem;
+        }
+
+        .dashboard-subtitle {
+            font-size: .82rem;
+        }
+
+        .kpi-icon {
+            width: 42px;
+            height: 42px;
+            font-size: 1rem;
+        }
+
+        .reading-total-icon {
+            width: 46px;
+            height: 46px;
+            font-size: 1.1rem;
+        }
+
+        .reading-total-number {
+            font-size: 1.4rem;
+        }
+    }
+
+    /* =========================================================
+                       POLISH UI/UX - Dashboard thư viện phiên bản nâng cấp
+                       Không phụ thuộc thư viện JavaScript bổ sung.
+                       ========================================================= */
+    .dashboard-page {
+        max-width: 1680px;
+        padding: clamp(.25rem, 1vw, .9rem);
+        color: #172033;
+    }
+
+    .dashboard-header {
+        position: relative;
+        gap: 1rem;
+        padding: clamp(1.1rem, 2vw, 1.7rem);
+        margin-bottom: 1.35rem;
+        border: 1px solid #e6ebf3;
+        border-radius: 20px;
+        background: radial-gradient(circle at 92% 0%, rgba(59,130,246,.10), transparent 28%), linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .035);
+    }
+
+    .dashboard-title {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        font-size: clamp(1.35rem, 2vw, 1.8rem);
+        letter-spacing: -.035em;
+        color: #14213d;
+    }
+
+        .dashboard-title i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: #eaf2ff;
+            color: #245edb !important;
+            font-size: 1.05rem;
+        }
+
+    .dashboard-subtitle {
+        max-width: 760px;
+        line-height: 1.65;
+    }
+
+    .dashboard-updated {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        box-shadow: 0 3px 10px rgba(15,23,42,.025);
+    }
+
+    .kpi-card, .dashboard-card {
+        border-color: #e8edf5;
+        border-radius: 17px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, .035);
+    }
+
+    .kpi-card {
+        position: relative;
+        overflow: hidden;
+    }
+
+        .kpi-card::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0 0;
+            height: 3px;
+            background: linear-gradient(90deg, #2563eb, #60a5fa);
+            opacity: .75;
+        }
+
+    .kpi-card-body {
+        padding: 1.25rem;
+    }
+
+    .kpi-label {
+        font-weight: 600;
+        color: #667085;
+    }
+
+    .kpi-value {
+        letter-spacing: -.04em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-note {
+        line-height: 1.45;
+    }
+
+    .dashboard-card {
+        transition: box-shadow .18s ease, border-color .18s ease;
+    }
+
+        .dashboard-card:hover {
+            border-color: #dbe5f3;
+            box-shadow: 0 9px 26px rgba(15, 23, 42, .055);
+        }
+
+    .dashboard-card-header {
+        display: flex;
+        align-items: center;
+        min-height: 58px;
+        background: linear-gradient(180deg, #fff, #fcfdff);
+    }
+
+    .dashboard-card-title {
+        display: flex;
+        align-items: center;
+        gap: .15rem;
+        letter-spacing: -.015em;
+    }
+
+        .dashboard-card-title i {
+            font-size: .95rem;
+        }
+
+    .dashboard-card-body {
+        padding: 1.2rem;
+    }
+
+    .dashboard-table thead th {
+        background: #f8fafc;
+        color: #667085;
+        font-size: .69rem;
+        letter-spacing: .055em;
+    }
+
+    .dashboard-table tbody tr {
+        transition: background-color .15s ease;
+    }
+
+        .dashboard-table tbody tr:hover {
+            background: #f8fbff;
+        }
+
+    .book-rank {
+        border: 1px solid #e7ecf4;
+    }
+
+    .type-badge {
+        border: 1px solid #dce8ff;
+    }
+
+    .status-item {
+        gap: .75rem;
+    }
+
+    .status-label {
+        line-height: 1.45;
+    }
+
+    .status-value {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .category-progress {
+        height: 8px;
+        background: #edf2f8;
+    }
+
+    .category-progress-bar {
+        background: linear-gradient(90deg, #2563eb, #60a5fa);
+    }
+
+    .reading-total-number {
+        letter-spacing: -.04em;
+    }
+
+    .empty-state {
+        line-height: 1.6;
+    }
+
+    .module-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .module-stat-card {
+        height: 100%;
+        min-width: 0;
+        padding: 1.15rem;
+        border: 1px solid #e8edf5;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(15,23,42,.035);
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+        .module-stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 9px 26px rgba(15,23,42,.06);
+        }
+
+    .module-stat-head {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        margin-bottom: 1rem;
+    }
+
+    .module-stat-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #eef4ff;
+        color: #245edb;
+        font-size: 1rem;
+    }
+
+        .module-stat-icon.forum {
+            background: #f3eefe;
+            color: #7c3aed;
+        }
+
+        .module-stat-icon.moderation {
+            background: #fff4e5;
+            color: #b96908;
+        }
+
+    .module-stat-title {
+        margin: 0;
+        color: #172033;
+        font-weight: 750;
+        font-size: .96rem;
+    }
+
+    .module-stat-subtitle {
+        margin-top: .2rem;
+        color: #7b8496;
+        font-size: .76rem;
+    }
+
+    .module-stat-primary {
+        font-size: 1.8rem;
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -.04em;
+        color: #172033;
+    }
+
+    .module-stat-caption {
+        margin-top: .3rem;
+        color: #7b8496;
+        font-size: .78rem;
+    }
+
+    .module-stat-list {
+        margin-top: 1rem;
+        padding-top: .75rem;
+        border-top: 1px solid #eef1f6;
+    }
+
+    .module-stat-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .8rem;
+        padding: .35rem 0;
+        font-size: .8rem;
+    }
+
+        .module-stat-line span:first-child {
+            color: #667085;
+        }
+
+        .module-stat-line strong {
+            color: #344054;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .module-stat-foot {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        margin-top: .8rem;
+        color: #7b8496;
+        font-size: .73rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .module-stat-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-header {
+            align-items: flex-start !important;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .kpi-card, .dashboard-card, .module-stat-card,
+        .category-progress-bar, .dashboard-table tbody tr {
+            transition: none !important;
+        }
+    }
+
+
+    /* =========================================================
+                   GIÁM SÁT HOẠT ĐỘNG HỆ THỐNG
+                   ========================================================= */
+    .activity-kpi {
+        height: 100%;
+        padding: 1rem 1.05rem;
+        border: 1px solid #e8edf5;
+        border-radius: 14px;
+        background: #fff;
+    }
+
+    .activity-kpi-label {
+        color: #667085;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    .activity-kpi-value {
+        margin-top: .35rem;
+        color: #172033;
+        font-size: 1.55rem;
+        line-height: 1.2;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .activity-kpi-note {
+        margin-top: .3rem;
+        color: #7b8496;
+        font-size: .73rem;
+    }
+
+    .activity-progress {
+        height: 9px;
+        overflow: hidden;
+        display: flex;
+        border-radius: 999px;
+        background: #edf1f6;
+    }
+
+    .activity-progress-success {
+        background: #16a36a;
+    }
+
+    .activity-progress-failed {
+        background: #e05252;
+    }
+
+    .activity-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .9rem;
+        margin-top: .75rem;
+        color: #667085;
+        font-size: .76rem;
+    }
+
+        .activity-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+        }
+
+        .activity-legend i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+    .activity-chart-wrap {
+        position: relative;
+        width: 100%;
+        min-height: 260px;
+    }
+
+    .activity-table {
+        min-width: 760px;
+    }
+
+        .activity-table .activity-description {
+            max-width: 360px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+    .activity-status {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .25rem .5rem;
+        border-radius: 999px;
+        font-size: .7rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .activity-status-success {
+        color: #087443;
+        background: #e9f8f0;
+    }
+
+    .activity-status-failed {
+        color: #b42318;
+        background: #fff0ef;
+    }
+
+    .activity-tag {
+        display: inline-block;
+        padding: .25rem .5rem;
+        border: 1px solid #e5eaf2;
+        border-radius: 7px;
+        color: #475467;
+        background: #f8fafc;
+        font-size: .7rem;
+        white-space: nowrap;
+    }
+
+    .activity-rank-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .8rem;
+        padding: .65rem 0;
+        border-bottom: 1px solid #f0f2f5;
+        font-size: .82rem;
+    }
+
+        .activity-rank-row:last-child {
+            border-bottom: 0;
+        }
+
+    .activity-rank-name {
+        min-width: 0;
+        color: #475467;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-rank-count {
+        color: #172033;
+        font-weight: 750;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @@media (max-width: 767.98px) {
+        .activity-chart-wrap {
+            min-height: 220px;
+        }
+
+        .activity-kpi-value {
+            font-size: 1.35rem;
+        }
+    }
+
+</style>
+
+
+<div class="dashboard-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="dashboard-header d-flex justify-content-between align-items-center">
+
+        <div>
+            <h1 class="dashboard-title">
+                <i class="fa-solid fa-chart-pie me-2 text-primary"></i>
+                Tổng quan thư viện
+            </h1>
+
+            <p class="dashboard-subtitle">
+                Theo dõi tình hình tài liệu và hoạt động của thư viện.
+            </p>
+        </div>
+
+        <div class="dashboard-updated">
+            <i class="fa-regular fa-clock me-1"></i>
+            Cập nhật:
+            @lastUpdatedAt.ToString("dd/MM/yyyy HH:mm")
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         KPI
+         ===================================================== -->
+
+    <div class="row g-3 mb-4">
+
+        <!-- Tổng tài liệu -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="kpi-card">
+
+                <div class="kpi-card-body">
+
+                    <div class="d-flex justify-content-between align-items-start">
+
+                        <div>
+                            <div class="kpi-label">
+                                Tổng tài liệu
+                            </div>
+
+                            <div class="kpi-value">
+                                @totalBooks.ToString("N0")
+                            </div>
+
+                            <div class="kpi-note">
+                                Tài liệu đang hoạt động
+                            </div>
+                        </div>
+
+                        <div class="kpi-icon kpi-icon-blue">
+                            <i class="fa-solid fa-book"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Sách điện tử -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="kpi-card">
+
+                <div class="kpi-card-body">
+
+                    <div class="d-flex justify-content-between align-items-start">
+
+                        <div>
+                            <div class="kpi-label">
+                                Sách điện tử
+                            </div>
+
+                            <div class="kpi-value">
+                                @totalEbooks.ToString("N0")
+                            </div>
+
+                            <div class="kpi-note">
+                                Tài liệu điện tử
+                            </div>
+                        </div>
+
+                        <div class="kpi-icon kpi-icon-green">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Bạn đọc -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="kpi-card">
+
+                <div class="kpi-card-body">
+
+                    <div class="d-flex justify-content-between align-items-start">
+
+                        <div>
+                            <div class="kpi-label">
+                                Bạn đọc
+                            </div>
+
+                            <div class="kpi-value">
+                                @totalUsers.ToString("N0")
+                            </div>
+
+                            <div class="kpi-note">
+                                @activeUsers.ToString("N0")
+                                tài khoản đang hoạt động
+                            </div>
+                        </div>
+
+                        <div class="kpi-icon kpi-icon-purple">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Lượt xem -->
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="kpi-card">
+
+                <div class="kpi-card-body">
+
+                    <div class="d-flex justify-content-between align-items-start">
+
+                        <div>
+                            <div class="kpi-label">
+                                Lượt xem tài liệu
+                            </div>
+
+                            <div class="kpi-value">
+                                @totalViews.ToString("N0")
+                            </div>
+
+                            <div class="kpi-note">
+                                Tổng lượt truy cập tài liệu
+                            </div>
+                        </div>
+
+                        <div class="kpi-icon kpi-icon-orange">
+                            <i class="fa-solid fa-eye"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- =====================================================
+         THỐNG KÊ TRUY CẬP VÀ KHAI THÁC TÀI LIỆU
+         ===================================================== -->
+    <section class="mb-4" aria-labelledby="visitor-statistics-title">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h2 id="visitor-statistics-title" class="h5 fw-bold mb-1" style="color:#172033;">
+                    <i class="fa-solid fa-chart-simple me-2" style="color:#2563eb;"></i>
+                    Truy cập và khai thác tài liệu bạn đọc
+                </h2>
+                <p class="text-muted small mb-0">
+                    Lượt truy cập được tính theo phiên mới;
+                </p>
+            </div>
+            <span class="text-muted small">Phiên mới sau 30 phút không hoạt động</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Tổng lượt truy cập</div>
+                    <div class="activity-kpi-value">@totalVisits.ToString("N0")</div>
+                    <div class="activity-kpi-note">Tổng số phiên truy cập đã ghi nhận</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Lượt truy cập hôm nay</div>
+                    <div class="activity-kpi-value">@visitsToday.ToString("N0")</div>
+                    <div class="activity-kpi-note">Số phiên mới trong ngày</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Đang truy cập</div>
+                    <div class="activity-kpi-value">@onlineVisitors.ToString("N0")</div>
+                    <div class="activity-kpi-note">
+                        @activeMembers.ToString("N0") tài khoản đăng nhập đang hoạt động
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Lượt đọc tài liệu hôm nay</div>
+                    <div class="activity-kpi-value">@documentReadsToday.ToString("N0")</div>
+                    <div class="activity-kpi-note">Phiên đọc bắt đầu trong ngày</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-0">
+            <div class="col-12 col-md-6">
+                <div class="dashboard-card p-3">
+                    <div class="activity-kpi-label">Lượt truy cập tháng này</div>
+                    <div class="activity-kpi-value">@visitsThisMonth.ToString("N0")</div>
+                    <div class="activity-kpi-note">Tổng số phiên mới từ đầu tháng</div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="dashboard-card p-3">
+                    <div class="activity-kpi-label">Lượt đọc tài liệu tháng này</div>
+                    <div class="activity-kpi-value">@documentReadsThisMonth.ToString("N0")</div>
+                    <div class="activity-kpi-note">Phiên đọc có thời điểm bắt đầu trong tháng</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         OVERVIEW
+         ===================================================== -->
+
+    <div class="row g-3 mb-4">
+
+        <!-- Hoạt động đọc -->
+        <div class="col-12 col-lg-4">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-book-reader"></i>
+                        Hoạt động đọc
+                    </h5>
+
+                </div>
+
+                <div class="dashboard-card-body">
+
+                    <div class="reading-total">
+
+                        <div class="reading-total-icon">
+                            <i class="fa-solid fa-users-viewfinder"></i>
+                        </div>
+
+                        <div>
+
+                            <div class="reading-total-number">
+                                @activeReaders.ToString("N0")
+                            </div>
+
+                            <div class="reading-total-label">
+                                Phiên đọc đang mở
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-blue"></span>
+                            Phiên đọc nội dung chữ
+                        </div>
+
+                        <div class="status-value">
+                            @activeTextReaders.ToString("N0")
+                        </div>
+
+                    </div>
+
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-green"></span>
+                            Đọc PDF
+                        </div>
+
+                        <div class="status-value">
+                            @activePdfReaders.ToString("N0")
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Người dùng -->
+        <div class="col-12 col-lg-4">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-user-group"></i>
+                        Người dùng
+                    </h5>
+
+                </div>
+
+                <div class="dashboard-card-body">
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-green"></span>
+                            Đang hoạt động
+                        </div>
+
+                        <div class="status-value">
+                            @activeUsers.ToString("N0")
+                        </div>
+
+                    </div>
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-blue"></span>
+                            Đăng ký hôm nay
+                        </div>
+
+                        <div class="status-value">
+                            @newUsersToday.ToString("N0")
+                        </div>
+
+                    </div>
+
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-blue"></span>
+                            Đăng ký tháng này
+                        </div>
+
+                        <div class="status-value">
+                            @newUsersThisMonth.ToString("N0")
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Tình trạng tài liệu -->
+        <div class="col-12 col-lg-4">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-folder-open"></i>
+                        Tình trạng tài liệu
+                    </h5>
+
+                </div>
+
+                <div class="dashboard-card-body">
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-blue"></span>
+                            Có nội dung số
+                        </div>
+
+                        <div class="status-value">
+                            @booksWithDigitalContent.ToString("N0")
+                        </div>
+
+                    </div>
+
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-red"></span>
+                            Chưa có nội dung số
+                        </div>
+
+                        <div class="status-value">
+                            @booksWithoutDigitalContent.ToString("N0")
+                        </div>
+
+                    </div>
+
+
+                    <div class="status-item">
+
+                        <div class="status-label">
+                            <span class="status-dot status-dot-green"></span>
+                            Lượt yêu thích
+                        </div>
+
+                        <div class="status-value">
+                            @totalFavorites.ToString("N0")
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         TOP BOOKS + LATEST BOOKS
+         ===================================================== -->
+
+    <div class="row g-3 mb-4">
+
+        <!-- Tài liệu xem nhiều -->
+        <div class="col-12 col-xl-7">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header d-flex justify-content-between align-items-center">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-fire"></i>
+                        Tài liệu được xem nhiều
+                    </h5>
+
+                    <span class="text-muted small">
+                        Top 8
+                    </span>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table dashboard-table top-table">
+
+                        <thead>
+                            <tr>
+
+                                <th class="ps-3">
+                                    #
+                                </th>
+
+                                <th>
+                                    Tài liệu
+                                </th>
+
+                                <th>
+                                    Loại
+                                </th>
+
+                                <th class="text-end pe-3">
+                                    Lượt xem
+                                </th>
+
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @{
+                                var rank = 1;
+                            }
+
+                            @foreach (var book in topViewedBooks)
+                            {
+                                <tr>
+
+                                    <td class="ps-3">
+
+                                        <span class="book-rank">
+                                            @rank
+                                        </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        <div class="book-title">
+                                            @book.Title
+                                        </div>
+
+                                    </td>
+
+                                    <td>
+
+                                        <span class="type-badge">
+                                            @(book.Type == "ebook"
+                                                                                    ? "Sách điện tử"
+                                                                                    : string.IsNullOrWhiteSpace(book.Type)
+                                                                                    ? "Chưa xác định"
+                                                                                    : book.Type)
+                                        </span>
+
+                                    </td>
+
+                                    <td class="text-end pe-3">
+
+                                        <span class="view-count">
+                                            @book.Views.ToString("N0")
+                                        </span>
+
+                                    </td>
+
+                                </tr>
+
+                                rank++;
+                            }
+
+                            @if (!topViewedBooks.Any())
+                            {
+                                <tr>
+
+                                    <td colspan="4">
+
+                                        <div class="empty-state">
+
+                                            <i class="fa-regular fa-folder-open"></i>
+
+                                            Chưa có dữ liệu lượt xem.
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Tài liệu mới cập nhật -->
+        <div class="col-12 col-xl-5">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        Tài liệu mới cập nhật
+                    </h5>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table dashboard-table latest-table">
+
+                        <thead>
+                            <tr>
+
+                                <th class="ps-3">
+                                    Tài liệu
+                                </th>
+
+                                <th class="text-end pe-3">
+                                    Cập nhật
+                                </th>
+
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var book in latestBooks)
+                            {
+                                var updateDate =
+                                book.UpdatedAt is DateTime updatedAt
+                                ? updatedAt
+                                : book.CreatedAt is DateTime createdAt
+                                ? createdAt
+                                : (DateTime?)null;
+
+                                var updateDateText =
+                                updateDate.HasValue
+                                ? updateDate.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                                : "Chưa xác định";
+
+                                <tr>
+
+                                    <td class="ps-3">
+
+                                        <div class="latest-title">
+                                            @book.Title
+                                        </div>
+
+                                    </td>
+
+                                    <td class="text-end pe-3">
+
+                                        <span class="latest-date">
+                                            @updateDateText
+                                        </span>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                            @if (!latestBooks.Any())
+                            {
+                                <tr>
+
+                                    <td colspan="2">
+
+                                        <div class="empty-state">
+
+                                            <i class="fa-regular fa-folder-open"></i>
+
+                                            Chưa có tài liệu.
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         CATEGORY + TYPE
+         ===================================================== -->
+
+    <div class="row g-3">
+
+        <!-- Theo thể loại -->
+        <div class="col-12 col-lg-7">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-layer-group"></i>
+                        Tài liệu theo thể loại
+                    </h5>
+
+                </div>
+
+                <div class="dashboard-card-body">
+
+                    @{
+                        var maxCategoryCount =
+                        booksByCategory.Any()
+                        ? booksByCategory.Max(x => (int)x.Count)
+                        : 1;
+                    }
+
+                    @foreach (var category in booksByCategory)
+                    {
+                        var categoryCount = (int)category.Count;
+
+                        var percent =
+                        maxCategoryCount > 0
+                        ? categoryCount * 100.0 / maxCategoryCount
+                        : 0;
+
+                        <div class="category-item">
+
+                            <div class="category-row">
+
+                                <span class="category-name">
+                                    @category.CategoryName
+                                </span>
+
+                                <span class="category-count">
+                                    @categoryCount.ToString("N0") tài liệu
+                                </span>
+
+                            </div>
+
+                            <div class="category-progress">
+
+                                <div class="category-progress-bar"
+                                     style="width:@percent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%">
+                                </div>
+
+                            </div>
+
+                        </div>
+                    }
+
+                    @if (!booksByCategory.Any())
+                    {
+                        <div class="empty-state">
+
+                            <i class="fa-solid fa-layer-group"></i>
+
+                            Chưa có dữ liệu thể loại.
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Loại tài liệu -->
+        <div class="col-12 col-lg-5">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h5 class="dashboard-card-title">
+                        <i class="fa-solid fa-file-lines"></i>
+                        Cơ cấu loại tài liệu
+                    </h5>
+
+                </div>
+
+                <div class="dashboard-card-body">
+
+                    @foreach (var type in bookTypes)
+                    {
+                        <div class="status-item">
+
+                            <div class="status-label">
+
+                                <span class="status-dot status-dot-blue"></span>
+
+                                @(type.Type == "ebook"
+                                                            ? "Sách điện tử"
+                                                            : string.IsNullOrWhiteSpace(type.Type)
+                                                            ? "Chưa xác định"
+                                                            : type.Type)
+
+                            </div>
+
+                            <div class="status-value">
+                                @type.Count.ToString("N0")
+                            </div>
+
+                        </div>
+                    }
+
+                    @if (!bookTypes.Any())
+                    {
+                        <div class="empty-state">
+
+                            <i class="fa-regular fa-file"></i>
+
+                            Chưa có dữ liệu.
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         CÁC PHÂN HỆ QUẢN TRỊ MỚI
+         Số liệu lấy từ ViewBag; nếu Controller chưa cung cấp,
+         giao diện hiển thị 0 thay vì gây lỗi Razor.
+         ===================================================== -->
+    <section class="mt-4" aria-labelledby="management-modules-title">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h2 id="management-modules-title" class="h5 fw-bold mb-1" style="color:#172033; letter-spacing:-.02em;">
+                    <i class="fa-solid fa-grid-2 me-2" style="color:#2563eb;"></i>
+                    Hoạt động quản trị
+                </h2>
+                <p class="text-muted small mb-0">Tổng hợp nhanh các phân hệ nội dung và cộng đồng.</p>
+            </div>
+        </div>
+
+        <div class="module-stat-grid">
+            <article class="module-stat-card">
+                <div class="module-stat-head">
+                    <div class="module-stat-icon"><i class="fa-regular fa-newspaper"></i></div>
+                    <div>
+                        <h3 class="module-stat-title">Tin tức</h3>
+                        <div class="module-stat-subtitle">Quản lý nội dung và bài nổi bật</div>
+                    </div>
+                </div>
+                <div class="module-stat-primary">@totalNews.ToString("N0")</div>
+                <div class="module-stat-caption">Tin tức</div>
+                <div class="module-stat-list">
+                    <div class="module-stat-line"><span>Tin nổi bật</span><strong>@featuredNews.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Lượt xem tin</span><strong>@newsViews.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Đã xóa mềm</span><strong>@deletedNews.ToString("N0")</strong></div>
+                </div>
+                
+            </article>
+
+            <article class="module-stat-card">
+                <div class="module-stat-head">
+                    <div class="module-stat-icon forum"><i class="fa-regular fa-comments"></i></div>
+                    <div>
+                        <h3 class="module-stat-title">Diễn đàn</h3>
+                        <div class="module-stat-subtitle">Chủ đề, bài viết và kiểm soát thảo luận</div>
+                    </div>
+                </div>
+                <div class="module-stat-primary">@totalForumTopics.ToString("N0")</div>
+                <div class="module-stat-caption">Tổng số chủ đề</div>
+                <div class="module-stat-list">
+                    <div class="module-stat-line"><span>Chủ đề đang hoạt động</span><strong>@activeForumTopics.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Chủ đề ghim</span><strong>@pinnedForumTopics.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Chủ đề khóa</span><strong>@lockedForumTopics.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Bài viết/bình luận còn hiển thị</span><strong>@activeForumPosts.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Chủ đề đã xóa mềm</span><strong>@deletedForumTopics.ToString("N0")</strong></div>
+                </div>
+                <div class="module-stat-foot"><i class="fa-solid fa-circle-info"></i> Thống kê theo trạng thái quản trị diễn đàn.</div>
+            </article>
+
+            <article class="module-stat-card">
+                <div class="module-stat-head">
+                    <div class="module-stat-icon moderation"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div>
+                        <h3 class="module-stat-title">Kiểm duyệt từ ngữ</h3>
+                        <div class="module-stat-subtitle">Từ khóa đang áp dụng cho nội dung</div>
+                    </div>
+                </div>
+                <div class="module-stat-primary">@totalBannedWords.ToString("N0")</div>
+                <div class="module-stat-caption">Tổng số từ khóa trong danh sách</div>
+                <div class="module-stat-list">
+                    <div class="module-stat-line"><span>Đang kích hoạt</span><strong>@activeBannedWords.ToString("N0")</strong></div>
+                    <div class="module-stat-line"><span>Đã vô hiệu hóa</span><strong>@inactiveBannedWords.ToString("N0")</strong></div>
+                </div>
+                <div class="module-stat-foot"><i class="fa-solid fa-circle-info"></i> Chỉ từ khóa kích hoạt mới nên được dùng để kiểm duyệt.</div>
+            </article>
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         GIÁM SÁT HOẠT ĐỘNG HỆ THỐNG
+         Dữ liệu từ ActivityLogs, không thay thế bộ đếm lượt xem.
+         ===================================================== -->
+    <section class="mt-4" aria-labelledby="activity-monitor-title">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h2 id="activity-monitor-title" class="h5 fw-bold mb-1" style="color:#172033; letter-spacing:-.02em;">
+                    <i class="fa-solid fa-chart-line me-2" style="color:#2563eb;"></i>
+                    Giám sát hoạt động hệ thống
+                </h2>
+                <p class="text-muted small mb-0">
+                    Tổng hợp các thao tác được ghi nhận trong nhật ký hệ thống.
+                </p>
+            </div>
+            <span class="text-muted small">Thời gian thống kê: giờ Việt Nam (UTC+7)</span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Hoạt động hôm nay</div>
+                    <div class="activity-kpi-value">@activityToday.ToString("N0")</div>
+                    <div class="activity-kpi-note">Tổng bản ghi nhật ký trong ngày</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Thành công hôm nay</div>
+                    <div class="activity-kpi-value" style="color:#087443;">@activitySuccessToday.ToString("N0")</div>
+                    <div class="activity-kpi-note">@(activityTodaySuccessPercent.ToString("0.0"))% tổng hoạt động hôm nay</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Thất bại hôm nay</div>
+                    <div class="activity-kpi-value" style="color:#b42318;">@activityFailedToday.ToString("N0")</div>
+                    <div class="activity-kpi-note">Các thao tác được ghi nhận không thành công</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="activity-kpi">
+                    <div class="activity-kpi-label">Hoạt động tháng này</div>
+                    <div class="activity-kpi-value">@activityThisMonth.ToString("N0")</div>
+                    <div class="activity-kpi-note">Tính từ đầu tháng đến hiện tại</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-xl-8">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header d-flex justify-content-between align-items-center">
+                        <h5 class="dashboard-card-title">
+                            <i class="fa-solid fa-chart-area"></i>
+                            Diễn biến hoạt động 7 ngày
+                        </h5>
+                        <span class="text-muted small">Theo ngày</span>
+                    </div>
+                    <div class="dashboard-card-body">
+                        @if (activityTrend.Any())
+                        {
+                            <div class="activity-chart-wrap">
+                                <canvas id="activityTrendChart"
+                                        role="img"
+                                        aria-label="Biểu đồ hoạt động hệ thống trong 7 ngày gần nhất"></canvas>
+                            </div>
+                            <div class="activity-legend">
+                                <span><i style="background:#2563eb;"></i>Tổng hoạt động</span>
+                                <span><i style="background:#16a36a;"></i>Thành công</span>
+                                <span><i style="background:#e05252;"></i>Thất bại</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="empty-state">
+                                <i class="fa-solid fa-chart-line"></i>
+                                Chưa có dữ liệu hoạt động trong khoảng thời gian này.
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <h5 class="dashboard-card-title">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            Tình trạng xử lý tháng này
+                        </h5>
+                    </div>
+                    <div class="dashboard-card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Thành công</span>
+                            <strong>@activitySuccessThisMonth.ToString("N0")</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Thất bại</span>
+                            <strong style="color:#b42318;">@activityFailedThisMonth.ToString("N0")</strong>
+                        </div>
+                        <div class="activity-progress mt-3">
+                            <div class="activity-progress-success"
+                                 style="width:@activityMonthSuccessPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            <div class="activity-progress-failed"
+                                 style="width:@((100 - activityMonthSuccessPercent).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                        </div>
+                        <div class="activity-legend">
+                            <span><i style="background:#16a36a;"></i>@activityMonthSuccessPercent.ToString("0.0")% thành công</span>
+                            <span><i style="background:#e05252;"></i>@((100 - activityMonthSuccessPercent).ToString("0.0"))% còn lại</span>
+                        </div>
+
+                        <hr class="my-3" />
+
+                        <div class="activity-rank-row">
+                            <span class="activity-rank-name">Hoạt động quản trị viên/cán bộ</span>
+                            <strong class="activity-rank-count">@staffActivityThisMonth.ToString("N0")</strong>
+                        </div>
+                        <div class="activity-rank-row">
+                            <span class="activity-rank-name">Hoạt động bạn đọc/người dùng</span>
+                            <strong class="activity-rank-count">@readerActivityThisMonth.ToString("N0")</strong>
+                        </div>
+                        <div class="text-muted mt-2" style="font-size:.72rem; line-height:1.5;">
+                            Phân nhóm dựa trên giá trị UserType đã được lưu trong nhật ký.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tạm ẩn 3 mục nhật ký chi tiết để cập nhật sau:
+             1. Hoạt động theo phân hệ
+             2. Hoạt động theo thao tác
+             3. Nhật ký hoạt động gần đây
+             Không xóa dữ liệu ActivityLogs trong cơ sở dữ liệu.
+        -->
+    </section>
+
+</div>
+
+
+@section Scripts {
+    <script>
+        (function () {
+            const canvas = document.getElementById("activityTrendChart");
+            if (!canvas) return;
+
+            if (typeof Chart === "undefined") {
+                console.warn("Chart.js chưa được tải. Kiểm tra thư viện Chart.js nội bộ trong Admin Layout.");
+                return;
+            }
+
+            const labels = @Html.Raw(JsonSerializer.Serialize(activityTrendLabels, jsonOptions));
+            const totals = @Html.Raw(JsonSerializer.Serialize(activityTrendTotals, jsonOptions));
+            const successes = @Html.Raw(JsonSerializer.Serialize(activityTrendSuccess, jsonOptions));
+            const failures = @Html.Raw(JsonSerializer.Serialize(activityTrendFailed, jsonOptions));
+
+            new Chart(canvas, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "Tổng hoạt động",
+                            data: totals,
+                            borderColor: "#2563eb",
+                            backgroundColor: "rgba(37, 99, 235, .10)",
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: .35,
+                            pointRadius: 3,
+                            pointHoverRadius: 5
+                        },
+                        {
+                            label: "Thành công",
+                            data: successes,
+                            borderColor: "#16a36a",
+                            backgroundColor: "transparent",
+                            borderWidth: 2,
+                            tension: .35,
+                            pointRadius: 2.5
+                        },
+                        {
+                            label: "Thất bại",
+                            data: failures,
+                            borderColor: "#e05252",
+                            backgroundColor: "transparent",
+                            borderWidth: 2,
+                            tension: .35,
+                            pointRadius: 2.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: "index"
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return context.dataset.label + ": " +
+                                        Number(context.parsed.y || 0).toLocaleString("vi-VN");
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: "#667085" }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0,
+                                color: "#667085"
+                            },
+                            grid: { color: "#eef1f5" }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}

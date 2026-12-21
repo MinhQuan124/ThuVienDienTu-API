@@ -1,72 +1,1388 @@
 ﻿@model IEnumerable<ThuVienDienTuApi.Models.Author>
 
-<h2>Danh sách tác giả</h2>
+@{
+    ViewData["Title"] = "Quản lý tác giả";
 
-<a class="btn btn-primary mb-3" href="/Authors/Create">+ Thêm tác giả</a>
+    var currentPage =
+        ViewBag.CurrentPage is int cp && cp > 0
+            ? cp
+            : 1;
 
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Tên tác giả</th>
-            <th>Tiểu sử</th>
-            <th>Thao tác</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.Name</td>
-                <td>@item.Bio</td>
-                <td>
-                    <a href="/Authors/Details/@item.Id" class="btn btn-info btn-sm">Chi tiết</a>
-                    <a href="/Authors/Edit/@item.Id" class="btn btn-warning btn-sm">Sửa</a>
-                    <button class="btn btn-danger btn-sm" onclick="confirmDelete('@item.Id', '@item.Name')">
-                        Xóa
-                    </button>
-                </td>
-            </tr>
+    var totalPages =
+        ViewBag.TotalPages is int tp && tp > 0
+            ? tp
+            : 0;
+
+    var totalItems =
+        ViewBag.TotalItems is int ti && ti >= 0
+            ? ti
+            : 0;
+
+    var pageSize =
+        ViewBag.PageSize is int ps && ps > 0
+            ? ps
+            : 10;
+
+    var authors =
+        Model?.ToList()
+        ?? new List<ThuVienDienTuApi.Models.Author>();
+
+    var firstItem =
+        totalItems == 0
+            ? 0
+            : ((currentPage - 1) * pageSize) + 1;
+
+    var lastItem =
+        Math.Min(
+            currentPage * pageSize,
+            totalItems);
+}
+
+<style>
+    /* =========================================================
+           AUTHORS PAGE
+           ========================================================= */
+
+    .authors-page {
+        width: 100%;
+        padding: 24px 0 45px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .authors-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .authors-title-wrap {
+        min-width: 0;
+    }
+
+    .authors-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.55rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .authors-subtitle {
+        margin: 6px 0 0;
+        color: #6b7280;
+        font-size: .88rem;
+        line-height: 1.5;
+    }
+
+    .authors-title-icon {
+        color: #2563eb;
+        margin-right: 7px;
+    }
+
+    .btn-add-author {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 40px;
+        padding: 9px 15px;
+        border-radius: 8px;
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+        text-decoration: none;
+        font-size: .88rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+
+        .btn-add-author:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            box-shadow: 0 5px 15px rgba(37, 99, 235, .18);
+            transform: translateY(-1px);
         }
-    </tbody>
-</table>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+        .btn-add-author:focus-visible,
+        .author-action:focus-visible,
+        .pagination .page-link:focus-visible {
+            outline: 3px solid rgba(37, 99, 235, .2);
+            outline-offset: 2px;
+        }
+
+    /* =========================================================
+           SUMMARY
+           ========================================================= */
+
+    .authors-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 14px;
+        color: #64748b;
+        font-size: .82rem;
+    }
+
+    .authors-count {
+        font-weight: 600;
+        color: #475569;
+    }
+
+    /* =========================================================
+           TABLE CARD
+           ========================================================= */
+
+    .authors-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 5px 22px rgba(15, 23, 42, .04);
+    }
+
+    .authors-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .authors-table {
+        width: 100%;
+        min-width: 850px;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        .authors-table thead th {
+            padding: 14px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e5e7eb;
+            color: #475569;
+            font-size: .75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .025em;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .authors-table tbody td {
+            padding: 13px 16px;
+            border-bottom: 1px solid #eef2f6;
+            color: #334155;
+            font-size: .86rem;
+            vertical-align: middle;
+        }
+
+        .authors-table tbody tr {
+            transition: background-color .16s ease;
+        }
+
+            .authors-table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+            .authors-table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+    /* =========================================================
+           AUTHOR
+           ========================================================= */
+
+    .author-info {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 240px;
+    }
+
+    .author-avatar {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #eff6ff;
+        border: 1px solid #dbeafe;
+    }
+
+    .author-avatar-placeholder {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #dbeafe;
+        font-size: 17px;
+    }
+
+    .author-name {
+        color: #1e293b;
+        font-weight: 650;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .author-alt-name {
+        margin-top: 3px;
+        color: #94a3b8;
+        font-size: .74rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    /* =========================================================
+           BIO
+           ========================================================= */
+
+    .author-bio {
+        max-width: 380px;
+        color: #64748b;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+
+    .author-bio-empty {
+        color: #94a3b8;
+        font-style: italic;
+    }
+
+    /* =========================================================
+           NATIONALITY
+           ========================================================= */
+
+    .author-nationality {
+        color: #475569;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+           BOOK COUNT
+           ========================================================= */
+
+    .book-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 34px;
+        padding: 4px 8px;
+        border-radius: 7px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: .76rem;
+        font-weight: 700;
+    }
+
+    /* =========================================================
+           ACTIONS
+           ========================================================= */
+
+    .author-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .author-action {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        text-decoration: none;
+        cursor: pointer;
+        transition: color .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .author-action:hover {
+            box-shadow: 0 3px 10px rgba(15, 23, 42, .07);
+        }
+
+    .author-action-detail {
+        color: #2563eb;
+        background: #eff6ff;
+        border-color: #dbeafe;
+    }
+
+        .author-action-detail:hover {
+            color: #1d4ed8;
+            background: #dbeafe;
+        }
+
+    .author-action-edit {
+        color: #d97706;
+        background: #fffbeb;
+        border-color: #fef3c7;
+    }
+
+        .author-action-edit:hover {
+            color: #b45309;
+            background: #fef3c7;
+        }
+
+    .author-action-delete {
+        color: #dc2626;
+        background: #fef2f2;
+        border-color: #fee2e2;
+    }
+
+        .author-action-delete:hover {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+    .author-action:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    /* =========================================================
+           EMPTY STATE
+           ========================================================= */
+
+    .authors-empty {
+        padding: 70px 20px;
+        text-align: center;
+    }
+
+    .authors-empty-icon {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #93c5fd;
+        font-size: 28px;
+    }
+
+    .authors-empty-title {
+        margin: 0 0 6px;
+        color: #334155;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    .authors-empty-text {
+        margin: 0;
+        color: #94a3b8;
+        font-size: .84rem;
+    }
+
+    /* =========================================================
+           PAGINATION
+           ========================================================= */
+
+    .authors-pagination {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+        .authors-pagination .pagination {
+            margin: 0;
+            gap: 4px;
+        }
+
+        .authors-pagination .page-item {
+            margin: 0;
+        }
+
+        .authors-pagination .page-link {
+            min-width: 36px;
+            height: 36px;
+            padding: 0 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px !important;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #475569;
+            font-size: .82rem;
+            text-decoration: none;
+        }
+
+            .authors-pagination .page-link:hover {
+                color: #2563eb;
+                background: #eff6ff;
+                border-color: #bfdbfe;
+            }
+
+        .authors-pagination .page-item.active .page-link {
+            color: #fff;
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .authors-pagination .page-item.disabled .page-link {
+            color: #cbd5e1;
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            cursor: not-allowed;
+        }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .authors-page {
+            padding-top: 18px;
+        }
+
+        .authors-header {
+            flex-direction: column;
+        }
+
+        .btn-add-author {
+            width: 100%;
+        }
+
+        .authors-summary {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .authors-title {
+            font-size: 1.3rem;
+        }
+
+        .authors-subtitle {
+            font-size: .82rem;
+        }
+
+        .authors-pagination .page-link {
+            min-width: 32px;
+            height: 32px;
+        }
+    }
+</style>
+
+
+<div class="container-fluid authors-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="authors-header">
+
+        <div class="authors-title-wrap">
+
+            <h1 class="authors-title">
+
+                <i class="bi bi-person-vcard authors-title-icon"
+                   aria-hidden="true"></i>
+
+                Danh sách tác giả
+
+            </h1>
+
+            <p class="authors-subtitle">
+                Quản lý thông tin tác giả và các tài liệu liên quan.
+            </p>
+
+        </div>
+
+
+        <a href="/Authors/Create"
+           class="btn-add-author">
+
+            <i class="bi bi-plus-lg"
+               aria-hidden="true"></i>
+
+            <span>Thêm tác giả</span>
+
+        </a>
+
+    </div>
+
+
+    <!-- =====================================================
+         SUMMARY
+         ===================================================== -->
+    @if (totalItems > 0)
+    {
+        <div class="authors-summary">
+
+            <div>
+                Hiển thị
+                <span class="authors-count">
+                    @firstItem–@lastItem
+                </span>
+                trong tổng số
+                <span class="authors-count">
+                    @totalItems
+                </span>
+                tác giả
+            </div>
+
+            <div>
+                Trang
+                <span class="authors-count">
+                    @currentPage
+                </span>
+                / @totalPages
+            </div>
+
+        </div>
+    }
+
+
+    <!-- =====================================================
+         TABLE
+         ===================================================== -->
+
+    <div class="authors-card">
+
+        @if (authors.Count > 0)
+        {
+            <div class="authors-table-wrapper">
+
+                <table class="table authors-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th style="width: 28%;">
+                                Tác giả
+                            </th>
+
+                            <th style="width: 28%;">
+                                Tiểu sử
+                            </th>
+
+                            <th style="width: 13%;">
+                                Quốc tịch
+                            </th>
+
+                            <th style="width: 10%;"
+                                class="text-center">
+                                Tài liệu
+                            </th>
+
+                            <th style="width: 21%;"
+                                class="text-end">
+                                Thao tác
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="authorsTableBody">
+
+                        @foreach (var item in authors)
+                        {
+                            var rowId =
+                            $"author-row-{item.Id}";
+
+                            <tr id="@rowId">
+
+                                <!-- TÁC GIẢ -->
+
+                                <td>
+
+                                    <div class="author-info">
+
+                                        @if (!string.IsNullOrWhiteSpace(item.Avatar))
+                                        {
+                                            <img src="@item.Avatar"
+                                                 class="author-avatar"
+                                                 alt="Ảnh đại diện @item.Name"
+                                                 loading="lazy"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+
+                                            <div class="author-avatar-placeholder"
+                                                 style="display:none;"
+                                                 aria-hidden="true">
+
+                                                <i class="bi bi-person"></i>
+
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="author-avatar-placeholder"
+                                                 aria-hidden="true">
+
+                                                <i class="bi bi-person"></i>
+
+                                            </div>
+                                        }
+
+
+                                        <div>
+
+                                            <div class="author-name">
+                                                @item.Name
+                                            </div>
+
+                                            @if (!string.IsNullOrWhiteSpace(item.AlternativeName))
+                                            {
+                                                <div class="author-alt-name">
+                                                    @item.AlternativeName
+                                                </div>
+                                            }
+
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- TIỂU SỬ -->
+
+                                <td>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Bio))
+                                    {
+                                        <div class="author-bio"
+                                             title="@item.Bio">
+                                            @item.Bio
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="author-bio-empty">
+                                            Chưa cập nhật
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- QUỐC TỊCH -->
+
+                                <td>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Nationality))
+                                    {
+                                        <span class="author-nationality">
+                                            @item.Nationality
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="author-bio-empty">
+                                            —
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- SỐ TÀI LIỆU -->
+
+                                <td class="text-center">
+
+                                    <span class="book-count-badge">
+                                        @(item.Books?.Count ?? 0)
+                                    </span>
+
+                                </td>
+
+
+                                <!-- THAO TÁC -->
+
+                                <td>
+
+                                    <div class="author-actions">
+
+                                        <a href="/Authors/Details/@item.Id"
+                                           class="author-action author-action-detail"
+                                           title="Xem chi tiết"
+                                           aria-label="Xem chi tiết tác giả @item.Name">
+
+                                            <i class="bi bi-eye"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+
+                                        <a href="/Authors/Edit/@item.Id"
+                                           class="author-action author-action-edit"
+                                           title="Chỉnh sửa"
+                                           aria-label="Chỉnh sửa tác giả @item.Name">
+
+                                            <i class="bi bi-pencil"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+
+                                        <button type="button"
+                                                class="author-action author-action-delete js-delete-author"
+                                                data-author-id="@item.Id"
+                                                data-author-name="@item.Name"
+                                                title="Xóa"
+                                                aria-label="Xóa tác giả @item.Name">
+
+                                            <i class="bi bi-trash3"
+                                               aria-hidden="true"></i>
+
+                                        </button>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <!-- =================================================
+                 EMPTY STATE
+                 ================================================= -->
+
+            <div class="authors-empty">
+
+                <div class="authors-empty-icon"
+                     aria-hidden="true">
+
+                    <i class="bi bi-person-vcard"></i>
+
+                </div>
+
+                <h2 class="authors-empty-title">
+                    Chưa có tác giả
+                </h2>
+
+                <p class="authors-empty-text">
+                    Hiện chưa có tác giả nào trong hệ thống.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+
+    <!-- =====================================================
+         PAGINATION
+         ===================================================== -->
+    @if (totalPages > 1)
+    {
+        <nav class="authors-pagination"
+             aria-label="Phân trang danh sách tác giả">
+
+            <ul class="pagination">
+
+                <!-- PREVIOUS -->
+
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                    @if (currentPage > 1)
+                    {
+                        <a class="page-link"
+                           href="@Url.Action("Index", "Authors", new { page = currentPage - 1 })"
+                           aria-label="Trang trước">
+
+                            <i class="bi bi-chevron-left"
+                               aria-hidden="true"></i>
+
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="page-link"
+                              aria-hidden="true">
+
+                            <i class="bi bi-chevron-left"></i>
+
+                        </span>
+                    }
+
+                </li>
+
+
+                <!-- TRANG 1 -->
+
+                <li class="page-item @(currentPage == 1 ? "active" : "")">
+
+                    <a class="page-link"
+                       href="@Url.Action("Index", "Authors", new { page = 1 })"
+                       aria-label="Trang 1">
+
+                        1
+
+                    </a>
+
+                </li>
+
+
+                <!-- DẤU ... -->
+                @if (currentPage > 3)
+                {
+                    <li class="page-item disabled">
+
+                        <span class="page-link">
+                            …
+                        </span>
+
+                    </li>
+                }
+
+
+                <!-- CÁC TRANG XUNG QUANH -->
+                @{
+                    var startPage =
+                    Math.Max(2, currentPage - 1);
+
+                    var endPage =
+                    Math.Min(
+                    totalPages - 1,
+                    currentPage + 1);
+                }
+
+                @for (
+                            var i = startPage;
+                            i <= endPage;
+                            i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+
+                        <a class="page-link"
+                           href="@Url.Action("Index", "Authors", new { page = i })"
+                           aria-label="Trang @i"
+                           aria-current="@(i == currentPage ? "page" : null)">
+
+                            @i
+
+                        </a>
+
+                    </li>
+                }
+
+
+                <!-- DẤU ... CUỐI -->
+                @if (currentPage < totalPages - 2)
+                {
+                    <li class="page-item disabled">
+
+                        <span class="page-link">
+                            …
+                        </span>
+
+                    </li>
+                }
+
+
+                <!-- TRANG CUỐI -->
+                @if (totalPages > 1)
+                {
+                    <li class="page-item @(currentPage == totalPages ? "active" : "")">
+
+                        <a class="page-link"
+                           href="@Url.Action("Index", "Authors", new { page = totalPages })"
+                           aria-label="Trang @totalPages"
+                           aria-current="@(currentPage == totalPages ? "page" : null)">
+
+                            @totalPages
+
+                        </a>
+
+                    </li>
+                }
+
+
+                <!-- NEXT -->
+
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                    @if (currentPage < totalPages)
+                    {
+                        <a class="page-link"
+                           href="@Url.Action("Index", "Authors", new { page = currentPage + 1 })"
+                           aria-label="Trang sau">
+
+                            <i class="bi bi-chevron-right"
+                               aria-hidden="true"></i>
+
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="page-link"
+                              aria-hidden="true">
+
+                            <i class="bi bi-chevron-right"></i>
+
+                        </span>
+                    }
+
+                </li>
+
+            </ul>
+
+        </nav>
+    }
+
+</div>
+
+
+<!-- =========================================================
+     ANTI FORGERY
+     ========================================================= -->
+
+<form id="authorAntiForgeryForm"
+      method="post"
+      style="display:none;">
+
+    @Html.AntiForgeryToken()
+
+</form>
+
 
 <script>
-    function confirmDelete(id, name) {
-        Swal.fire({
-            title: 'Xác nhận xóa tác giả',
-            html: `Bạn có chắc muốn xóa <b>${name}</b>?<br><small>Tác giả này sẽ bị xóa khỏi hệ thống.</small>`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Xóa',
-            cancelButtonText: 'Hủy',
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#6c757d'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                fetch('/Authors/DeleteAjax', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(id)
-                })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Đã xóa!',
-                                text: data.message,
-                                timer: 1500,
-                                showConfirmButton: false
-                            }).then(() => location.reload());
-                        } else {
-                            Swal.fire('Lỗi', data.message, 'error');
-                        }
-                    })
-                    .catch(() => {
-                        Swal.fire('Lỗi', 'Không thể kết nối server.', 'error');
-                    });
+    (() => {
+
+        "use strict";
+
+
+        /* =====================================================
+           CONFIG
+           ===================================================== */
+
+        const DELETE_URL =
+            "/Authors/DeleteAjax";
+
+
+        /* =====================================================
+           DOM
+           ===================================================== */
+
+        const deleteButtons =
+            document.querySelectorAll(
+                ".js-delete-author"
+            );
+
+        const antiForgeryToken =
+            document.querySelector(
+                '#authorAntiForgeryForm input[name="__RequestVerificationToken"]'
+            )?.value || "";
+
+
+        /* =====================================================
+           SWEETALERT CHECK
+           ===================================================== */
+
+        if (typeof Swal === "undefined") {
+
+            console.error(
+                "SweetAlert2 chưa được tải."
+            );
+
+            return;
+        }
+
+
+        /* =====================================================
+           DELETE
+           ===================================================== */
+
+        async function deleteAuthor(
+            button
+        ) {
+
+            if (!button) {
+                return;
             }
-        });
-    }
+
+            const authorId =
+                button.dataset.authorId;
+
+            const authorName =
+                button.dataset.authorName ||
+                "tác giả này";
+
+            if (!authorId) {
+
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không hợp lệ",
+                    text:
+                        "Không xác định được tác giả cần xóa."
+                });
+
+                return;
+            }
+
+            if (!antiForgeryToken) {
+
+                await Swal.fire({
+                    icon: "error",
+                    title: "Lỗi bảo mật",
+                    text:
+                        "Không tìm thấy mã bảo mật. Vui lòng tải lại trang."
+                });
+
+                return;
+            }
+
+
+            /* ---------------------------------------------
+               CONFIRM
+               --------------------------------------------- */
+
+            const result =
+                await Swal.fire({
+
+                    title:
+                        "Xác nhận xóa tác giả",
+
+                    html:
+                        `Bạn có chắc muốn xóa <strong>${escapeHtml(authorName)}</strong>?` +
+                        `<br><small class="text-muted">` +
+                        `Tác giả chỉ được xóa nếu chưa được sử dụng bởi tài liệu.` +
+                        `</small>`,
+
+                    icon:
+                        "warning",
+
+                    showCancelButton:
+                        true,
+
+                    confirmButtonText:
+                        "Xóa",
+
+                    cancelButtonText:
+                        "Hủy",
+
+                    reverseButtons:
+                        true,
+
+                    focusCancel:
+                        true,
+
+                    buttonsStyling:
+                        true
+                });
+
+
+            if (!result.isConfirmed) {
+                return;
+            }
+
+
+            /* ---------------------------------------------
+               LOADING
+               --------------------------------------------- */
+
+            button.disabled =
+                true;
+
+            const originalHtml =
+                button.innerHTML;
+
+            button.innerHTML = `
+                <span class="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"></span>
+            `;
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        DELETE_URL,
+                        {
+                            method:
+                                "POST",
+
+                            headers:
+                                {
+                                    "Content-Type":
+                                        "application/json",
+
+                                    "RequestVerificationToken":
+                                        antiForgeryToken,
+
+                                    "X-Requested-With":
+                                        "XMLHttpRequest",
+
+                                    "Accept":
+                                        "application/json"
+                                },
+
+                            credentials:
+                                "same-origin",
+
+                            body:
+                                JSON.stringify(
+                                    authorId
+                                )
+                        }
+                    );
+
+
+                let data = null;
+
+                try {
+
+                    data =
+                        await response.json();
+
+                }
+                catch {
+
+                    data = null;
+                }
+
+
+                if (
+                    !response.ok ||
+                    !data ||
+                    data.success !== true
+                ) {
+
+                    throw new Error(
+                        data?.message ||
+                        `Không thể xóa tác giả. Mã lỗi: ${response.status}.`
+                    );
+                }
+
+
+                /* -----------------------------------------
+                   XÓA ROW
+                   ----------------------------------------- */
+
+                const row =
+                    document.getElementById(
+                        `author-row-${authorId}`
+                    );
+
+                if (row) {
+
+                    row.style.opacity =
+                        "0";
+
+                    row.style.transition =
+                        "opacity .2s ease";
+
+                    window.setTimeout(
+                        () => {
+
+                            row.remove();
+
+                            updateEmptyState();
+
+                        },
+                        220
+                    );
+                }
+
+
+                await Swal.fire({
+
+                    icon:
+                        "success",
+
+                    title:
+                        "Đã xóa",
+
+                    text:
+                        data.message ||
+                        "Xóa tác giả thành công.",
+
+                    timer:
+                        1300,
+
+                    showConfirmButton:
+                        false
+                });
+
+            }
+            catch (error) {
+
+                console.error(
+                    "Delete author error:",
+                    error
+                );
+
+                await Swal.fire({
+
+                    icon:
+                        "error",
+
+                    title:
+                        "Không thể xóa",
+
+                    text:
+                        error instanceof Error
+                            ? error.message
+                            : "Không thể kết nối đến máy chủ."
+                });
+
+                button.disabled =
+                    false;
+
+                button.innerHTML =
+                    originalHtml;
+            }
+        }
+
+
+        /* =====================================================
+           EMPTY STATE
+           ===================================================== */
+
+        function updateEmptyState() {
+
+            const tbody =
+                document.getElementById(
+                    "authorsTableBody"
+                );
+
+            if (!tbody) {
+                return;
+            }
+
+            const rows =
+                tbody.querySelectorAll(
+                    "tr"
+                );
+
+            if (rows.length > 0) {
+                return;
+            }
+
+            const wrapper =
+                document.querySelector(
+                    ".authors-table-wrapper"
+                );
+
+            const card =
+                document.querySelector(
+                    ".authors-card"
+                );
+
+            if (!card) {
+                return;
+            }
+
+            if (wrapper) {
+                wrapper.remove();
+            }
+
+            const empty =
+                document.createElement(
+                    "div"
+                );
+
+            empty.className =
+                "authors-empty";
+
+            empty.innerHTML = `
+                <div class="authors-empty-icon"
+                     aria-hidden="true">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+
+                <h2 class="authors-empty-title">
+                    Chưa có tác giả
+                </h2>
+
+                <p class="authors-empty-text">
+                    Hiện chưa có tác giả nào trong hệ thống.
+                </p>
+            `;
+
+            card.appendChild(
+                empty
+            );
+        }
+
+
+        /* =====================================================
+           ESCAPE HTML
+           ===================================================== */
+
+        function escapeHtml(
+            value
+        ) {
+
+            const div =
+                document.createElement(
+                    "div"
+                );
+
+            div.textContent =
+                value ?? "";
+
+            return div.innerHTML;
+        }
+
+
+        /* =====================================================
+           EVENTS
+           ===================================================== */
+
+        deleteButtons.forEach(
+            button => {
+
+                button.addEventListener(
+                    "click",
+                    event => {
+
+                        event.preventDefault();
+
+                        deleteAuthor(
+                            button
+                        );
+
+                    }
+                );
+
+            }
+        );
+
+    })();
 </script>
+
+
+@* =========================================================
+   SWEETALERT2 LOCAL
+   ========================================================= *@
+
+<script src="~/libs/sweetalert2/sweetalert2.all.min.js"></script>

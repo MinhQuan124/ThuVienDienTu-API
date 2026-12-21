@@ -1,0 +1,1245 @@
+﻿@model ThuVienDienTuApi.ViewModels.Audit.ActivityLogsIndexViewModel
+
+@{
+    ViewData["Title"] = "Giám sát hoạt động";
+
+    var filter = Model.Filter ?? new();
+
+    var firstRecord = Model.TotalRecords == 0
+        ? 0
+        : (Model.CurrentPage - 1) * Model.PageSize + 1;
+
+    var lastRecord = Math.Min(
+        Model.CurrentPage * Model.PageSize,
+        Model.TotalRecords
+    );
+
+    string HumanizeCode(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "Khác";
+
+        var text = value.Trim();
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text, "([a-z0-9])([A-Z])", "$1 $2");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text, "([A-Z])([A-Z][a-z])", "$1 $2");
+        text = text.Replace("_", " ").Replace("-", " ");
+
+        return text;
+    }
+
+    string GetModuleLabel(string? module) => module?.Trim() switch
+    {
+        "Authentication" => "Xác thực và đăng nhập",
+        "Books" or "Book" => "Quản lý tài liệu",
+        "Reading" => "Hoạt động đọc tài liệu",
+        "BookNotes" => "Ghi chú tài liệu",
+        "Favorites" => "Tài liệu yêu thích",
+        "Readers" => "Bạn đọc",
+        "Users" => "Tài khoản người dùng",
+        "Staff" => "Quản lý cán bộ",
+        "Authors" => "Tác giả",
+        "Categories" => "Danh mục tài liệu",
+        "Publishers" => "Nhà xuất bản",
+        "Subjects" => "Chủ đề tài liệu",
+        "Marc21" => "Biên mục MARC21",
+        "News" => "Tin tức",
+        "NewsManagement" or "News Management" => "Quản lý tin tức",
+        "NewsArticle" or "News Articles" => "Quản lý bài viết tin tức",
+        "Warehouse Management" => "Quản lý kho",
+        "NewsCategories" => "Danh mục tin tức",
+        "Forum" => "Diễn đàn",
+        "ForumTopics" => "Chủ đề diễn đàn",
+        "ForumPosts" => "Bài viết diễn đàn",
+        "Comments" => "Bình luận",
+        "Reports" => "Báo cáo vi phạm",
+        "Permissions" => "Phân quyền",
+        "Notifications" => "Thông báo",
+        "Settings" => "Cấu hình hệ thống",
+        "SitePages" => "Trang nội dung",
+        "SiteConfigurations" => "Cấu hình website",
+        "Footer" => "Cấu hình chân trang",
+        "Files" => "Quản lý tệp",
+        "Warehouses" or "Warehouse" => "Quản lý kho",
+        "BookReadingSlots" => "Quản lý lượt đọc đồng thời",
+        "ActivityLogs" => "Giám sát hoạt động",
+        "Audit" => "Nhật ký kiểm toán",
+        "Dashboard" => "Bảng điều khiển",
+        "System" => "Hệ thống",
+        _ => string.IsNullOrWhiteSpace(module) ? "Khác" : HumanizeCode(module)
+    };
+
+    string GetActionLabel(string? action) => action?.Trim() switch
+    {
+        "Login" => "Đăng nhập",
+        "Logout" => "Đăng xuất",
+        "LoginFailed" => "Đăng nhập thất bại",
+        "LoginLocked" => "Đăng nhập bị từ chối do khóa tài khoản",
+        "Register" => "Đăng ký tài khoản",
+        "RefreshToken" or "Refresh Token" => "Làm mới phiên đăng nhập",
+        "RemoveBook" or "Remove Book" => "Gỡ tài liệu khỏi kho",
+        "Create" => "Thêm mới",
+        "CreateAjax" or "CreateQuick" => "Thêm nhanh",
+        "Update" => "Cập nhật",
+        "Edit" => "Chỉnh sửa",
+        "Delete" => "Xóa",
+        "PermanentDelete" => "Xóa vĩnh viễn",
+        "SoftDelete" => "Ẩn / xóa mềm",
+        "Restore" => "Khôi phục",
+        "View" => "Xem chi tiết",
+        "Read" => "Đọc tài liệu",
+        "StartReading" => "Bắt đầu đọc tài liệu",
+        "ContinueReading" => "Tiếp tục đọc tài liệu",
+        "FinishReading" => "Hoàn thành đọc tài liệu",
+        "UpdateProgress" => "Lưu tiến độ đọc",
+        "Return" => "Trả tài liệu",
+        "Search" => "Tìm kiếm",
+        "Favorite" or "AddFavorite" => "Thêm vào yêu thích",
+        "Unfavorite" or "RemoveFavorite" => "Bỏ khỏi yêu thích",
+        "Like" => "Thích",
+        "Unlike" => "Bỏ thích",
+        "Comment" => "Bình luận",
+        "CreatePost" => "Đăng bài viết",
+        "UpdatePost" => "Cập nhật bài viết",
+        "DeletePost" => "Xóa bài viết",
+        "TogglePin" => "Ghim / bỏ ghim chủ đề",
+        "ToggleLock" => "Khóa / mở khóa chủ đề",
+        "ToggleHidden" => "Ẩn / hiện nội dung",
+        "Report" => "Gửi báo cáo",
+        "Review" => "Xem xét báo cáo",
+        "Resolve" => "Giải quyết báo cáo",
+        "Reject" => "Từ chối báo cáo",
+        "Reopen" => "Mở lại báo cáo",
+        "HidePost" => "Ẩn bài viết",
+        "RestorePost" => "Khôi phục bài viết",
+        "Approve" => "Phê duyệt",
+        "Publish" => "Xuất bản",
+        "Unpublish" => "Gỡ xuất bản",
+        "ChangePassword" or "ResetPassword" => "Đặt lại mật khẩu",
+        "ResetPasswordByAdmin" => "Quản trị viên đặt lại mật khẩu",
+        "ChangeRole" => "Thay đổi vai trò",
+        "AssignRole" => "Gán vai trò",
+        "RemoveRole" => "Gỡ vai trò",
+        "ChangePermission" => "Thay đổi quyền truy cập",
+        "Lock" => "Khóa tài khoản",
+        "Unlock" => "Mở khóa tài khoản",
+        "Activate" => "Kích hoạt",
+        "Deactivate" => "Ngừng kích hoạt",
+        "ChangeStatus" or "ToggleStatus" => "Thay đổi trạng thái",
+        "ChangeEmail" => "Thay đổi email",
+        "ChangePhone" => "Thay đổi số điện thoại",
+        "Export" => "Xuất dữ liệu",
+        "ExportText" => "Xuất văn bản",
+        "ExportMrk" => "Xuất tệp MARC",
+        "Import" => "Nhập dữ liệu",
+        "Upload" => "Tải tệp lên",
+        "Download" => "Tải xuống",
+        "UploadContentImage" => "Tải ảnh nội dung lên",
+        "Regenerate" => "Tạo lại dữ liệu",
+        "Send" => "Gửi thông báo",
+        "MarkAsRead" => "Đánh dấu đã đọc",
+        "Backup" => "Sao lưu dữ liệu",
+        "RestoreBackup" => "Khôi phục dữ liệu sao lưu",
+        "ViewDetails" => "Xem chi tiết",
+        "AccessDenied" => "Truy cập bị từ chối",
+
+        _ => string.IsNullOrWhiteSpace(action) ? "Khác" : HumanizeCode(action)
+    };
+
+    string GetDescriptionLabel(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            return "—";
+
+        var text = description.Trim();
+
+        // Chuẩn hóa một số nội dung nhật ký cũ đang lưu bằng tiếng Anh.
+        var translations = new (string Source, string Target)[]
+        {
+            ("Người dùng làm mới access token và refresh token.", "Người dùng làm mới phiên đăng nhập."),
+            ("Update NewsArticle:", "Cập nhật bài viết tin tức:"),
+            ("UploadContentImage NewsContentImage:", "Tải ảnh nội dung tin tức lên:"),
+            ("UploadContentImage:", "Tải ảnh nội dung lên:"),
+            ("Remove Book", "Gỡ tài liệu khỏi kho"),
+            ("Refresh Token", "Làm mới phiên đăng nhập"),
+            ("News Management", "Quản lý tin tức")
+        };
+
+        foreach (var item in translations)
+        {
+            if (text.StartsWith(item.Source, StringComparison.OrdinalIgnoreCase))
+            {
+                text = item.Target + text[item.Source.Length..];
+                break;
+            }
+        }
+
+        return text;
+    }
+
+    string GetRoleLabel(string? role) => role?.Trim() switch
+    {
+        "Admin" => "Quản trị viên",
+        "Staff" => "Cán bộ",
+        "Reader" or "User" => "Bạn đọc",
+        "Anonymous" => "Khách chưa đăng nhập",
+        _ => string.IsNullOrWhiteSpace(role) ? "Chưa xác định" : HumanizeCode(role)
+    };
+}
+
+<style>
+    .activity-page {
+        --activity-primary: #2563eb;
+        --activity-border: #e8edf4;
+        --activity-muted: #64748b;
+        color: #1e293b;
+    }
+
+        .activity-page .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .activity-page .page-title {
+            font-size: 25px;
+            font-weight: 750;
+            letter-spacing: -.5px;
+            margin: 0;
+        }
+
+        .activity-page .page-subtitle {
+            color: var(--activity-muted);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .activity-page .activity-card {
+            background: #fff;
+            border: 1px solid var(--activity-border);
+            border-radius: 14px;
+            box-shadow: 0 3px 14px rgba(15, 23, 42, .035);
+        }
+
+        .activity-page .stat-card {
+            padding: 18px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .activity-page .stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            flex-shrink: 0;
+        }
+
+        .activity-page .stat-label {
+            font-size: 12px;
+            color: var(--activity-muted);
+            margin-bottom: 5px;
+        }
+
+        .activity-page .stat-value {
+            font-size: 23px;
+            font-weight: 750;
+            line-height: 1.2;
+        }
+
+        .activity-page .filter-card {
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .activity-page .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .activity-page .form-label {
+            font-size: 12px;
+            font-weight: 650;
+            color: #475569;
+            margin-bottom: 7px;
+        }
+
+        .activity-page .form-control,
+        .activity-page .form-select {
+            min-height: 42px;
+            border-color: #dfe5ee;
+            border-radius: 9px;
+            font-size: 13px;
+            box-shadow: none;
+        }
+
+            .activity-page .form-control:focus,
+            .activity-page .form-select:focus {
+                border-color: #93b4ff;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, .09);
+            }
+
+       
+        .activity-page .btn {
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+            .activity-page .btn i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 !important;
+                line-height: 1;
+                font-size: 13px;
+            }
+
+        .activity-page .page-heading > div:last-child {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .activity-page .page-heading .btn {
+            min-width: 110px;
+            height: 40px;
+            padding: 0 14px;
+        }
+
+        .activity-page #exportExcelBtn {
+            min-width: 128px;
+        }
+
+            .activity-page #exportExcelBtn:disabled {
+                opacity: .78;
+                cursor: wait;
+                pointer-events: none;
+            }
+
+            .activity-page #exportExcelBtn .fa-spinner {
+                animation: activity-export-spin .8s linear infinite;
+            }
+
+    @@keyframes activity-export-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+
+    .activity-page .btn-primary {
+        background: var(--activity-primary);
+        border-color: var(--activity-primary);
+    }
+
+    .activity-page .table-card {
+        overflow: hidden;
+    }
+
+    .activity-page .table-toolbar {
+        padding: 17px 20px;
+        border-bottom: 1px solid var(--activity-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .activity-page .table-responsive {
+        min-height: 220px;
+    }
+
+    .activity-page .table {
+        margin: 0;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+        .activity-page .table thead th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            padding: 14px 15px;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--activity-border);
+        }
+
+        .activity-page .table tbody td {
+            padding: 14px 15px;
+            border-bottom: 1px solid #f0f2f6;
+        }
+
+        .activity-page .table tbody tr:hover {
+            background: #f8fbff;
+        }
+
+    .activity-page .user-avatar {
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #2563eb;
+        font-weight: 750;
+        flex-shrink: 0;
+    }
+
+    .activity-page .user-name {
+        font-weight: 650;
+        color: #1e293b;
+        max-width: 180px;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-page .user-email {
+        color: #94a3b8;
+        font-size: 11px;
+        margin-top: 3px;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-page .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 20px;
+        padding: 5px 9px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .activity-page .status-success {
+        background: #ecfdf5;
+        color: #047857;
+    }
+
+    .activity-page .status-failed {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    .activity-page .role-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 650;
+    }
+
+    .activity-page .action-text {
+        font-weight: 650;
+        color: #334155;
+    }
+
+    .activity-page .module-text {
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .activity-page .activity-description {
+        max-width: 260px;
+        color: #64748b;
+        font-size: 11px;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-page .date-text {
+        white-space: nowrap;
+        color: #475569;
+        font-size: 12px;
+    }
+
+    .activity-page .pagination {
+        margin: 0;
+        gap: 4px;
+    }
+
+    .activity-page .page-link {
+        border-radius: 7px !important;
+        border-color: #e2e8f0;
+        color: #475569;
+        font-size: 12px;
+        min-width: 34px;
+        text-align: center;
+    }
+
+    .activity-page .page-item.active .page-link {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+
+    .activity-page .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 230px;
+        text-align: center;
+        padding: 35px 20px;
+        color: #94a3b8;
+    }
+
+        .activity-page .empty-state i {
+            display: block;
+            font-size: 38px;
+            margin-bottom: 16px;
+            color: #cbd5e1;
+        }
+
+    .activity-page .empty-title {
+        font-size: 14px;
+        font-weight: 650;
+        color: #475569;
+    }
+
+    .activity-page .empty-description {
+        font-size: 12px;
+        margin-top: 8px;
+        color: #94a3b8;
+    }
+
+    .activity-page .validation-message {
+        color: #dc2626;
+        font-size: 12px;
+        margin-top: 10px;
+    }
+
+    .activity-page .readonly-note {
+        color: #64748b;
+        font-size: 12px;
+        margin-top: 16px;
+    }
+
+    @@media (max-width: 767px) {
+        .activity-page .page-title {
+            font-size: 21px;
+        }
+
+        .activity-page .filter-card {
+            padding: 15px;
+        }
+
+        .activity-page .stat-value {
+            font-size: 20px;
+        }
+
+        .activity-page .table-toolbar {
+            padding: 15px;
+        }
+    }
+
+    /* Căn giữa icon trong các nút */
+    .activity-page .btn i,
+    .activity-page button i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        vertical-align: middle;
+        line-height: 1;
+    }
+
+    /* Nút xem chi tiết */
+    .activity-page .table .btn-outline-primary {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+    }
+
+        .activity-page .table .btn-outline-primary i {
+            margin: 0;
+            line-height: 1;
+        }
+
+    /* Icon trong tiêu đề và nhãn */
+    .activity-page .section-title i,
+    .activity-page .page-heading i {
+        vertical-align: middle;
+        line-height: 1;
+    }
+</style>
+
+<div class="activity-page">
+
+    <!-- PAGE HEADER -->
+    <div class="page-heading">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="text-primary">
+                    <i class="fas fa-shield-alt"></i>
+                </span>
+                <span class="text-muted small fw-semibold">
+                    HỆ THỐNG QUẢN TRỊ / GIÁM SÁT
+                </span>
+            </div>
+
+            <h1 class="page-title">
+                Giám sát hoạt động
+            </h1>
+
+            <div class="page-subtitle">
+                Theo dõi và tra cứu lịch sử hoạt động của cán bộ và bạn đọc.
+            </div>
+        </div>
+
+        
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button"
+                    id="exportExcelBtn"
+                    class="btn btn-success"
+                    data-export-url="@Url.Action("ExportExcel", "ActivityLogs", new
+                    {
+                        Keyword = filter.Keyword,
+                        UserType = filter.UserType,
+                        UserRole = filter.UserRole,
+                        Module = filter.Module,
+                        Action = filter.Action,
+                        IsSuccess = filter.IsSuccess,
+                        FromDate = filter.FromDate?.ToString("yyyy-MM-dd"),
+                        ToDate = filter.ToDate?.ToString("yyyy-MM-dd")
+                    })"
+                    aria-label="Xuất toàn bộ nhật ký ra tệp Excel">
+                <i class="fas fa-file-excel"></i>
+                <span class="btn-label">Xuất Excel</span>
+            </button>
+
+            <a asp-controller="ActivityLogs"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                <i class="fas fa-sync-alt"></i>
+                Làm mới
+            </a>
+        </div>
+
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="activity-card stat-card">
+                <div class="stat-icon"
+                     style="background:#eff6ff;color:#2563eb;">
+                    <i class="fas fa-history"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Tổng nhật ký phù hợp</div>
+                    <div class="stat-value">
+                        @Model.TotalRecords.ToString("N0")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="activity-card stat-card">
+                <div class="stat-icon"
+                     style="background:#ecfdf5;color:#059669;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Thành công trên trang</div>
+                    <div class="stat-value">
+                        @Model.Items.Count(x => x.IsSuccess).ToString("N0")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="activity-card stat-card">
+                <div class="stat-icon"
+                     style="background:#fef2f2;color:#dc2626;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Thất bại trên trang</div>
+                    <div class="stat-value">
+                        @Model.Items.Count(x => !x.IsSuccess).ToString("N0")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILTER -->
+    <div class="activity-card filter-card">
+
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="section-title">
+                <i class="fas fa-filter text-primary me-2"></i>
+                Bộ lọc nhật ký
+            </h2>
+
+            <span class="text-muted small">
+                Tìm kiếm nâng cao
+            </span>
+        </div>
+
+        <form method="get"
+              asp-controller="ActivityLogs"
+              asp-action="Index">
+
+            <div class="row g-3">
+
+                <!-- KEYWORD -->
+                <div class="col-12 col-md-6 col-xl-4">
+                    <label class="form-label">Từ khóa</label>
+                    <input type="text"
+                           name="Keyword"
+                           value="@filter.Keyword"
+                           class="form-control"
+                           placeholder="Email, họ tên, nội dung, đối tượng..." />
+                </div>
+
+                <!-- USER TYPE -->
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Nhóm người dùng</label>
+                    <select name="UserType" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="Admin" selected="@(filter.UserType == "Admin")">
+                            Quản trị viên
+                        </option>
+                        <option value="Staff" selected="@(filter.UserType == "Staff")">
+                            Cán bộ
+                        </option>
+                        <option value="Reader" selected="@(filter.UserType == "Reader")">
+                            Bạn đọc
+                        </option>
+                        <option value="Anonymous" selected="@(filter.UserType == "Anonymous")">
+                            Khách chưa đăng nhập
+                        </option>
+                    </select>
+                </div>
+
+                <!-- ROLE -->
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Vai trò tài khoản</label>
+                    <select name="UserRole" class="form-select">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="Admin" selected="@(filter.UserRole == "Admin")">
+                            Quản trị viên
+                        </option>
+                        <option value="Staff" selected="@(filter.UserRole == "Staff")">
+                            Cán bộ
+                        </option>
+                    </select>
+                </div>
+
+                <!-- MODULE -->
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Phân hệ</label>
+                    <select name="Module" class="form-select">
+                        <option value="">Tất cả phân hệ</option>
+
+                        @foreach (var module in Model.ModuleOptions)
+                        {
+                            <option value="@module"
+                                    selected="@(string.Equals(
+                                        filter.Module,
+                                        module,
+                                        StringComparison.OrdinalIgnoreCase))">
+                                @GetModuleLabel(module)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <!-- ACTION -->
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="form-label">Loại hoạt động</label>
+                    <select name="Action" class="form-select">
+                        <option value="">Tất cả hoạt động</option>
+
+                        @foreach (var action in Model.ActionOptions)
+                        {
+                            <option value="@action"
+                                    selected="@(string.Equals(
+                                        filter.Action,
+                                        action,
+                                        StringComparison.OrdinalIgnoreCase))">
+                                @GetActionLabel(action)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <!-- STATUS -->
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">Trạng thái thực hiện</label>
+                    <select name="IsSuccess" class="form-select">
+                        <option value="" selected="@(!filter.IsSuccess.HasValue)">
+                            Tất cả trạng thái
+                        </option>
+                        <option value="true" selected="@(filter.IsSuccess == true)">
+                            Thành công
+                        </option>
+                        <option value="false" selected="@(filter.IsSuccess == false)">
+                            Thất bại
+                        </option>
+                    </select>
+                </div>
+
+                <!-- FROM DATE -->
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date"
+                           name="FromDate"
+                           value="@(filter.FromDate?.ToString("yyyy-MM-dd"))"
+                           class="form-control" />
+                </div>
+
+                <!-- TO DATE -->
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date"
+                           name="ToDate"
+                           value="@(filter.ToDate?.ToString("yyyy-MM-dd"))"
+                           class="form-control" />
+                </div>
+
+                <!-- PAGE SIZE -->
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">Số bản ghi mỗi trang</label>
+                    <select name="PageSize" class="form-select">
+                        <option value="20" selected="@(filter.PageSize == 20)">
+                            20 bản ghi
+                        </option>
+                        <option value="50" selected="@(filter.PageSize == 50)">
+                            50 bản ghi
+                        </option>
+                        <option value="100" selected="@(filter.PageSize == 100)">
+                            100 bản ghi
+                        </option>
+                    </select>
+                </div>
+
+                <input type="hidden" name="Page" value="1" />
+
+                <div class="col-12">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="validation-message">
+                            @foreach (var error in ViewData.ModelState.Values
+                                .SelectMany(x => x.Errors))
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="col-12 d-flex flex-wrap gap-2 pt-1">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="fas fa-search me-1"></i>
+                        Tìm kiếm
+                    </button>
+
+                    <a asp-controller="ActivityLogs"
+                       asp-action="Index"
+                       class="btn btn-light border px-4">
+                        <i class="fas fa-undo me-1"></i>
+                        Xóa bộ lọc
+                    </a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <!-- TABLE -->
+    <div class="activity-card table-card">
+
+        <div class="table-toolbar">
+            <div>
+                <h2 class="section-title">
+                    <i class="fas fa-list-ul text-primary me-2"></i>
+                    Danh sách hoạt động
+                </h2>
+
+                <div class="text-muted small mt-1">
+                    Hiển thị @firstRecord - @lastRecord
+                    trong tổng số @Model.TotalRecords.ToString("N0") bản ghi
+                </div>
+            </div>
+
+            <div class="text-muted small">
+                <i class="fas fa-clock me-1"></i>
+                Mới nhất trước
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table">
+
+                <thead>
+                    <tr>
+                        <th style="width:65px;">ID</th>
+                        <th>Người thực hiện</th>
+                        <th>Nhóm người dùng</th>
+                        <th>Hoạt động</th>
+                        <th>Phân hệ</th>
+                        <th>Trạng thái</th>
+                        <th>Thời gian</th>
+                        <th class="text-center">Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (Model.Items.Any())
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            var displayName = !string.IsNullOrWhiteSpace(item.FullName)
+                                ? item.FullName
+                                : item.UserName ?? "Khách chưa xác định";
+
+                            var initial = !string.IsNullOrWhiteSpace(displayName)
+                                ? displayName.Substring(0, 1).ToUpperInvariant()
+                                : "?";
+
+                            <tr>
+                                <td class="text-muted fw-semibold">
+                                    #@item.Id
+                                </td>
+
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="user-avatar">
+                                            @initial
+                                        </div>
+
+                                        <div>
+                                            <div class="user-name">
+                                                @displayName
+                                            </div>
+
+                                            @if (!string.IsNullOrWhiteSpace(item.UserName))
+                                            {
+                                                <div class="user-email">
+                                                    @item.UserName
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="role-badge">
+                                        @GetRoleLabel(item.UserType)
+                                    </span>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.UserRole)
+                                        && !string.Equals(
+                                            GetRoleLabel(item.UserType),
+                                            GetRoleLabel(item.UserRole),
+                                            StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <div class="text-muted small mt-1">
+                                            Vai trò: @GetRoleLabel(item.UserRole)
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="action-text">
+                                        @GetActionLabel(item.Action)
+                                    </div>
+
+                                    <div class="text-muted small mt-1 activity-description"
+                                         title="@GetDescriptionLabel(item.Description ?? item.EntityName)">
+                                        @GetDescriptionLabel(
+                                            string.IsNullOrWhiteSpace(item.Description)
+                                                ? item.EntityName
+                                                : item.Description)
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="module-text">
+                                        @GetModuleLabel(item.Module)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if (item.IsSuccess)
+                                    {
+                                        <span class="status-badge status-success">
+                                            <i class="fas fa-check-circle"></i>
+                                            Thành công
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge status-failed">
+                                            <i class="fas fa-times-circle"></i>
+                                            Thất bại
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @{
+                                        var vietnamTime = DateTime.SpecifyKind(
+                                            item.CreatedAt,
+                                            DateTimeKind.Utc
+                                        ).AddHours(7);
+                                    }
+
+                                    <div class="date-text">
+                                        @vietnamTime.ToString("dd/MM/yyyy")
+                                    </div>
+
+                                    <div class="text-muted small">
+                                        @vietnamTime.ToString("HH:mm:ss")
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    <a asp-controller="ActivityLogs"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Xem chi tiết"
+                                       aria-label="Xem chi tiết nhật ký @item.Id">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+
+                                    <div class="empty-title">
+                                        Chưa có dữ liệu nhật ký
+                                    </div>
+
+                                    <div class="empty-description">
+                                        Thử thay đổi điều kiện tìm kiếm hoặc bộ lọc.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAGINATION -->
+        @if (Model.TotalPages > 1)
+        {
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 border-top">
+
+                <div class="text-muted small">
+                    Trang @Model.CurrentPage / @Model.TotalPages
+                </div>
+
+                <nav aria-label="Phân trang nhật ký">
+                    <ul class="pagination">
+
+                        <!-- PREVIOUS -->
+                        <li class="page-item @(!Model.HasPreviousPage ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-Page="@(Model.CurrentPage - 1)"
+                               asp-route-PageSize="@filter.PageSize"
+                               asp-route-Keyword="@filter.Keyword"
+                               asp-route-UserType="@filter.UserType"
+                               asp-route-UserRole="@filter.UserRole"
+                               asp-route-Module="@filter.Module"
+                               asp-route-Action="@filter.Action"
+                               asp-route-IsSuccess="@filter.IsSuccess"
+                               asp-route-FromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+                               asp-route-ToDate="@filter.ToDate?.ToString("yyyy-MM-dd")"
+                               aria-label="Trang trước">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        @{
+                            var startPage = Math.Max(1, Model.CurrentPage - 2);
+                            var endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+                        }
+
+                        @for (var pageNumber = startPage;
+                              pageNumber <= endPage;
+                              pageNumber++)
+                        {
+                            <li class="page-item @(pageNumber == Model.CurrentPage ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-Page="@pageNumber"
+                                   asp-route-PageSize="@filter.PageSize"
+                                   asp-route-Keyword="@filter.Keyword"
+                                   asp-route-UserType="@filter.UserType"
+                                   asp-route-UserRole="@filter.UserRole"
+                                   asp-route-Module="@filter.Module"
+                                   asp-route-Action="@filter.Action"
+                                   asp-route-IsSuccess="@filter.IsSuccess"
+                                   asp-route-FromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+                                   asp-route-ToDate="@filter.ToDate?.ToString("yyyy-MM-dd")">
+                                    @pageNumber
+                                </a>
+                            </li>
+                        }
+
+                        <!-- NEXT -->
+                        <li class="page-item @(!Model.HasNextPage ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-Page="@(Model.CurrentPage + 1)"
+                               asp-route-PageSize="@filter.PageSize"
+                               asp-route-Keyword="@filter.Keyword"
+                               asp-route-UserType="@filter.UserType"
+                               asp-route-UserRole="@filter.UserRole"
+                               asp-route-Module="@filter.Module"
+                               asp-route-Action="@filter.Action"
+                               asp-route-IsSuccess="@filter.IsSuccess"
+                               asp-route-FromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+                               asp-route-ToDate="@filter.ToDate?.ToString("yyyy-MM-dd")"
+                               aria-label="Trang tiếp theo">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+
+    <!-- READ ONLY NOTICE -->
+    <div class="readonly-note">
+        <i class="fas fa-lock me-1"></i>
+        Nhật ký hoạt động được cung cấp ở chế độ chỉ đọc.
+        Dữ liệu kiểm toán không thể chỉnh sửa tại giao diện này.
+    </div>
+
+</div>
+
+
+<script>
+    (() => {
+        const button = document.getElementById("exportExcelBtn");
+        if (!button) return;
+
+        const defaultHtml = button.innerHTML;
+
+        button.addEventListener("click", async () => {
+            if (button.disabled) return;
+
+            const url = button.dataset.exportUrl;
+            if (!url) {
+                alert("Không tìm thấy đường dẫn xuất Excel.");
+                return;
+            }
+
+            button.disabled = true;
+            button.setAttribute("aria-busy", "true");
+            button.innerHTML = `
+                    <i class="fas fa-spinner"></i>
+                    <span>Đang tạo tệp Excel...</span>
+                `;
+
+            try {
+                const response = await fetch(url, {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                if (!response.ok) {
+                    let message = "Không thể xuất tệp Excel. Vui lòng thử lại.";
+                    try {
+                        const contentType = response.headers.get("content-type") || "";
+                        if (contentType.includes("application/json")) {
+                            const data = await response.json();
+                            message = data.message || data.title || message;
+                        } else {
+                            const text = await response.text();
+                            if (text && text.length < 500) message = text;
+                        }
+                    } catch { /* Giữ thông báo mặc định. */ }
+                    throw new Error(message);
+                }
+
+                const blob = await response.blob();
+                const disposition = response.headers.get("content-disposition") || "";
+                let filename = "Nhat-ky-hoat-dong.xlsx";
+
+                const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+                const normalMatch = disposition.match(/filename="?([^";]+)"?/i);
+
+                if (utf8Match) {
+                    filename = decodeURIComponent(utf8Match[1]);
+                } else if (normalMatch) {
+                    filename = normalMatch[1];
+                }
+
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
+            } catch (error) {
+                alert(error instanceof Error
+                    ? error.message
+                    : "Đã xảy ra lỗi khi xuất Excel.");
+            } finally {
+                button.disabled = false;
+                button.removeAttribute("aria-busy");
+                button.innerHTML = defaultHtml;
+            }
+        });
+    })();
+</script>

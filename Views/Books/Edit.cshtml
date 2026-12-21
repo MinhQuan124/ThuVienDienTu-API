@@ -1,154 +1,1869 @@
-﻿@model ThuVienDienTuApi.Models.Book
+@model ThuVienDienTuApi.Models.Book
+@using System
+
 @{
-    ViewData["Title"] = "Chỉnh sửa sách";
+    ViewData["Title"] = "Chỉnh sửa tài liệu";
+    var selectedAuthors = ViewBag.SelectedAuthors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedCategories = ViewBag.SelectedCategories as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedPublishers = ViewBag.SelectedPublishers as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedSubjects = ViewBag.SelectedSubjects as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var hasPdf = !string.IsNullOrWhiteSpace(Model.SourceFilePath)
+        && string.Equals(Model.SourceFileType, "pdf", StringComparison.OrdinalIgnoreCase);
+    var currentCover = string.IsNullOrWhiteSpace(Model.Image) ? "/images/no-cover.png" : Model.Image;
 }
 
-<!-- Bootstrap Icons -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
-<div class="container mt-4">
-    <h3 class="mb-3">
-        <i class="bi bi-pencil-square"></i> Chỉnh sửa sách: <span class="text-primary">@Model.Title</span>
-    </h3>
-    <hr />
-
-    <form asp-action="Edit" method="post" enctype="multipart/form-data">
-        <input type="hidden" asp-for="Id" />
-
-        <div class="row">
-            <!-- Cột trái: Ảnh bìa -->
-            <div class="col-md-4">
-                <div class="card shadow-sm border-0 mb-3">
-                    <div class="card-header bg-primary text-white fw-bold">
-                        <i class="bi bi-image"></i> Ảnh bìa
+<div class="container-fluid py-4 book-edit-page">
+    <div class="book-editor-shell">
+        <div class="editor-heading mb-4">
+            <div class="d-flex align-items-start gap-3">
+                <div class="editor-heading-icon"><i class="bi bi-journal-richtext"></i></div>
+                <div class="flex-grow-1">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h3 class="mb-0 fw-bold">Chỉnh sửa tài liệu</h3>
+                        
                     </div>
-                    <div class="card-body text-center">
-                        <input type="file" name="ImageFile" class="form-control mb-3" />
-                        @if (!string.IsNullOrEmpty(Model.Image))
-                        {
-                            <img src="@Model.Image" class="img-thumbnail rounded shadow-sm" style="max-height: 250px;" />
-                        }
-                        else
-                        {
-                            <div class="text-muted fst-italic">Chưa có ảnh bìa</div>
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <!-- Cột phải: Thông tin sách -->
-            <div class="col-md-8">
-                <div class="card shadow-sm border-0 mb-3">
-                    <div class="card-header bg-info text-white fw-bold">
-                        <i class="bi bi-book"></i> Thông tin cơ bản
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label asp-for="Title" class="form-label fw-bold">
-                                <i class="bi bi-type"></i> Tên sách
-                            </label>
-                            <input asp-for="Title" class="form-control" />
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Description" class="form-label fw-bold">
-                                <i class="bi bi-info-circle"></i> Mô tả
-                            </label>
-                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="fw-bold"><i class="bi bi-bookmarks"></i> Thể loại</label>
-                                <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"></select>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="fw-bold"><i class="bi bi-person-circle"></i> Tác giả</label>
-                                <select asp-for="AuthorId" asp-items="ViewBag.Authors" class="form-select"></select>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="fw-bold"><i class="bi bi-building"></i> Nhà XB</label>
-                                <select asp-for="PublisherId" asp-items="ViewBag.Publishers" class="form-select"></select>
-                            </div>
-                        </div>
+                    <div class="text-muted mt-1">Cập nhật thông tin thư mục, dữ liệu số và nội dung tài liệu.</div>
+                    <div class="alert alert-light border mt-3 mb-0 editor-hint">
+                        <i class="bi bi-info-circle text-primary me-2"></i>
+                        Các trường đã được điền theo dữ liệu hiện tại. Nếu không chọn ảnh bìa hoặc PDF mới, tệp đang lưu sẽ được giữ nguyên.
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Danh sách trang -->
-        <div class="card shadow-sm border-0 mt-4">
-            <div class="card-header bg-secondary text-white fw-bold">
-                <i class="bi bi-journal-text"></i> Danh sách trang
+        <form id="bookEditForm" asp-action="Edit" method="post" enctype="multipart/form-data" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="RowVersion" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger mb-4" role="alert"></div>
+            }
+            <div id="formValidationSummary" class="alert alert-danger d-none mb-4" role="alert" aria-live="polite">
+                <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Vui lòng kiểm tra lại thông tin</div>
+                <ul id="formValidationSummaryList" class="mb-0"></ul>
             </div>
-            <div class="card-body" id="pagesList">
-                @if (Model.Pages != null && Model.Pages.Any())
-                {
-                    int index = 0;
-                    foreach (var page in Model.Pages.OrderBy(p => p.PageNumber))
-                    {
-                        <div class="accordion mb-2" id="accordion@page.PageNumber">
-                            <div class="accordion-item border-0 shadow-sm">
-                                <h2 class="accordion-header" id="heading@page.PageNumber">
-                                    <button class="accordion-button collapsed fw-bold" type="button"
-                                            data-bs-toggle="collapse"
-                                            data-bs-target="#collapse@page.PageNumber"
-                                            aria-expanded="false"
-                                            aria-controls="collapse@page.PageNumber">
-                                        <i class="bi bi-file-earmark-text me-2"></i> Trang @(page.PageNumber)
-                                    </button>
-                                </h2>
-                                <div id="collapse@page.PageNumber" class="accordion-collapse collapse"
-                                     aria-labelledby="heading@page.PageNumber">
-                                    <div class="accordion-body">
-                                        <textarea name="BookPages[@index].Content"
-                                                  class="form-control"
-                                                  rows="6">@(page.Content)</textarea>
+
+            <div class="row g-4">
+                <!-- CỘT TRÁI: THÔNG TIN THƯ MỤC -->
+                <div class="col-xl-7">
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-blue"><i class="bi bi-book-half"></i></div>
+                            <div><h5>Thông tin cơ bản</h5><p>Thông tin nhận diện và giới thiệu tài liệu</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="mb-3">
+                                <label asp-for="Title" class="form-label fw-semibold">Tiêu đề tài liệu <span class="text-danger">*</span></label>
+                                <input asp-for="Title" class="form-control form-control-lg" maxlength="500" required autocomplete="off" placeholder="Nhập tên tài liệu..." />
+                                <span asp-validation-for="Title" class="field-validation-error"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="Summary" class="form-label fw-semibold">Tóm tắt nội dung</label>
+                                <textarea asp-for="Summary" rows="5" class="form-control" placeholder="Tóm tắt nội dung chính của tài liệu..."></textarea>
+                                <div class="form-text">Nhập phần giới thiệu ngắn gọn về nội dung tài liệu.</div>
+                            </div>
+                            <div class="mb-0">
+                                <label asp-for="Keywords" class="form-label fw-semibold">Từ khóa</label>
+                                <textarea asp-for="Keywords" rows="2" class="form-control" placeholder="Văn hóa; Phú Thọ; Hùng Vương"></textarea>
+                                <div class="form-text">Phân cách các từ khóa bằng dấu chấm phẩy (;).</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-amber"><i class="bi bi-card-list"></i></div>
+                            <div><h5>Thông tin thư mục</h5><p>Dữ liệu xuất bản và mô tả biên mục</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Isbn" class="form-label fw-semibold">ISBN</label>
+                                    <input asp-for="Isbn" class="form-control" maxlength="50" autocomplete="off" placeholder="978-604-..." />
+                                    <span asp-validation-for="Isbn" class="field-validation-error"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Language" class="form-label fw-semibold">Ngôn ngữ</label>
+                                    <input asp-for="Language" class="form-control" placeholder="Tiếng Việt" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="ReleaseDate" class="form-label fw-semibold">Ngày phát hành</label>
+                                    <input asp-for="ReleaseDate" type="date" class="form-control" />
+                                    <span asp-validation-for="ReleaseDate" class="field-validation-error"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="PublishYear" class="form-label fw-semibold">Năm xuất bản</label>
+                                    <input asp-for="PublishYear" type="number" min="1800" max="2100" class="form-control" placeholder="Ví dụ: 2024" />
+                                    <span asp-validation-for="PublishYear" class="field-validation-error"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="DocumentType" class="form-label fw-semibold">Loại tài liệu</label>
+                                    <select asp-for="DocumentType" class="form-select">
+                                        <option value="">-- Chọn loại tài liệu --</option>
+                                        <option value="Sach">Sách</option>
+                                        <option value="TapChi">Tạp chí</option>
+                                        <option value="Bao">Báo</option>
+                                        <option value="KyYeu">Kỷ yếu hội thảo</option>
+                                        <option value="TaiLieuDiaChi">Tài liệu địa chí</option>
+                                        @* Giữ lựa chọn cũ để những bản ghi đã lưu không bị mất giá trị khi chỉnh sửa. *@
+                                        <option value="TaiLieuSo">Tài liệu số (dữ liệu cũ)</option>
+                                    </select>
+                                    <span asp-validation-for="DocumentType" class="field-validation-error"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Edition" class="form-label fw-semibold">Lần xuất bản</label>
+                                    <input asp-for="Edition" class="form-control" placeholder="Tái bản lần 2" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="PlaceOfPublication" class="form-label fw-semibold">Nơi xuất bản</label>
+                                    <input asp-for="PlaceOfPublication" class="form-control" placeholder="Ví dụ: Phú Thọ" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="OtherTitleInformation" class="form-label fw-semibold">Thông tin bổ sung tên sách</label>
+                                    <input asp-for="OtherTitleInformation" class="form-control" maxlength="1000" placeholder="Ví dụ: Tài liệu tham khảo dành cho..." />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="SeriesTitle" class="form-label fw-semibold">Tùng thư</label>
+                                    <input asp-for="SeriesTitle" class="form-control" maxlength="500" placeholder="Tên bộ/tùng thư (nếu có)" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="VolumeNumber" class="form-label fw-semibold">Số tập</label>
+                                    <input asp-for="VolumeNumber" class="form-control" maxlength="100" placeholder="Ví dụ: Tập 1, Quyển 2..." />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="VolumeTitle" class="form-label fw-semibold">Tên tập</label>
+                                    <input asp-for="VolumeTitle" class="form-control" maxlength="500" placeholder="Tên riêng của tập (nếu có)" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="ShelfLocation" class="form-label fw-semibold">Giá kệ sách</label>
+                                    <input asp-for="ShelfLocation" class="form-control" maxlength="255" placeholder="Ví dụ: Kho A - Kệ 03 - Ngăn 2" />
+                                    <div class="form-text">Vị trí lưu trữ tài liệu tại kho/kệ thư viện.</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="WarehouseId" class="form-label fw-semibold">
+                                        Kho lưu trữ
+                                    </label>
+
+                                    <select asp-for="WarehouseId"
+                                            class="form-select"
+                                            asp-items="ViewBag.Warehouses">
+                                        <option value="">-- Chưa phân kho --</option>
+                                    </select>
+
+                                    <span asp-validation-for="WarehouseId"
+                                          class="field-validation-error"></span>
+
+                                    <div class="form-text">
+                                        Chọn kho quản lý tài liệu. Để trống nếu chưa phân kho.
+                                    </div>
+                                </div>
+
+
+                                <div class="col-md-6">
+                                    <label asp-for="PhysicalDescription" class="form-label fw-semibold">Mô tả vật lý</label>
+                                    <input asp-for="PhysicalDescription" class="form-control" placeholder="Ví dụ: 250 trang; 20 cm" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="TotalPages" class="form-label fw-semibold">Tổng số trang</label>
+                                    <input asp-for="TotalPages"
+                                           type="number"
+                                           min="0"
+                                           class="form-control bg-light"
+                                           readonly />
+                                    <span asp-validation-for="TotalPages" class="field-validation-error"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="Quantity" class="form-label fw-semibold">Số bản lưu trữ</label>
+                                    <input asp-for="Quantity" type="number" min="1" class="form-control" />
+                                    <span asp-validation-for="Quantity" class="field-validation-error"></span>
+                                    <div class="form-text">Đối với tài liệu điện tử thường để 1.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="Type" class="form-label fw-semibold">Dạng tài nguyên</label>
+                                    <select asp-for="Type" class="form-select">
+                                        <option value="ebook">Tài liệu điện tử</option>
+                                        <option value="audio">Sách nói</option>
+                                        <option value="scan">Tài liệu số hóa</option>
+                                        @* Các giá trị cũ được giữ lại để không làm thay đổi dữ liệu hiện có. *@
+                                        <option value="physical">Sách giấy (dữ liệu cũ)</option>
+                                        <option value="video">Video (dữ liệu cũ)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-purple"><i class="bi bi-diagram-3"></i></div>
+                            <div><h5>Thông tin nghiệp vụ thư viện</h5><p>Ký hiệu phân loại và định vị tài liệu</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label asp-for="DeweyCode" class="form-label fw-semibold">Phân loại Dewey (DDC)</label>
+                                    <input asp-for="DeweyCode" class="form-control" placeholder="959.737" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="CallNumber" class="form-label fw-semibold">Ký hiệu xếp giá</label>
+                                    <input asp-for="CallNumber" class="form-control" placeholder="959.737 H407V" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="CutterNumber" class="form-label fw-semibold">Mã Cutter</label>
+                                    <input asp-for="CutterNumber" class="form-control" placeholder="H407V" />
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="AccessionNumber" class="form-label fw-semibold">
+                                        Số đăng ký cá biệt
+                                    </label>
+                                    <input asp-for="AccessionNumber"
+                                           id="AccessionNumber"
+                                           class="form-control"
+                                           maxlength="50"
+                                           autocomplete="off"
+                                           placeholder="Số đăng ký sẽ được cấp theo kho lưu trữ" />
+                                    <span asp-validation-for="AccessionNumber"
+                                          class="field-validation-error"></span>
+                                    <div id="accessionNumberHelp" class="form-text">
+                                        @if (!string.IsNullOrWhiteSpace(Model.AccessionNumber))
+                                        {
+                                            <text>Số đăng ký hiện tại: @Model.AccessionNumber. Giữ nguyên khi không chuyển kho; nếu chuyển kho, hệ thống xem trước và cấp số mới theo kho đích.</text>
+                                        }
+                                        else
+                                        {
+                                            <text>Chọn kho lưu trữ để xem trước số đăng ký cá biệt theo cấu hình của kho.</text>
+                                        }
+                                    </div>
+                                    <div id="accessionPreviewStatus" class="small mt-2" aria-live="polite"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-green"><i class="bi bi-people"></i></div>
+                            <div><h5>Quan hệ thư mục</h5><p>Chọn tác giả, thể loại, nhà xuất bản và chủ đề liên quan</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="relation-section">
+                                <div class="relation-card">
+                                    <div class="relation-card-header">
+                                        <div class="relation-title-wrapper"><div class="relation-icon relation-icon-author"><i class="bi bi-person-fill"></i></div><div><label for="authorSelect" class="relation-title">Tác giả</label><div class="relation-description">Một tài liệu có thể có nhiều tác giả.</div></div></div>
+                                        <span id="AuthorCount" class="relation-count">@selectedAuthors.Count() đã chọn</span>
+                                    </div>
+                                    <div class="relation-input-row">
+                                        <div class="relation-select-wrapper">
+                                            <select id="authorSelect" name="SelectedAuthorIds" multiple class="form-select select2-relation">
+                                                @foreach (var item in ViewBag.Authors)
+                                                {
+                                                    if (selectedAuthors.Contains((string)item.Value))
+                                                    {
+                                                        <option value="@item.Value" selected>@item.Text</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@item.Value">@item.Text</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <button type="button" class="btn btn-success relation-add-btn"
+                                                data-bs-toggle="modal" data-bs-target="#addAuthorModal"
+                                                title="Thêm tác giả mới">
+                                            <i class="bi bi-plus-lg"></i><span>Thêm</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="relation-card">
+                                    <div class="relation-card-header">
+                                        <div class="relation-title-wrapper"><div class="relation-icon relation-icon-category"><i class="bi bi-tags-fill"></i></div><div><label for="categorySelect" class="relation-title">Thể loại</label><div class="relation-description">Phân loại nội dung của tài liệu.</div></div></div>
+                                        <span id="CategoryCount" class="relation-count">@selectedCategories.Count() đã chọn</span>
+                                    </div>
+                                    <div class="relation-input-row">
+                                        <div class="relation-select-wrapper">
+                                            <select id="categorySelect" name="SelectedCategoryIds" multiple class="form-select select2-relation">
+                                                @foreach (var item in ViewBag.Categories)
+                                                {
+                                                    if (selectedCategories.Contains((string)item.Value))
+                                                    {
+                                                        <option value="@item.Value" selected>@item.Text</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@item.Value">@item.Text</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <button type="button" class="btn btn-success relation-add-btn"
+                                                data-bs-toggle="modal" data-bs-target="#addCategoryModal"
+                                                title="Thêm thể loại mới">
+                                            <i class="bi bi-plus-lg"></i><span>Thêm</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="relation-card">
+                                    <div class="relation-card-header">
+                                        <div class="relation-title-wrapper"><div class="relation-icon relation-icon-publisher"><i class="bi bi-building-fill"></i></div><div><label for="publisherSelect" class="relation-title">Nhà xuất bản</label><div class="relation-description">Đơn vị chịu trách nhiệm xuất bản tài liệu.</div></div></div>
+                                        <span id="PublisherCount" class="relation-count">@selectedPublishers.Count() đã chọn</span>
+                                    </div>
+                                    <div class="relation-input-row">
+                                        <div class="relation-select-wrapper">
+                                            <select id="publisherSelect" name="SelectedPublisherIds" multiple class="form-select select2-relation">
+                                                @foreach (var item in ViewBag.Publishers)
+                                                {
+                                                    if (selectedPublishers.Contains((string)item.Value))
+                                                    {
+                                                        <option value="@item.Value" selected>@item.Text</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@item.Value">@item.Text</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <button type="button" class="btn btn-success relation-add-btn"
+                                                data-bs-toggle="modal" data-bs-target="#addPublisherModal"
+                                                title="Thêm nhà xuất bản mới">
+                                            <i class="bi bi-plus-lg"></i><span>Thêm</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="relation-card">
+                                    <div class="relation-card-header">
+                                        <div class="relation-title-wrapper"><div class="relation-icon relation-icon-subject"><i class="bi bi-bookmarks-fill"></i></div><div><label for="subjectSelect" class="relation-title">Từ khóa chủ đề</label><div class="relation-description">Có thể tìm kiếm và chọn nhiều chủ đề.</div></div></div>
+                                        <span id="SubjectCount" class="relation-count">@selectedSubjects.Count() đã chọn</span>
+                                    </div>
+                                    <div class="relation-input-row">
+                                        <div class="relation-select-wrapper">
+                                            <select id="subjectSelect" name="SelectedSubjectIds" multiple class="form-select select2-relation">
+                                                @foreach (var item in ViewBag.Subjects)
+                                                {
+                                                    if (selectedSubjects.Contains((string)item.Value))
+                                                    {
+                                                        <option value="@item.Value" selected>@item.Text</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@item.Value">@item.Text</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <button type="button" class="btn btn-success relation-add-btn" data-bs-toggle="modal" data-bs-target="#addSubjectModal" title="Thêm chủ đề mới"><i class="bi bi-plus-lg"></i><span>Thêm</span></button>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        index++;
-                    }
-                }
-                else
-                {
-                    <p class="text-muted fst-italic">Chưa có trang nào.</p>
-                }
-            </div>
-        </div>
+                    </section>
+                </div>
 
-        <!-- Nút hành động -->
-        <div class="d-flex justify-content-between mt-4">
-            <a href="/Books/Index" class="btn btn-secondary">
-                <i class="bi bi-arrow-left-circle"></i> Quay lại
-            </a>
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-save"></i> Lưu thay đổi
-            </button>
-        </div>
-    </form>
+                <!-- CỘT PHẢI: ẢNH VÀ NỘI DUNG SỐ -->
+                <div class="col-xl-5">
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-pink"><i class="bi bi-image"></i></div>
+                            <div><h5>Ảnh bìa tài liệu</h5><p>Ảnh đại diện hiển thị trong thư viện</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="cover-preview-wrap mb-3">
+                                <img id="coverPreview" src="@currentCover" alt="Ảnh bìa tài liệu" class="cover-preview" />
+                                <span class="cover-current-label"><i class="bi bi-check-circle-fill me-1"></i>Ảnh hiện tại</span>
+                            </div>
+                            <label for="imageInput" class="form-label fw-semibold">Chọn ảnh bìa mới</label>
+                            <input type="file" name="ImageFile" id="imageInput" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                            <div class="form-text">JPG, PNG hoặc WEBP. Kích thước khuyến nghị 600 × 900 px, dung lượng tối đa 5 MB. Không chọn ảnh mới để giữ ảnh hiện tại.</div>
+                            <div id="coverSelectedInfo" class="small text-success mt-2 d-none"><i class="bi bi-check-circle me-1"></i><span id="coverSelectedName"></span></div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-red"><i class="bi bi-file-earmark-pdf"></i></div>
+                            <div><h5>Nội dung tài liệu số</h5><p>Trạng thái file PDF và thao tác thay thế</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="pdf-status @(hasPdf ? "pdf-status-success" : "pdf-status-empty")">
+                                <div class="pdf-status-icon"><i class="bi bi-file-earmark-pdf"></i></div>
+                                <div class="flex-grow-1">
+                                    @if (hasPdf)
+                                    {
+                                        <div class="fw-bold">Đã có file PDF</div>
+                                        <div class="small text-muted">File PDF gốc đang được lưu trên hệ thống.</div>
+                                        <div class="small text-muted mt-1 text-break">Đường dẫn: <code>@Model.SourceFilePath</code></div>
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-bold">Chưa có file PDF</div>
+                                        <div class="small text-muted">Tài liệu hiện chưa có file PDF gốc.</div>
+                                    }
+                                </div>
+                                <span class="badge @(hasPdf ? "text-bg-success" : "text-bg-secondary")">@(hasPdf ? "Đã tải lên" : "Chưa có")</span>
+                            </div>
+                            <div class="mt-3">
+                                <label for="BookFile" class="form-label fw-semibold">@(hasPdf ? "Thay file PDF" : "Thêm file PDF")</label>
+                                <input type="file" name="BookFile" id="BookFile" class="form-control" accept=".pdf,application/pdf" />
+                                <div class="form-text">Chỉ nhận PDF, dung lượng tối đa 500 MB. @((hasPdf) ? "Nếu không chọn file mới, PDF hiện tại sẽ được giữ nguyên." : "Nếu không chọn file, tài liệu tiếp tục không có PDF.")</div>
+                            </div>
+                            <div id="pdfSelectedInfo" class="alert alert-info mt-3 mb-0 d-none">
+                                <div class="d-flex align-items-center gap-2"><i class="bi bi-file-earmark-pdf fs-4 text-danger"></i><div><div class="fw-semibold">File PDF mới đã chọn</div><div id="pdfSelectedName" class="small text-break"></div></div></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-indigo"><i class="bi bi-shield-lock"></i></div>
+                            <div><h5>Giới hạn số trang được đọc</h5><p>Thiết lập giới hạn truy cập nội dung đọc trực tiếp</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="d-flex align-items-start justify-content-between gap-3">
+                                <div><div class="fw-semibold">Bật giới hạn trang</div><div class="form-text">Khi bật, bạn đọc chỉ được đọc tối đa số trang đã cấu hình.</div></div>
+                                <div class="form-check form-switch fs-5">
+                                    <input asp-for="IsPageLimitEnabled" class="form-check-input" type="checkbox" role="switch" id="IsPageLimitEnabled" />
+                                </div>
+                            </div>
+                            <div id="pageLimitFields" class="mt-3">
+                                <label asp-for="MaxReadablePages" class="form-label fw-semibold">Số trang tối đa được đọc</label>
+                                <input asp-for="MaxReadablePages" id="MaxReadablePages" type="number" class="form-control" min="1" max="1000000" step="1" placeholder="Ví dụ: 20" />
+                                <span asp-validation-for="MaxReadablePages" class="field-validation-error"></span>
+                                <div class="form-text">Nhập số nguyên từ 1 đến 1.000.000. Khi tắt giới hạn, giá trị này sẽ được bỏ qua.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-indigo"><i class="bi bi-people-fill"></i></div>
+                            <div><h5>Giới hạn số bạn đọc đọc đồng thời</h5><p>Quy định số phiên đọc trực tuyến cùng lúc đối với tài liệu này</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="d-flex align-items-start justify-content-between gap-3">
+                                <div>
+                                    <div class="fw-semibold">Bật giới hạn lượt đọc đồng thời</div>
+                                    <div class="form-text">Khi bật, hệ thống chỉ cho phép số bạn đọc đang đọc cùng lúc không vượt quá sức chứa đã cấu hình. Khi tắt, không áp dụng giới hạn.</div>
+                                </div>
+                                <div class="form-check form-switch fs-5">
+                                    <input asp-for="IsConcurrentReadLimitEnabled" class="form-check-input" type="checkbox" role="switch" id="IsConcurrentReadLimitEnabled" />
+                                </div>
+                            </div>
+                            <div id="concurrentReadLimitFields" class="mt-3">
+                                <label asp-for="MaxConcurrentReaders" class="form-label fw-semibold">Số bạn đọc tối đa cùng lúc</label>
+                                <input asp-for="MaxConcurrentReaders" id="MaxConcurrentReaders" type="number" class="form-control" min="1" max="100000" step="1" placeholder="Ví dụ: 5" />
+                                <span asp-validation-for="MaxConcurrentReaders" class="field-validation-error"></span>
+                                <div class="form-text">Nhập số nguyên từ 1 đến 100.000. Mỗi phiên đọc đang hoạt động chiếm một lượt; khi phiên đọc kết thúc hoặc hết hạn, lượt sẽ được giải phóng để tái sử dụng.</div>
+                                <div class="form-text">Giảm sức chứa không làm gián đoạn các phiên đang đọc; hệ thống chỉ tạm ngừng cấp lượt mới cho đến khi số phiên hoạt động thấp hơn mức mới.</div>
+
+                                <div class="mt-3">
+                                    <label asp-for="ReadingDurationDays" class="form-label fw-semibold">Thời hạn giữ lượt đọc (ngày)</label>
+                                    <input asp-for="ReadingDurationDays" id="ReadingDurationDays" type="number" class="form-control" min="1" max="365" step="1" placeholder="Ví dụ: 2" />
+                                    <span asp-validation-for="ReadingDurationDays" class="field-validation-error"></span>
+                                    <div class="form-text">Mỗi phiên đọc được giữ lượt trong số ngày đã cấu hình. Khi hết hạn, hệ thống tự kết thúc phiên và giải phóng lượt đọc để bạn đọc khác có thể sử dụng.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="editor-card mb-4">
+                        <div class="editor-card-heading">
+                            <div class="section-icon section-icon-teal"><i class="bi bi-journal-text"></i></div>
+                            <div><h5>Nội dung đọc trực tiếp</h5><p>Quản lý các trang văn bản đã nhập</p></div>
+                        </div>
+                        <div class="editor-card-body">
+                            <div class="page-count-panel">
+                                <div class="page-count-number">@(ViewBag.TotalBookPages ?? 0)</div>
+                                <div><div class="fw-semibold">Trang nội dung hiện có</div><div class="small text-muted">Nội dung trang được quản lý riêng.</div></div>
+                            </div>
+                            <a asp-controller="PagesManagement" asp-action="Index" asp-route-bookId="@Model.Id" class="btn btn-outline-primary w-100 mt-3">
+                                <i class="bi bi-files me-2"></i>Quản lý nội dung từng trang
+                            </a>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- MARC21 -->
+            <section class="editor-card mb-4">
+                <div class="editor-card-heading">
+                    <div class="section-icon section-icon-amber"><i class="bi bi-card-list"></i></div>
+                    <div><h5>Biên mục MARC21</h5><p>Biểu ghi được hệ thống cập nhật từ dữ liệu thư mục của tài liệu</p></div>
+                </div>
+                <div class="editor-card-body">
+                    <p class="text-muted mb-3">Mỗi khi lưu thay đổi, hệ thống sẽ tự động cập nhật biểu ghi MARC21.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-primary" id="btnViewMarc" data-book-id="@Model.Id"><i class="bi bi-eye me-1"></i>Xem biểu ghi MARC21</button>
+                        <a asp-controller="Marc21" asp-action="ExportMrk" asp-route-bookId="@Model.Id" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>Xuất MRK</a>
+                        <a asp-controller="Marc21" asp-action="ExportText" asp-route-bookId="@Model.Id" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-text me-1"></i>Xuất TXT</a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="editor-actions">
+                <a asp-action="Index" class="btn btn-light border px-4"><i class="bi bi-arrow-left me-1"></i>Quay lại</a>
+                <button id="btnSaveBook" type="submit" class="btn btn-success btn-lg px-5"><i class="bi bi-check-circle me-2"></i>Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
 </div>
 
-<!-- Toast thông báo -->
-<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
-    <div id="toastMessage" class="toast align-items-center text-bg-success border-0" role="alert">
-        <div class="d-flex">
-            <div class="toast-body" id="toastBody"></div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+<!-- TOAST -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:1100">
+    <div id="toastMessage" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex"><div class="toast-body" id="toastBody"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Đóng"></button></div>
+    </div>
+</div>
+
+<!-- =========================================================
+     MODAL THÊM TÁC GIẢ
+     ========================================================= -->
+
+<div class="modal fade"
+     id="addAuthorModal"
+     tabindex="-1"
+     aria-labelledby="addAuthorLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content relation-modal">
+
+            <div class="modal-header relation-modal-header">
+
+                <div class="relation-modal-title-wrapper">
+
+                    <div class="relation-modal-icon relation-modal-icon-author">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </div>
+
+                    <div>
+                        <h5 class="modal-title"
+                            id="addAuthorLabel">
+                            Thêm tác giả
+                        </h5>
+
+                        <div class="relation-modal-subtitle">
+                            Tạo nhanh tác giả mới cho tài liệu
+                        </div>
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <form id="addAuthorForm"
+                      novalidate>
+
+                    <div class="mb-3">
+
+                        <label for="authorName"
+                               class="form-label fw-semibold">
+
+                            Tên tác giả
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input type="text"
+                               id="authorName"
+                               class="form-control form-control-lg"
+                               maxlength="250"
+                               autocomplete="off"
+                               required
+                               placeholder="Ví dụ: Nguyễn Nhật Ánh">
+
+                        <div class="form-text">
+                            Nhập đầy đủ tên tác giả để dễ tra cứu và tránh tạo dữ liệu trùng.
+                        </div>
+
+                        <div id="authorNameError"
+                             class="relation-modal-error">
+                        </div>
+
+                    </div>
+
+
+                    <div class="relation-modal-note">
+
+                        <i class="bi bi-info-circle-fill"></i>
+
+                        <span>
+                            Sau khi thêm, tác giả sẽ được
+                            <strong>tự động chọn</strong>
+                            cho tài liệu hiện tại.
+                        </span>
+
+                    </div>
+
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+
+                        <button type="button"
+                                class="btn btn-light border px-4"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                id="btnAddAuthor"
+                                class="btn btn-success px-4">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+
+                            <span class="btn-text">
+                                Thêm tác giả
+                            </span>
+
+                            <span class="btn-loading d-none">
+                                <span class="spinner-border spinner-border-sm me-1"
+                                      aria-hidden="true"></span>
+                                Đang lưu...
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     MODAL THÊM THỂ LOẠI
+     ========================================================= -->
+
+<div class="modal fade"
+     id="addCategoryModal"
+     tabindex="-1"
+     aria-labelledby="addCategoryLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content relation-modal">
+
+            <div class="modal-header relation-modal-header">
+
+                <div class="relation-modal-title-wrapper">
+
+                    <div class="relation-modal-icon relation-modal-icon-category">
+                        <i class="bi bi-tags-fill"></i>
+                    </div>
+
+                    <div>
+
+                        <h5 class="modal-title"
+                            id="addCategoryLabel">
+
+                            Thêm thể loại
+
+                        </h5>
+
+                        <div class="relation-modal-subtitle">
+                            Tạo nhanh thể loại mới cho tài liệu
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <form id="addCategoryForm"
+                      novalidate>
+
+                    <div class="mb-3">
+
+                        <label for="categoryName"
+                               class="form-label fw-semibold">
+
+                            Tên thể loại
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input type="text"
+                               id="categoryName"
+                               class="form-control form-control-lg"
+                               maxlength="250"
+                               autocomplete="off"
+                               required
+                               placeholder="Ví dụ: Văn học Việt Nam">
+
+                        <div class="form-text">
+                            Đặt tên ngắn gọn, rõ nghĩa để thuận tiện phân loại tài liệu.
+                        </div>
+
+                        <div id="categoryNameError"
+                             class="relation-modal-error">
+                        </div>
+
+                    </div>
+
+
+                    <div class="relation-modal-note">
+
+                        <i class="bi bi-info-circle-fill"></i>
+
+                        <span>
+                            Sau khi thêm, thể loại sẽ được
+                            <strong>tự động chọn</strong>
+                            cho tài liệu hiện tại.
+                        </span>
+
+                    </div>
+
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+
+                        <button type="button"
+                                class="btn btn-light border px-4"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                id="btnAddCategory"
+                                class="btn btn-primary px-4">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+
+                            <span class="btn-text">
+                                Thêm thể loại
+                            </span>
+
+                            <span class="btn-loading d-none">
+                                <span class="spinner-border spinner-border-sm me-1"
+                                      aria-hidden="true"></span>
+                                Đang lưu...
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     MODAL THÊM NHÀ XUẤT BẢN
+     ========================================================= -->
+
+<div class="modal fade"
+     id="addPublisherModal"
+     tabindex="-1"
+     aria-labelledby="addPublisherLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content relation-modal">
+
+            <div class="modal-header relation-modal-header">
+
+                <div class="relation-modal-title-wrapper">
+
+                    <div class="relation-modal-icon relation-modal-icon-publisher">
+                        <i class="bi bi-building-add"></i>
+                    </div>
+
+                    <div>
+
+                        <h5 class="modal-title"
+                            id="addPublisherLabel">
+
+                            Thêm nhà xuất bản
+
+                        </h5>
+
+                        <div class="relation-modal-subtitle">
+                            Tạo nhanh nhà xuất bản mới cho tài liệu
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <form id="addPublisherForm"
+                      novalidate>
+
+                    <div class="mb-3">
+
+                        <label for="publisherName"
+                               class="form-label fw-semibold">
+
+                            Tên nhà xuất bản
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input type="text"
+                               id="publisherName"
+                               class="form-control form-control-lg"
+                               maxlength="250"
+                               autocomplete="off"
+                               required
+                               placeholder="Ví dụ: Nhà xuất bản Giáo dục Việt Nam">
+
+                        <div class="form-text">
+                            Nhập tên chính thức của nhà xuất bản.
+                        </div>
+
+                        <div id="publisherNameError"
+                             class="relation-modal-error">
+                        </div>
+
+                    </div>
+
+
+                    <div class="relation-modal-note">
+
+                        <i class="bi bi-info-circle-fill"></i>
+
+                        <span>
+                            Sau khi thêm, nhà xuất bản sẽ được
+                            <strong>tự động chọn</strong>
+                            cho tài liệu hiện tại.
+                        </span>
+
+                    </div>
+
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+
+                        <button type="button"
+                                class="btn btn-light border px-4"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                id="btnAddPublisher"
+                                class="btn btn-success px-4">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+
+                            <span class="btn-text">
+                                Thêm nhà xuất bản
+                            </span>
+
+                            <span class="btn-loading d-none">
+                                <span class="spinner-border spinner-border-sm me-1"
+                                      aria-hidden="true"></span>
+                                Đang lưu...
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- QUICK ADD SUBJECT -->
+<div class="modal fade" id="addSubjectModal" tabindex="-1" aria-labelledby="addSubjectLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white"><h5 class="modal-title" id="addSubjectLabel"><i class="bi bi-bookmark-plus me-2"></i>Thêm chủ đề mới</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <form id="addSubjectForm" novalidate>
+                    <div class="mb-3"><label for="subjectCode" class="form-label fw-semibold">Mã chủ đề</label><input type="text" id="subjectCode" class="form-control" maxlength="50" /></div>
+                    <div class="mb-3"><label for="subjectName" class="form-label fw-semibold">Tên chủ đề <span class="text-danger">*</span></label><input type="text" id="subjectName" class="form-control" maxlength="250" required /></div>
+                    <div id="subjectQuickAddError" class="text-danger small mb-3"></div>
+                    <div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button><button type="submit" id="btnAddSubject" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Lưu chủ đề</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MARC MODAL -->
+<div class="modal fade" id="marcModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="marcModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white"><h5 class="modal-title" id="marcModalTitle"><i class="bi bi-card-list me-2"></i>Biểu ghi MARC21</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <div id="marcLoading" class="text-center py-5" role="status" aria-live="polite"><div class="spinner-border text-primary"></div><div class="mt-2">Đang tải biểu ghi...</div></div>
+                <div id="marcContent" class="d-none"></div>
+            </div>
+            <div class="modal-footer"><a id="btnExportMrk" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>Xuất MRK</a><a id="btnExportTxt" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-text me-1"></i>Xuất TXT</a><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button></div>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
     <script>
-        // Hiển thị Toast khi có thông báo trong TempData
-        const message = '@TempData["Success"]';
-        if (message) {
-            const toastBody = document.getElementById('toastBody');
-            toastBody.textContent = message;
-            const toast = new bootstrap.Toast(document.getElementById('toastMessage'));
-            toast.show();
-        }
+        (() => {
+            const form = document.getElementById('bookEditForm');
+            const saveButton = document.getElementById('btnSaveBook');
+
+            function showToast(message, isError = false) {
+                const toastEl = document.getElementById('toastMessage');
+                if (!toastEl) return;
+                toastEl.classList.toggle('text-bg-danger', isError);
+                toastEl.classList.toggle('text-bg-success', !isError);
+                document.getElementById('toastBody').textContent = message;
+                bootstrap.Toast.getOrCreateInstance(toastEl).show();
+            }
+            window.showToast = showToast;
+
+            // Đồng bộ ĐKCB khi thay đổi kho.
+            // Không gọi preview khi tải trang: tránh ghi đè số ĐKCB hiện tại.
+            // Khi chuyển kho, backend tự cấp số mới trong transaction; preview chỉ để hiển thị.
+            // Khi bỏ phân kho, vẫn giữ nguyên ĐKCB đã cấp, không xóa/thu hồi số cũ.
+            const warehouseSelect = document.getElementById('WarehouseId');
+            const accessionInput = document.getElementById('AccessionNumber');
+            const accessionHelp = document.getElementById('accessionNumberHelp');
+            const accessionStatus = document.getElementById('accessionPreviewStatus');
+            const originalWarehouseId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WarehouseId ?? ""));
+            const originalAccessionNumber = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AccessionNumber ?? ""));
+            const previewAccessionUrl = '@Url.Action("PreviewAccessionNumber", "Books")';
+            let previewRequestVersion = 0;
+
+            function setAccessionStatus(message, type = 'muted') {
+                if (!accessionStatus) return;
+                accessionStatus.textContent = message || '';
+                accessionStatus.className = 'small mt-2' + (message ? ' text-' + type : '');
+            }
+
+            function restoreOriginalAccession() {
+                if (accessionInput) {
+                    accessionInput.value = originalAccessionNumber;
+                    accessionInput.readOnly = false;
+                }
+                if (accessionHelp) {
+                    accessionHelp.textContent = originalAccessionNumber
+                        ? 'Đang giữ số đăng ký cá biệt đã cấp. Không đổi kho thì số này được giữ nguyên; có thể chỉnh sửa nếu cần và hệ thống sẽ kiểm tra trùng khi lưu.'
+                        : 'Tài liệu chưa có số đăng ký cá biệt. Chọn kho để xem trước số dự kiến.';
+                }
+            }
+
+            async function previewAccessionForWarehouse(warehouseId) {
+                const requestVersion = ++previewRequestVersion;
+                if (!warehouseId || warehouseId === originalWarehouseId) {
+                    restoreOriginalAccession();
+                    setAccessionStatus('');
+                    return;
+                }
+
+                if (accessionInput) accessionInput.readOnly = true;
+                if (accessionHelp) {
+                    accessionHelp.textContent = 'Bạn đang chuyển tài liệu sang kho khác. Số đăng ký mới sẽ do máy chủ cấp khi lưu; số bên dưới chỉ là số dự kiến.';
+                }
+                setAccessionStatus('Đang lấy số đăng ký dự kiến theo kho...', 'muted');
+
+                try {
+                    const url = new URL(previewAccessionUrl, window.location.origin);
+                    url.searchParams.set('warehouseId', warehouseId);
+
+                    const response = await fetch(url.toString(), {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    const data = await response.json().catch(() => null);
+                    if (requestVersion !== previewRequestVersion) return;
+
+                    if (!response.ok || !data?.success || !data?.accessionNumber) {
+                        throw new Error(data?.message || 'Không lấy được số đăng ký của kho. Hãy kiểm tra cấu hình kho và quyền truy cập.');
+                    }
+
+                    if (accessionInput) accessionInput.value = data.accessionNumber;
+                    setAccessionStatus('Số dự kiến tại kho mới: ' + data.accessionNumber + '. Số chính thức được xác nhận khi lưu.', 'success');
+                } catch (error) {
+                    if (requestVersion !== previewRequestVersion) return;
+                    // Không để số cũ bị hiểu nhầm là số của kho đích.
+                    if (accessionInput) accessionInput.value = '';
+                    setAccessionStatus(error.message || 'Không thể xem trước số đăng ký.', 'danger');
+                }
+            }
+
+            warehouseSelect?.addEventListener('change', function () {
+                const selectedWarehouseId = this.value;
+                ++previewRequestVersion;
+
+                if (!selectedWarehouseId) {
+                    // Gỡ phân kho không đồng nghĩa thu hồi số ĐKCB đã cấp.
+                    restoreOriginalAccession();
+                    if (accessionInput) accessionInput.readOnly = true;
+                    if (accessionHelp) {
+                        accessionHelp.textContent = originalAccessionNumber
+                            ? 'Tài liệu sẽ được bỏ phân kho nhưng vẫn giữ số đăng ký cá biệt đã cấp; số này không được cấp lại cho tài liệu khác.'
+                            : 'Tài liệu chưa được phân kho và chưa có số đăng ký cá biệt.';
+                    }
+                    setAccessionStatus('Số đăng ký cũ được bảo lưu, không tái sử dụng.', 'muted');
+                    return;
+                }
+
+                if (selectedWarehouseId === originalWarehouseId) {
+                    restoreOriginalAccession();
+                    setAccessionStatus('Đã chọn lại kho ban đầu; giữ nguyên số đăng ký hiện tại.', 'success');
+                    return;
+                }
+
+                previewAccessionForWarehouse(selectedWarehouseId);
+            });
+
+            // Nếu trang được trả lại sau validation, không tự động gọi preview
+            // và không ghi đè giá trị người dùng vừa gửi.
+
+            // Select2 - quan hệ thư mục (giữ nguyên các giá trị đã chọn từ server).
+            if (window.jQuery && $.fn.select2) {
+                $('.select2-relation').each(function () {
+                    $(this).select2({
+                        width: '100%',
+                        closeOnSelect: false,
+                        allowClear: true,
+                        placeholder: 'Tìm kiếm và chọn...',
+                        language: {
+                            noResults: () => 'Không tìm thấy dữ liệu',
+                            searching: () => 'Đang tìm kiếm...'
+                        }
+                    });
+                });
+
+                const countMap = [
+                    ['#authorSelect', '#AuthorCount'],
+                    ['#categorySelect', '#CategoryCount'],
+                    ['#publisherSelect', '#PublisherCount'],
+                    ['#subjectSelect', '#SubjectCount']
+                ];
+                countMap.forEach(([select, counter]) => {
+                    const update = () => {
+                        const count = $(select).val()?.length || 0;
+                        $(counter).text(`${count} đã chọn`);
+                    };
+                    $(select).on('change', update);
+                    update();
+                });
+            }
+
+
+            // Thêm nhanh tác giả, thể loại và nhà xuất bản: dùng cùng endpoint với Create.
+            async function postQuickAdd(url, name, selectId, modalId) {
+                const trimmedName = String(name ?? '').trim();
+                if (!trimmedName) throw new Error('Vui lòng nhập tên.');
+
+                const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+                if (token) headers['RequestVerificationToken'] = token;
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers,
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ name: trimmedName })
+                });
+
+                const contentType = response.headers.get('content-type') || '';
+                const data = contentType.includes('application/json') ? await response.json() : null;
+                if (!response.ok) throw new Error(data?.message || 'Không thể thêm dữ liệu. Vui lòng thử lại.');
+                if (!data?.id || !data?.name) throw new Error('Máy chủ không trả về dữ liệu hợp lệ.');
+
+                const select = document.querySelector(selectId);
+                if (!select) throw new Error('Không tìm thấy trường lựa chọn.');
+
+                let option = Array.from(select.options).find(x => x.value === String(data.id));
+                if (!option) {
+                    option = new Option(data.name, data.id, true, true);
+                    select.add(option);
+                } else {
+                    option.selected = true;
+                }
+
+                if (window.jQuery && $(select).hasClass('select2-hidden-accessible')) {
+                    $(select).trigger('change');
+                } else {
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                const modalElement = document.querySelector(modalId);
+                if (modalElement && window.bootstrap?.Modal) {
+                    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+                }
+                showToast(`Đã thêm và chọn: ${data.name}`);
+                return data;
+            }
+
+            function bindQuickAdd(formId, inputId, buttonId, url, selectId, modalId) {
+                const quickForm = document.getElementById(formId);
+                quickForm?.addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const input = document.getElementById(inputId);
+                    const button = document.getElementById(buttonId);
+                    const name = input?.value.trim() || '';
+                    if (!name) {
+                        input?.classList.add('is-invalid');
+                        input?.focus();
+                        return;
+                    }
+                    input.classList.remove('is-invalid');
+                    button.disabled = true;
+                    const original = button.innerHTML;
+                    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang lưu...';
+                    try {
+                        await postQuickAdd(url, name, selectId, modalId);
+                        quickForm.reset();
+                    } catch (error) {
+                        showToast(error.message || 'Không thể thêm dữ liệu.', true);
+                    } finally {
+                        button.disabled = false;
+                        button.innerHTML = original;
+                    }
+                });
+            }
+
+            bindQuickAdd('addAuthorForm', 'authorName', 'btnAddAuthor',
+                '/Authors/CreateQuick', '#authorSelect', '#addAuthorModal');
+            bindQuickAdd('addCategoryForm', 'categoryName', 'btnAddCategory',
+                '/Categories/CreateQuick', '#categorySelect', '#addCategoryModal');
+            bindQuickAdd('addPublisherForm', 'publisherName', 'btnAddPublisher',
+                '/Publishers/CreateQuick', '#publisherSelect', '#addPublisherModal');
+
+            // Thêm nhanh chủ đề: giữ nguyên endpoint và cấu trúc payload của trang Edit hiện tại.
+            const addSubjectForm = document.getElementById('addSubjectForm');
+            addSubjectForm?.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const name = document.getElementById('subjectName').value.trim();
+                const code = document.getElementById('subjectCode').value.trim();
+                const errorBox = document.getElementById('subjectQuickAddError');
+                const button = document.getElementById('btnAddSubject');
+                errorBox.textContent = '';
+                if (!name) { errorBox.textContent = 'Vui lòng nhập tên chủ đề.'; return; }
+                button.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang lưu...';
+                try {
+                    const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (token) headers['RequestVerificationToken'] = token;
+                    const response = await fetch('/Subjects/CreateQuick', {
+                        method: 'POST', headers,
+                        body: JSON.stringify({ name, code })
+                    });
+                    const contentType = response.headers.get('content-type') || '';
+                    if (!response.ok) {
+                        const message = contentType.includes('application/json') ? JSON.stringify(await response.json()) : await response.text();
+                        throw new Error(message || 'Không thể thêm chủ đề.');
+                    }
+                    if (!contentType.includes('application/json')) throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
+                    const data = await response.json();
+                    const option = new Option(data.name, data.id, true, true);
+                    const subjectSelect = document.getElementById('subjectSelect');
+                    subjectSelect.add(option);
+                    if (window.jQuery && $.fn.select2) $('#subjectSelect').trigger('change');
+                    else subjectSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('addSubjectModal')).hide();
+                    addSubjectForm.reset();
+                    showToast('Đã thêm và chọn chủ đề mới.');
+                } catch (error) {
+                    errorBox.textContent = error.message || 'Không thể thêm chủ đề.';
+                } finally {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Lưu chủ đề';
+                }
+            });
+
+            // Preview ảnh bìa và kiểm tra định dạng/dung lượng giống giới hạn Controller (5 MB).
+            const imageInput = document.getElementById('imageInput');
+            imageInput?.addEventListener('change', function () {
+                const file = this.files?.[0];
+                if (!file) return;
+                const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+                const maxBytes = 5 * 1024 * 1024;
+                if (!allowed.includes(file.type)) {
+                    this.value = '';
+                    Swal.fire({ icon: 'error', title: 'Ảnh không hợp lệ', text: 'Chỉ chấp nhận JPG, PNG hoặc WEBP.' });
+                    return;
+                }
+                if (file.size <= 0 || file.size > maxBytes) {
+                    this.value = '';
+                    Swal.fire({ icon: 'error', title: 'Dung lượng ảnh không hợp lệ', text: 'Ảnh bìa phải lớn hơn 0 và không vượt quá 5 MB.' });
+                    return;
+                }
+                const preview = document.getElementById('coverPreview');
+                const oldUrl = preview.dataset.objectUrl;
+                if (oldUrl) URL.revokeObjectURL(oldUrl);
+                const url = URL.createObjectURL(file);
+                preview.src = url;
+                preview.dataset.objectUrl = url;
+                document.getElementById('coverSelectedName').textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                document.getElementById('coverSelectedInfo').classList.remove('d-none');
+            });
+
+            // PDF upload: không bắt buộc chọn file mới; file hiện tại được giữ bởi Controller.
+            const pdfInput = document.getElementById('BookFile');
+            pdfInput?.addEventListener('change', function () {
+                const file = this.files?.[0];
+                const info = document.getElementById('pdfSelectedInfo');
+                const name = document.getElementById('pdfSelectedName');
+                if (!file) { info.classList.add('d-none'); name.textContent = ''; return; }
+                const maxBytes = 500 * 1024 * 1024;
+                if (!file.name.toLowerCase().endsWith('.pdf') || file.size <= 0 || file.size > maxBytes) {
+                    this.value = '';
+                    info.classList.add('d-none');
+                    Swal.fire({ icon: 'error', title: 'File PDF không hợp lệ', text: file.size > maxBytes ? 'Dung lượng PDF không được vượt quá 500 MB.' : 'Vui lòng chọn file PDF hợp lệ có dung lượng lớn hơn 0.' });
+                    return;
+                }
+                name.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                info.classList.remove('d-none');
+            });
+
+            // Giới hạn số trang đọc.
+            const limitToggle = document.getElementById('IsPageLimitEnabled');
+            const maxPagesInput = document.getElementById('MaxReadablePages');
+            const limitFields = document.getElementById('pageLimitFields');
+            function syncPageLimit(clearWhenDisabled = false) {
+                if (!limitToggle || !maxPagesInput || !limitFields) return;
+                const enabled = limitToggle.checked;
+                limitFields.classList.toggle('d-none', !enabled);
+                maxPagesInput.disabled = !enabled;
+                maxPagesInput.required = enabled;
+                maxPagesInput.setCustomValidity('');
+                if (!enabled && clearWhenDisabled) maxPagesInput.value = '';
+            }
+            limitToggle?.addEventListener('change', () => syncPageLimit(true));
+            maxPagesInput?.addEventListener('input', () => {
+                const value = Number(maxPagesInput.value);
+                const valid = Number.isInteger(value) && value >= 1 && value <= 1000000;
+                maxPagesInput.setCustomValidity(maxPagesInput.value === '' || valid ? '' : 'Số trang tối đa phải là số nguyên từ 1 đến 1.000.000.');
+            });
+            syncPageLimit(false);
+
+            // Giới hạn số bạn đọc đọc đồng thời. Không xóa sức chứa đã lưu khi tắt,
+            // để quản trị viên có thể bật lại mà không phải nhập lại cấu hình.
+            const concurrentLimitToggle = document.getElementById('IsConcurrentReadLimitEnabled');
+            const maxConcurrentReadersInput = document.getElementById('MaxConcurrentReaders');
+            const readingDurationDaysInput = document.getElementById('ReadingDurationDays');
+            const concurrentLimitFields = document.getElementById('concurrentReadLimitFields');
+
+            function syncConcurrentReadLimit() {
+                if (!concurrentLimitToggle || !maxConcurrentReadersInput ||
+                    !readingDurationDaysInput || !concurrentLimitFields) return;
+
+                const enabled = concurrentLimitToggle.checked;
+                concurrentLimitFields.classList.toggle('d-none', !enabled);
+
+                // Giữ nguyên giá trị đã lưu khi tắt; chỉ vô hiệu hóa để không gửi cấu hình đang không áp dụng.
+                // Không disable input: vẫn gửi giá trị đang lưu để tránh POST ghi đè cấu hình thành null/0.
+                maxConcurrentReadersInput.disabled = false;
+                maxConcurrentReadersInput.required = enabled;
+                readingDurationDaysInput.disabled = false;
+                readingDurationDaysInput.required = enabled;
+
+                maxConcurrentReadersInput.setCustomValidity('');
+                readingDurationDaysInput.setCustomValidity('');
+
+                if (!enabled) return;
+
+                const capacityRaw = maxConcurrentReadersInput.value.trim();
+                if (!capacityRaw) {
+                    maxConcurrentReadersInput.setCustomValidity('Vui lòng nhập số bạn đọc tối đa được phép đọc đồng thời.');
+                } else {
+                    const capacity = Number(capacityRaw);
+                    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000) {
+                        maxConcurrentReadersInput.setCustomValidity('Sức chứa phải là số nguyên từ 1 đến 100.000.');
+                    }
+                }
+
+                const durationRaw = readingDurationDaysInput.value.trim();
+                if (!durationRaw) {
+                    readingDurationDaysInput.setCustomValidity('Vui lòng nhập thời hạn giữ lượt đọc.');
+                } else {
+                    const duration = Number(durationRaw);
+                    if (!Number.isInteger(duration) || duration < 1 || duration > 365) {
+                        readingDurationDaysInput.setCustomValidity('Thời hạn giữ lượt đọc phải là số nguyên từ 1 đến 365 ngày.');
+                    }
+                }
+            }
+
+            concurrentLimitToggle?.addEventListener('change', syncConcurrentReadLimit);
+            maxConcurrentReadersInput?.addEventListener('input', syncConcurrentReadLimit);
+            readingDurationDaysInput?.addEventListener('input', syncConcurrentReadLimit);
+            syncConcurrentReadLimit();
+
+            // Xem biểu ghi MARC21.
+            document.getElementById('btnViewMarc')?.addEventListener('click', async function () {
+                const id = this.dataset.bookId;
+                const loading = document.getElementById('marcLoading');
+                const content = document.getElementById('marcContent');
+                document.getElementById('btnExportMrk').href = `/Marc21/ExportMrk?bookId=${encodeURIComponent(id)}`;
+                document.getElementById('btnExportTxt').href = `/Marc21/ExportText?bookId=${encodeURIComponent(id)}`;
+                content.innerHTML = '';
+                content.classList.add('d-none');
+                loading.classList.remove('d-none');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('marcModal')).show();
+                try {
+                    const response = await fetch(`/Marc21/GetMarcHtml?bookId=${encodeURIComponent(id)}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!response.ok) throw new Error('Không tải được biểu ghi MARC21.');
+                    content.innerHTML = await response.text();
+                    content.classList.remove('d-none');
+                } catch (error) {
+                    showToast(error.message || 'Không tải được biểu ghi MARC21.', true);
+                } finally {
+                    loading.classList.add('d-none');
+                }
+            });
+
+            // Chống gửi form nhiều lần; không chặn submit khi trình duyệt phát hiện invalid.
+            form?.addEventListener('submit', function (event) {
+                if (!this.checkValidity()) {
+                    this.classList.add('was-validated');
+                    return;
+                }
+                if (saveButton) {
+                    saveButton.disabled = true;
+                    saveButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang lưu và cập nhật MARC21...';
+                }
+            });
+            window.addEventListener('pageshow', () => {
+                if (saveButton) {
+                    saveButton.disabled = false;
+                    saveButton.innerHTML = '<i class="bi bi-check-circle me-2"></i>Lưu thay đổi';
+                }
+            });
+
+            // Hiển thị thông báo thành công từ TempData.
+            const successMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Success"]));
+            if (successMessage) showToast(successMessage);
+        })();
     </script>
+
+    <style>
+        .book-edit-page {
+            background: #f6f8fb;
+            min-height: calc(100vh - 80px);
+        }
+
+        .book-editor-shell {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .editor-heading {
+            padding: 8px 2px 0;
+        }
+
+            .editor-heading h3 {
+                color: #172b4d;
+                letter-spacing: -.02em;
+            }
+
+        .editor-heading-icon {
+            width: 52px;
+            height: 52px;
+            flex: 0 0 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            background: #e8f1ff;
+            color: #2563eb;
+            font-size: 24px;
+        }
+
+        .editor-status {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 5px 10px;
+            background: #e8f5ee;
+            color: #167347;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .editor-hint {
+            border-radius: 12px;
+            color: #475569;
+        }
+
+        .editor-card {
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15,23,42,.045);
+            overflow: visible;
+        }
+
+        .editor-card-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 20px;
+            border-bottom: 1px solid #edf1f5;
+        }
+
+            .editor-card-heading h5 {
+                margin: 0;
+                color: #1e293b;
+                font-size: 16px;
+                font-weight: 750;
+            }
+
+            .editor-card-heading p {
+                margin: 3px 0 0;
+                color: #64748b;
+                font-size: 12.5px;
+            }
+
+        .editor-card-body {
+            padding: 20px;
+        }
+
+        .section-icon {
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        .section-icon-blue {
+            background: #eaf2ff;
+            color: #2563eb;
+        }
+
+        .section-icon-amber {
+            background: #fff5df;
+            color: #c17b09;
+        }
+
+        .section-icon-purple {
+            background: #f1eaff;
+            color: #7541bd;
+        }
+
+        .section-icon-green {
+            background: #e8f7ef;
+            color: #16834f;
+        }
+
+        .section-icon-pink {
+            background: #fff0f4;
+            color: #d34b78;
+        }
+
+        .section-icon-red {
+            background: #fff0ed;
+            color: #dc493b;
+        }
+
+        .section-icon-indigo {
+            background: #eef0ff;
+            color: #545fc5;
+        }
+
+        .section-icon-teal {
+            background: #e6f8f7;
+            color: #12847c;
+        }
+
+        .form-label {
+            color: #334155;
+            font-size: 13.5px;
+        }
+
+        .form-control, .form-select {
+            min-height: 42px;
+            border-color: #dbe3ec;
+            border-radius: 9px;
+        }
+
+        textarea.form-control {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 .2rem rgba(13,110,253,.10);
+        }
+
+        .form-text {
+            color: #8491a2;
+            font-size: 12px;
+        }
+
+        .field-validation-error {
+            display: block;
+            margin-top: 5px;
+            color: #dc3545;
+            font-size: 12.5px;
+        }
+
+            .field-validation-error:empty {
+                display: none;
+            }
+
+        .relation-card {
+            padding: 15px;
+            margin-bottom: 13px;
+            border: 1px solid #e6edf3;
+            border-radius: 13px;
+            background: #fff;
+        }
+
+            .relation-card:last-child {
+                margin-bottom: 0;
+            }
+
+        .relation-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .relation-title-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .relation-icon {
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+
+        .relation-icon-author {
+            background: #eaf2ff;
+            color: #2563eb;
+        }
+
+        .relation-icon-category {
+            background: #fff5df;
+            color: #c17b09;
+        }
+
+        .relation-icon-publisher {
+            background: #e8f7ef;
+            color: #16834f;
+        }
+
+        .relation-icon-subject {
+            background: #f1eaff;
+            color: #7541bd;
+        }
+
+        .relation-title {
+            display: block;
+            margin: 0;
+            color: #263449;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .relation-description {
+            margin-top: 2px;
+            color: #8793a3;
+            font-size: 11.5px;
+        }
+
+        .relation-count {
+            flex-shrink: 0;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #526174;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .relation-input-row {
+            display: flex;
+            align-items: flex-start; /* Không kéo nút Thêm cao bằng vùng Select2 */
+            gap: 9px;
+        }
+
+        .relation-select-wrapper {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .relation-add-btn {
+            flex: 0 0 88px;
+            width: 88px;
+            min-width: 88px;
+            height: 64px;
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0 12px;
+            white-space: nowrap;
+            border-radius: 9px;
+            font-weight: 600;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--multiple {
+            min-height: 43px;
+            max-height: 120px;
+            overflow-y: auto;
+            border: 1px solid #dbe3ec;
+            border-radius: 9px;
+            padding: 4px 6px;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--multiple {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 .2rem rgba(13,110,253,.10);
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex !important;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 0;
+            padding: 0;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            margin: 2px 0;
+            padding: 4px 8px;
+            border: 0;
+            border-radius: 7px;
+            background: #e8f5ee;
+            color: #087443;
+            font-size: 12px;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            position: static;
+            margin-right: 5px;
+            border: 0;
+            color: #087443;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-search--inline .select2-search__field {
+            min-width: 130px;
+            margin-top: 4px;
+        }
+
+        .select2-dropdown {
+            border: 1px solid #dbe3ec;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 28px rgba(15,23,42,.12);
+        }
+
+        .cover-preview-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 280px;
+            padding: 18px;
+            border: 1px dashed #d5deea;
+            border-radius: 13px;
+            background: linear-gradient(145deg,#f8fafc,#f1f5f9);
+        }
+
+        .cover-preview {
+            display: block;
+            max-width: 100%;
+            max-height: 360px;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 5px 18px rgba(15,23,42,.12);
+        }
+
+        .cover-current-label {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: #e8f5ee;
+            color: #167347;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pdf-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid;
+        }
+
+        .pdf-status-success {
+            background: #effaf3;
+            border-color: #ccebd7;
+        }
+
+        .pdf-status-empty {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        .pdf-status-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            border-radius: 11px;
+            background: #fff;
+            color: #dc3545;
+            font-size: 22px;
+        }
+
+        .page-count-panel {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border: 1px solid #e4edf3;
+            border-radius: 12px;
+            background: #f8fbfd;
+        }
+
+        .page-count-number {
+            min-width: 58px;
+            color: #176b9b;
+            font-size: 32px;
+            line-height: 1;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .editor-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 18px 20px;
+            border: 1px solid #e7edf4;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(15,23,42,.04);
+        }
+
+        @@media (max-width: 767.98px) {
+            .editor-card-heading, .editor-card-body {
+                padding: 15px;
+            }
+
+            .editor-heading-icon {
+                width: 44px;
+                height: 44px;
+                flex-basis: 44px;
+            }
+
+            .editor-actions {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+                .editor-actions .btn {
+                    width: 100%;
+                }
+
+            .relation-input-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .relation-add-btn {
+                flex: 0 0 44px;
+                width: 100%;
+                min-width: 0;
+                height: 44px;
+                align-self: stretch;
+            }
+
+            .cover-preview-wrap {
+                min-height: 220px;
+            }
+        }
+    </style>
 }

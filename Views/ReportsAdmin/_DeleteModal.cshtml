@@ -1,0 +1,577 @@
+﻿@model ThuVienDienTuApi.Models.Report
+
+@functions {
+
+    public string GetReasonText(string reason)
+    {
+        return reason switch
+        {
+            "typo" => "Sai chính tả",
+            "ocr_error" => "Lỗi OCR",
+            "missing_content" => "Thiếu nội dung",
+            "wrong_page" => "Sai trang",
+            "copyright" => "Vi phạm bản quyền",
+
+            "spam" => "Spam",
+            "abuse" => "Ngôn từ xúc phạm",
+            "advertising" => "Quảng cáo",
+            "misinformation" => "Thông tin sai",
+            "fake_review" => "Đánh giá giả",
+
+            "other" => "Khác",
+
+            _ => string.IsNullOrWhiteSpace(reason)
+                ? "Không xác định"
+                : reason
+        };
+    }
+
+    public string GetTargetTypeText(string targetType)
+    {
+        return targetType switch
+        {
+            "book_page" => "Trang sách",
+            "comment" => "Bình luận",
+            "review" => "Đánh giá",
+            _ => targetType
+        };
+    }
+
+}
+
+
+<style>
+
+    /* =========================================================
+           DELETE MODAL
+           ========================================================= */
+
+    .delete-report-modal-content {
+        overflow: hidden;
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 18px 55px rgba(15, 23, 42, .18);
+    }
+
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .delete-report-modal-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+    .delete-report-icon {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 1rem;
+    }
+
+    .delete-report-title-wrapper {
+        min-width: 0;
+    }
+
+    .delete-report-title {
+        margin: 0;
+        color: #111827;
+        font-size: .98rem;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .delete-report-subtitle {
+        margin-top: 3px;
+        color: #6b7280;
+        font-size: .74rem;
+    }
+
+    .delete-report-close {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+
+    /* =========================================================
+           BODY
+           ========================================================= */
+
+    .delete-report-modal-body {
+        padding: 20px;
+    }
+
+    .delete-report-question {
+        margin-bottom: 16px;
+        color: #374151;
+        font-size: .84rem;
+        line-height: 1.6;
+    }
+
+        .delete-report-question strong {
+            color: #111827;
+        }
+
+
+    /* =========================================================
+           REPORT INFO
+           ========================================================= */
+
+    .delete-report-info {
+        overflow: hidden;
+        margin-bottom: 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+    }
+
+    .delete-report-info-row {
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+        border-bottom: 1px solid #edf0f3;
+    }
+
+        .delete-report-info-row:last-child {
+            border-bottom: 0;
+        }
+
+    .delete-report-info-label {
+        width: 105px;
+        flex: 0 0 105px;
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        padding: 8px 11px;
+        background: #f8fafc;
+        color: #6b7280;
+        font-size: .74rem;
+        font-weight: 700;
+    }
+
+    .delete-report-info-value {
+        min-width: 0;
+        padding: 8px 11px;
+        color: #374151;
+        font-size: .76rem;
+        word-break: break-word;
+    }
+
+    .delete-report-id {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #f3f4f6;
+        color: #374151;
+        font-family: Consolas, Monaco, monospace;
+        font-size: .72rem;
+        font-weight: 700;
+    }
+
+    .delete-report-type {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #f3f4f6;
+        color: #4b5563;
+        font-size: .7rem;
+        font-weight: 700;
+    }
+
+
+    /* =========================================================
+           WARNING
+           ========================================================= */
+
+    .delete-report-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0;
+        padding: 11px 12px;
+        border: 1px solid #fde68a;
+        border-radius: 9px;
+        background: #fffbeb;
+        color: #92400e;
+        font-size: .75rem;
+        line-height: 1.55;
+    }
+
+        .delete-report-warning i {
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+
+    /* =========================================================
+           FOOTER
+           ========================================================= */
+
+    .delete-report-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 15px 20px;
+        border-top: 1px solid #e5e7eb;
+        background: #fafafa;
+    }
+
+        .delete-report-modal-footer .btn {
+            min-width: 100px;
+            min-height: 38px;
+            border-radius: 8px;
+            font-size: .8rem;
+            font-weight: 600;
+        }
+
+    .delete-report-submit-content {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+
+    /* =========================================================
+           MOBILE
+           ========================================================= */
+
+    @@media (max-width: 575.98px) {
+
+        .delete-report-modal-body {
+            padding: 16px;
+        }
+
+        .delete-report-modal-header {
+            padding: 15px 16px;
+        }
+
+        .delete-report-modal-footer {
+            padding: 13px 16px;
+        }
+
+            .delete-report-modal-footer .btn {
+                flex: 1;
+            }
+
+        .delete-report-info-label {
+            width: 90px;
+            flex-basis: 90px;
+        }
+    }
+
+</style>
+
+
+<div class="modal fade"
+     id="deleteModal-@Model.Id"
+     tabindex="-1"
+     aria-labelledby="deleteModalLabel-@Model.Id"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content delete-report-modal-content">
+
+            <form method="post"
+                  asp-action="Delete"
+                  asp-route-id="@Model.Id"
+                  id="deleteReportForm-@Model.Id">
+
+                @Html.AntiForgeryToken()
+
+
+                <!-- =================================================
+                     HEADER
+                     ================================================= -->
+
+                <div class="delete-report-modal-header">
+
+                    <div class="delete-report-icon">
+
+                        <i class="fas fa-trash-alt"></i>
+
+                    </div>
+
+
+                    <div class="delete-report-title-wrapper">
+
+                        <h5 class="delete-report-title"
+                            id="deleteModalLabel-@Model.Id">
+
+                            Xác nhận xóa báo cáo
+
+                        </h5>
+
+                        <div class="delete-report-subtitle">
+
+                            Thao tác quản trị báo cáo nội dung
+
+                        </div>
+
+                    </div>
+
+
+                    <button type="button"
+                            class="btn-close delete-report-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng">
+                    </button>
+
+                </div>
+
+
+                <!-- =================================================
+                     BODY
+                     ================================================= -->
+
+                <div class="delete-report-modal-body">
+
+                    <div class="delete-report-question">
+
+                        Bạn có chắc chắn muốn chuyển báo cáo này sang
+                        trạng thái <strong>đã xóa</strong> không?
+
+                    </div>
+
+
+                    <!-- REPORT INFO -->
+
+                    <div class="delete-report-info">
+
+                        <!-- ID -->
+
+                        <div class="delete-report-info-row">
+
+                            <div class="delete-report-info-label">
+                                Mã báo cáo
+                            </div>
+
+                            <div class="delete-report-info-value">
+
+                                <span class="delete-report-id">
+                                    #@Model.Id
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- TYPE -->
+
+                        <div class="delete-report-info-row">
+
+                            <div class="delete-report-info-label">
+                                Loại nội dung
+                            </div>
+
+                            <div class="delete-report-info-value">
+
+                                <span class="delete-report-type">
+                                    @GetTargetTypeText(Model.TargetType)
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- REASON -->
+
+                        <div class="delete-report-info-row">
+
+                            <div class="delete-report-info-label">
+                                Lý do
+                            </div>
+
+                            <div class="delete-report-info-value">
+
+                                @GetReasonText(Model.Reason)
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- WARNING -->
+
+                    <div class="delete-report-warning">
+
+                        <i class="fas fa-info-circle"></i>
+
+                        <div>
+
+                            Báo cáo sẽ được đánh dấu là
+                            <strong>đã xóa</strong> và không còn hiển thị
+                            trong danh sách báo cáo đang hoạt động.
+
+                            <br />
+
+                            Dữ liệu báo cáo không bị xóa vật lý khỏi cơ sở dữ liệu.
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     FOOTER
+                     ================================================= -->
+
+                <div class="delete-report-modal-footer">
+
+                    <button type="button"
+                            class="btn btn-light border"
+                            data-bs-dismiss="modal">
+
+                        Hủy
+
+                    </button>
+
+
+                    <button type="submit"
+                            class="btn btn-danger"
+                            id="deleteReportSubmit-@Model.Id">
+
+                        <span class="delete-report-submit-content">
+
+                            <i class="fas fa-trash-alt"></i>
+
+                            <span class="delete-report-submit-text">
+                                Xóa báo cáo
+                            </span>
+
+                        </span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const form =
+            document.getElementById(
+                "deleteReportForm-@Model.Id"
+            );
+
+        const submitButton =
+            document.getElementById(
+                "deleteReportSubmit-@Model.Id"
+            );
+
+        if (!form || !submitButton) {
+            return;
+        }
+
+
+        // =========================================================
+        // PREVENT DOUBLE SUBMIT
+        // =========================================================
+
+        form.addEventListener(
+            "submit",
+            function () {
+
+                submitButton.disabled = true;
+
+                const icon =
+                    submitButton.querySelector("i");
+
+                const text =
+                    submitButton.querySelector(
+                        ".delete-report-submit-text"
+                    );
+
+                if (icon) {
+
+                    icon.className =
+                        "fas fa-spinner fa-spin";
+
+                }
+
+                if (text) {
+
+                    text.textContent =
+                        "Đang xóa...";
+
+                }
+
+            }
+        );
+
+
+        // =========================================================
+        // RESET BUTTON WHEN MODAL CLOSES
+        // =========================================================
+
+        const modal =
+            document.getElementById(
+                "deleteModal-@Model.Id"
+            );
+
+        if (modal && typeof bootstrap !== "undefined") {
+
+            modal.addEventListener(
+                "hidden.bs.modal",
+                function () {
+
+                    submitButton.disabled = false;
+
+                    const icon =
+                        submitButton.querySelector("i");
+
+                    const text =
+                        submitButton.querySelector(
+                            ".delete-report-submit-text"
+                        );
+
+                    if (icon) {
+
+                        icon.className =
+                            "fas fa-trash-alt";
+
+                    }
+
+                    if (text) {
+
+                        text.textContent =
+                            "Xóa báo cáo";
+
+                    }
+
+                }
+            );
+
+        }
+
+    });
+
+</script>

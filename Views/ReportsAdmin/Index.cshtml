@@ -1,0 +1,1490 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Report>
+
+@{
+    ViewData["Title"] = "Quản lý báo cáo nội dung";
+    var vietnamTimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+    var targetType = ViewBag.Status as string;
+
+    int total = ViewBag.Total ?? 0;
+    int currentPage = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 20;
+
+    int totalPages = total > 0
+        ? (int)Math.Ceiling(total / (double)pageSize)
+        : 0;
+
+    int countBookPage = ViewBag.CountBookPage ?? 0;
+    int countComment = ViewBag.CountComment ?? 0;
+    int countReview = ViewBag.CountReview ?? 0;
+
+    var reports = Model?
+        .Where(x => x.Status != "deleted")
+        .ToList()
+        ?? new List<ThuVienDienTuApi.Models.Report>();
+}
+
+@functions {
+
+    public string GetReasonText(string reason)
+    {
+        return reason switch
+        {
+            "typo" => "Sai chính tả",
+            "ocr_error" => "Lỗi OCR",
+            "missing_content" => "Thiếu nội dung",
+            "wrong_page" => "Sai trang",
+            "copyright" => "Vi phạm bản quyền",
+
+            "spam" => "Spam",
+            "abuse" => "Ngôn từ xúc phạm",
+            "advertising" => "Quảng cáo",
+            "misinformation" => "Thông tin sai",
+            "fake_review" => "Đánh giá giả",
+
+            "other" => "Khác",
+
+            _ => string.IsNullOrWhiteSpace(reason)
+                ? "Không xác định"
+                : reason
+        };
+    }
+
+    public string GetTargetTypeText(string targetType)
+    {
+        return targetType switch
+        {
+            "book_page" => "Trang sách",
+            "comment" => "Bình luận",
+            "review" => "Đánh giá",
+            _ => targetType
+        };
+    }
+
+    public string GetTargetTypeClass(string targetType)
+    {
+        return targetType switch
+        {
+            "book_page" => "report-type-book",
+            "comment" => "report-type-comment",
+            "review" => "report-type-review",
+            _ => "report-type-default"
+        };
+    }
+
+    public string GetTargetTypeIcon(string targetType)
+    {
+        return targetType switch
+        {
+            "book_page" => "fas fa-book-open",
+            "comment" => "fas fa-comment-dots",
+            "review" => "fas fa-star",
+            _ => "fas fa-flag"
+        };
+    }
+
+}
+
+<style>
+
+    /* =========================================================
+       PAGE
+       ========================================================= */
+
+    .reports-page {
+        padding-bottom: 30px;
+    }
+
+    .reports-header {
+        margin-bottom: 20px;
+    }
+
+    .reports-title {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .reports-subtitle {
+        margin-top: 5px;
+        color: #6b7280;
+        font-size: .86rem;
+    }
+
+
+    /* =========================================================
+       MAIN CARD
+       ========================================================= */
+
+    .reports-card {
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, .05);
+    }
+
+    .reports-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+    .reports-header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .reports-header-icon {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eef2ff;
+        color: #4f46e5;
+        font-size: 1rem;
+    }
+
+    .reports-header-text {
+        min-width: 0;
+    }
+
+    .reports-header-title {
+        margin: 0;
+        color: #111827;
+        font-size: .98rem;
+        font-weight: 700;
+    }
+
+    .reports-header-description {
+        margin-top: 3px;
+        color: #6b7280;
+        font-size: .76rem;
+    }
+
+    .reports-total-badge {
+        flex-shrink: 0;
+        border-radius: 999px;
+        padding: 7px 12px;
+        background: #fee2e2;
+        color: #b91c1c;
+        font-size: .78rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+
+    /* =========================================================
+       FILTER
+       ========================================================= */
+
+    .reports-filter {
+        padding: 16px 20px 0;
+    }
+
+    .report-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        list-style: none;
+    }
+
+    .report-tabs .nav-item {
+        margin: 0;
+    }
+
+    .report-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 7px 13px;
+        border: 1px solid #e5e7eb;
+        border-radius: 9px;
+        background: #fff;
+        color: #4b5563;
+        font-size: .82rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all .2s ease;
+    }
+
+    .report-tab:hover {
+        border-color: #c7d2fe;
+        background: #f8faff;
+        color: #2563eb;
+    }
+
+    .report-tab.active {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, .18);
+    }
+
+    .report-tab-count {
+        min-width: 22px;
+        height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #f3f4f6;
+        color: #6b7280;
+        font-size: .7rem;
+        font-weight: 700;
+    }
+
+    .report-tab.active .report-tab-count {
+        background: rgba(255, 255, 255, .2);
+        color: #fff;
+    }
+
+
+    /* =========================================================
+       TABLE
+       ========================================================= */
+
+    .reports-table-wrapper {
+        margin-top: 16px;
+        padding: 0 20px;
+    }
+
+    .reports-table-scroll {
+        overflow-x: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+    }
+
+    .reports-table {
+        min-width: 1050px;
+        margin: 0;
+    }
+
+    .reports-table thead th {
+        padding: 12px 13px;
+        border-bottom: 1px solid #dfe3e8;
+        background: #f8fafc;
+        color: #6b7280;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .025em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .reports-table tbody td {
+        padding: 13px;
+        border-color: #edf0f3;
+        color: #374151;
+        font-size: .84rem;
+        vertical-align: middle;
+    }
+
+    .reports-table tbody tr {
+        transition: background .15s ease;
+    }
+
+    .reports-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .report-id {
+        color: #6b7280;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+
+
+    /* =========================================================
+       TYPE BADGES
+       ========================================================= */
+
+    .report-type {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 7px;
+        font-size: .72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .report-type i {
+        font-size: .68rem;
+    }
+
+    .report-type-book {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .report-type-comment {
+        background: #ecfeff;
+        color: #0e7490;
+    }
+
+    .report-type-review {
+        background: #f3f4f6;
+        color: #4b5563;
+    }
+
+    .report-type-default {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+
+    /* =========================================================
+       DESCRIPTION
+       ========================================================= */
+
+    .report-description {
+        max-width: 300px;
+        color: #374151;
+        line-height: 1.45;
+    }
+
+    .report-description-empty {
+        color: #9ca3af;
+        font-style: italic;
+    }
+
+
+    /* =========================================================
+       REASON
+       ========================================================= */
+
+    .report-reason {
+        color: #374151;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+
+    /* =========================================================
+       PAGE
+       ========================================================= */
+
+    .report-page-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #f3f4f6;
+        color: #374151;
+        font-size: .72rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .report-dash {
+        color: #9ca3af;
+    }
+
+
+    /* =========================================================
+       STATUS
+       ========================================================= */
+
+    .report-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        font-size: .7rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .report-status::before {
+        width: 6px;
+        height: 6px;
+        display: inline-block;
+        border-radius: 50%;
+        content: "";
+    }
+
+    .report-status-pending {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .report-status-pending::before {
+        background: #dc2626;
+    }
+
+    .report-status-resolved {
+        background: #ecfdf5;
+        color: #15803d;
+    }
+
+    .report-status-resolved::before {
+        background: #16a34a;
+    }
+
+
+    /* =========================================================
+       ADMIN
+       ========================================================= */
+
+    .report-admin {
+        color: #374151;
+        font-size: .78rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .report-admin-empty {
+        color: #9ca3af;
+    }
+
+
+    /* =========================================================
+       TIME
+       ========================================================= */
+
+    .report-time {
+        color: #6b7280;
+        font-size: .78rem;
+        white-space: nowrap;
+    }
+
+
+    /* =========================================================
+       ACTIONS
+       ========================================================= */
+
+    .report-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .report-action-btn {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-size: .78rem;
+    }
+
+    .report-action-btn:hover {
+        transform: translateY(-1px);
+    }
+
+
+    /* =========================================================
+       EMPTY STATE
+       ========================================================= */
+
+    .reports-empty {
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+    .reports-empty-icon {
+        width: 62px;
+        height: 62px;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 18px;
+        background: #f3f4f6;
+        color: #9ca3af;
+        font-size: 1.4rem;
+    }
+
+    .reports-empty-title {
+        margin-bottom: 5px;
+        color: #374151;
+        font-size: .95rem;
+        font-weight: 700;
+    }
+
+    .reports-empty-text {
+        margin: 0;
+        color: #9ca3af;
+        font-size: .8rem;
+    }
+
+
+    /* =========================================================
+       PAGINATION
+       ========================================================= */
+
+    .reports-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 16px 20px 20px;
+    }
+
+    .reports-pagination-info {
+        color: #6b7280;
+        font-size: .78rem;
+    }
+
+    .reports-pagination-info strong {
+        color: #374151;
+    }
+
+    .pagination {
+        margin: 0;
+        gap: 4px;
+    }
+
+    .pagination .page-link {
+        min-width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 9px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px !important;
+        color: #4b5563;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    .pagination .page-link:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #2563eb;
+    }
+
+    .pagination .page-item.active .page-link {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+    .pagination .page-item.disabled .page-link {
+        background: #f8fafc;
+        color: #cbd5e1;
+    }
+
+
+    /* =========================================================
+       DELETE MODAL
+       ========================================================= */
+
+    .report-delete-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 15px;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 1.2rem;
+    }
+
+    .report-delete-title {
+        margin-bottom: 6px;
+        color: #111827;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .report-delete-text {
+        margin: 0;
+        color: #6b7280;
+        font-size: .83rem;
+        line-height: 1.55;
+    }
+
+
+    /* =========================================================
+       RESPONSIVE
+       ========================================================= */
+
+    @@media (max-width: 767.98px) {
+
+        .reports-card-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .reports-total-badge {
+            align-self: flex-start;
+        }
+
+        .reports-filter {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+
+        .reports-table-wrapper {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+
+        .reports-pagination {
+            align-items: flex-start;
+            flex-direction: column;
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+
+        .reports-pagination .pagination {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .reports-pagination-info {
+            width: 100%;
+            text-align: center;
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+
+        .reports-title {
+            font-size: 1.15rem;
+        }
+
+        .reports-header-icon {
+            width: 38px;
+            height: 38px;
+            flex-basis: 38px;
+        }
+
+        .report-tabs {
+            flex-direction: column;
+        }
+
+        .report-tab {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+    }
+
+</style>
+
+
+<div class="reports-page">
+
+    <!-- =========================================================
+         PAGE HEADER
+         ========================================================= -->
+
+    <div class="reports-header">
+
+        <h1 class="reports-title">
+            Quản lý báo cáo nội dung
+        </h1>
+
+        <div class="reports-subtitle">
+            Theo dõi và xử lý các báo cáo liên quan đến nội dung thư viện
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         MAIN CARD
+         ========================================================= -->
+
+    <div class="reports-card">
+
+        <!-- HEADER -->
+
+        <div class="reports-card-header">
+
+            <div class="reports-header-left">
+
+                <div class="reports-header-icon">
+                    <i class="fas fa-flag"></i>
+                </div>
+
+                <div class="reports-header-text">
+
+                    <h2 class="reports-header-title">
+                        Danh sách báo cáo
+                    </h2>
+
+                    <div class="reports-header-description">
+                        Báo cáo trang sách, bình luận và đánh giá
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="reports-total-badge">
+                @total báo cáo
+            </div>
+
+        </div>
+
+
+        <!-- =====================================================
+             FILTER TABS
+             ===================================================== -->
+
+        <div class="reports-filter">
+
+            <ul class="report-tabs">
+
+                <!-- TẤT CẢ -->
+
+                <li class="nav-item">
+
+                    <a class="report-tab @(string.IsNullOrEmpty(targetType) ? "active" : "")"
+                       asp-action="Index">
+
+                        <span>
+                            Tất cả
+                        </span>
+
+                        <span class="report-tab-count">
+                            @(countBookPage + countComment + countReview)
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <!-- TRANG SÁCH -->
+
+                <li class="nav-item">
+
+                    <a class="report-tab @(targetType == "book_page" ? "active" : "")"
+                       asp-action="Index"
+                       asp-route-status="book_page">
+
+                        <span>
+                            Trang sách
+                        </span>
+
+                        <span class="report-tab-count">
+                            @countBookPage
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <!-- BÌNH LUẬN -->
+
+                <li class="nav-item">
+
+                    <a class="report-tab @(targetType == "comment" ? "active" : "")"
+                       asp-action="Index"
+                       asp-route-status="comment">
+
+                        <span>
+                            Bình luận
+                        </span>
+
+                        <span class="report-tab-count">
+                            @countComment
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <!-- ĐÁNH GIÁ -->
+
+                <li class="nav-item">
+
+                    <a class="report-tab @(targetType == "review" ? "active" : "")"
+                       asp-action="Index"
+                       asp-route-status="review">
+
+                        <span>
+                            Đánh giá
+                        </span>
+
+                        <span class="report-tab-count">
+                            @countReview
+                        </span>
+
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </div>
+
+
+        <!-- =====================================================
+             TABLE
+             ===================================================== -->
+
+        @if (reports.Count > 0)
+        {
+            <div class="reports-table-wrapper">
+
+                <div class="reports-table-scroll">
+
+                    <table class="table reports-table align-middle">
+
+                        <thead>
+
+                            <tr>
+
+                                <th style="width: 65px;">
+                                    ID
+                                </th>
+
+                                <th style="width: 150px;">
+                                    Loại nội dung
+                                </th>
+
+                                <th>
+                                    Mô tả báo cáo
+                                </th>
+
+                                <th style="width: 150px;">
+                                    Lý do
+                                </th>
+
+                                <th style="width: 95px;">
+                                    Trang
+                                </th>
+
+                                <th style="width: 130px;">
+                                    Trạng thái
+                                </th>
+
+                                <th style="width: 135px;">
+                                    Admin xử lý
+                                </th>
+
+                                <th style="width: 145px;">
+                                    Thời gian
+                                </th>
+
+                                <th style="width: 105px;">
+                                    Thao tác
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var report in reports)
+                            {
+                                <tr>
+
+                                    <!-- ID -->
+
+                                    <td>
+                                        <span class="report-id">
+                                            #@report.Id
+                                        </span>
+                                    </td>
+
+
+                                    <!-- LOẠI -->
+
+                                    <td>
+
+                                        <span class="report-type @GetTargetTypeClass(report.TargetType)">
+
+                                            <i class="@GetTargetTypeIcon(report.TargetType)"></i>
+
+                                            @GetTargetTypeText(report.TargetType)
+
+                                        </span>
+
+                                    </td>
+
+
+                                    <!-- MÔ TẢ -->
+
+                                    <td>
+
+                                        @if (string.IsNullOrWhiteSpace(report.Description))
+                                        {
+                                            <span class="report-description report-description-empty">
+                                                Không có mô tả
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <div class="report-description text-truncate"
+                                                 title="@report.Description">
+
+                                                @report.Description
+
+                                            </div>
+                                        }
+
+                                    </td>
+
+
+                                    <!-- LÝ DO -->
+
+                                    <td>
+
+                                        <span class="report-reason">
+                                            @GetReasonText(report.Reason)
+                                        </span>
+
+                                    </td>
+
+
+                                    <!-- TRANG -->
+
+                                    <td>
+
+                                        @if (report.TargetType == "book_page" &&
+                                             report.PageNumber.HasValue)
+                                        {
+                                            <span class="report-page-badge">
+                                                Trang @report.PageNumber
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="report-dash">
+                                                —
+                                            </span>
+                                        }
+
+                                    </td>
+
+
+                                    <!-- TRẠNG THÁI -->
+
+                                    <td>
+
+                                        @if (report.IsResolved)
+                                        {
+                                            <span class="report-status report-status-resolved">
+                                                Đã xử lý
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="report-status report-status-pending">
+                                                Chưa xử lý
+                                            </span>
+                                        }
+
+                                    </td>
+
+
+                                    <!-- ADMIN -->
+
+                                    <td>
+
+                                        @if (string.IsNullOrWhiteSpace(report.ResolvedBy))
+                                        {
+                                            <span class="report-admin-empty">
+                                                —
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="report-admin"
+                                                  title="@report.ResolvedBy">
+
+                                                @report.ResolvedBy
+
+                                            </span>
+                                        }
+
+                                    </td>
+
+
+                                    <!-- THỜI GIAN -->
+
+                                    <td>
+                                        <span class="report-time">
+                                            @TimeZoneInfo.ConvertTimeFromUtc(
+                                            DateTime.SpecifyKind(report.CreatedAt, DateTimeKind.Utc),
+                                                                        vietnamTimeZone
+                                                                        ).ToString("dd/MM/yyyy HH:mm")
+                                </span>
+                            </td>
+
+
+                                    <!-- ACTION -->
+
+                                    <td>
+
+                                        <div class="report-actions">
+
+                                            <!-- DETAILS -->
+
+                                            <a class="btn btn-sm btn-outline-primary report-action-btn"
+                                               asp-action="Details"
+                                               asp-route-id="@report.Id"
+                                               data-bs-toggle="tooltip"
+                                               data-bs-placement="top"
+                                               title="Xem chi tiết"
+                                               aria-label="Xem chi tiết báo cáo @report.Id">
+
+                                                <i class="fas fa-eye"></i>
+
+                                            </a>
+
+
+                                            <!-- DELETE -->
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger report-action-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteReportModal"
+                                                    data-report-id="@report.Id"
+                                                    data-report-type="@GetTargetTypeText(report.TargetType)"
+                                                    aria-label="Xóa báo cáo @report.Id"
+                                                    title="Xóa báo cáo">
+
+                                                <i class="fas fa-trash-alt"></i>
+
+                                            </button>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+        }
+        else
+        {
+            <!-- =================================================
+                 EMPTY STATE
+                 ================================================= -->
+
+            <div class="reports-empty">
+
+                <div class="reports-empty-icon">
+                    <i class="fas fa-flag"></i>
+                </div>
+
+                <div class="reports-empty-title">
+                    Không có báo cáo
+                </div>
+
+                <p class="reports-empty-text">
+                    @if (!string.IsNullOrWhiteSpace(targetType))
+                    {
+                        <span>
+                            Không có báo cáo nào thuộc loại nội dung này.
+                        </span>
+                    }
+                    else
+                    {
+                        <span>
+                            Hiện chưa có báo cáo nội dung cần xử lý.
+                        </span>
+                    }
+                </p>
+
+            </div>
+        }
+
+
+        <!-- =====================================================
+             PAGINATION
+             ===================================================== -->
+
+        @if (totalPages > 1)
+        {
+            <div class="reports-pagination">
+
+                <div class="reports-pagination-info">
+
+                    Hiển thị
+
+                    <strong>
+                        @(((currentPage - 1) * pageSize) + 1)
+                    </strong>
+
+                    –
+
+                    <strong>
+                        @Math.Min(currentPage * pageSize, total)
+                    </strong>
+
+                    trên tổng
+
+                    <strong>
+                        @total
+                    </strong>
+
+                    báo cáo
+
+                </div>
+
+
+                <nav aria-label="Phân trang báo cáo">
+
+                    <ul class="pagination">
+
+                        <!-- PREVIOUS -->
+
+                        <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                            @if (currentPage > 1)
+                            {
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-status="@targetType"
+                                   asp-route-page="@(currentPage - 1)"
+                                   asp-route-pageSize="@pageSize"
+                                   aria-label="Trang trước">
+
+                                    <i class="fas fa-chevron-left"></i>
+
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="page-link">
+                                    <i class="fas fa-chevron-left"></i>
+                                </span>
+                            }
+
+                        </li>
+
+
+                        <!-- PAGE NUMBERS -->
+
+                        @{
+                            var startPage = Math.Max(1, currentPage - 2);
+                            var endPage = Math.Min(totalPages, currentPage + 2);
+                        }
+
+                        @if (startPage > 1)
+                        {
+                            <li class="page-item">
+
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-status="@targetType"
+                                   asp-route-page="1"
+                                   asp-route-pageSize="@pageSize">
+
+                                    1
+
+                                </a>
+
+                            </li>
+
+                            @if (startPage > 2)
+                            {
+                                <li class="page-item disabled">
+
+                                    <span class="page-link">
+                                        …
+                                    </span>
+
+                                </li>
+                            }
+                        }
+
+
+                        @for (var pageNumber = startPage;
+                              pageNumber <= endPage;
+                              pageNumber++)
+                        {
+                            <li class="page-item @(pageNumber == currentPage ? "active" : "")">
+
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-status="@targetType"
+                                   asp-route-page="@pageNumber"
+                                   asp-route-pageSize="@pageSize">
+
+                                    @pageNumber
+
+                                </a>
+
+                            </li>
+                        }
+
+
+                        @if (endPage < totalPages)
+                        {
+                            @if (endPage < totalPages - 1)
+                            {
+                                <li class="page-item disabled">
+
+                                    <span class="page-link">
+                                        …
+                                    </span>
+
+                                </li>
+                            }
+
+                            <li class="page-item">
+
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-status="@targetType"
+                                   asp-route-page="@totalPages"
+                                   asp-route-pageSize="@pageSize">
+
+                                    @totalPages
+
+                                </a>
+
+                            </li>
+                        }
+
+
+                        <!-- NEXT -->
+
+                        <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                            @if (currentPage < totalPages)
+                            {
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-status="@targetType"
+                                   asp-route-page="@(currentPage + 1)"
+                                   asp-route-pageSize="@pageSize"
+                                   aria-label="Trang sau">
+
+                                    <i class="fas fa-chevron-right"></i>
+
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="page-link">
+                                    <i class="fas fa-chevron-right"></i>
+                                </span>
+                            }
+
+                        </li>
+
+                    </ul>
+
+                </nav>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     DELETE CONFIRM MODAL
+     ============================================================= -->
+
+<div class="modal fade"
+     id="deleteReportModal"
+     tabindex="-1"
+     aria-labelledby="deleteReportModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-body p-4 text-center">
+
+                <div class="report-delete-icon">
+
+                    <i class="fas fa-trash-alt"></i>
+
+                </div>
+
+                <h5 id="deleteReportModalLabel"
+                    class="report-delete-title">
+
+                    Xóa báo cáo?
+
+                </h5>
+
+                <p class="report-delete-text">
+
+                    Bạn có chắc chắn muốn xóa báo cáo
+                    <strong id="deleteReportId"></strong>?
+
+                    <br />
+
+                    Thao tác này sẽ chuyển báo cáo sang trạng thái đã xóa.
+
+                </p>
+
+
+                <form id="deleteReportForm"
+                      asp-action="Delete"
+                      method="post"
+                      class="mt-4">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           id="deleteReportIdInput"
+                           name="id"
+                           value="" />
+
+
+                    <div class="d-flex justify-content-center gap-2">
+
+                        <button type="button"
+                                class="btn btn-light px-4"
+                                data-bs-dismiss="modal">
+
+                            Hủy
+
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger px-4">
+
+                            <i class="fas fa-trash-alt me-1"></i>
+
+                            Xóa báo cáo
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // =====================================================
+            // TOOLTIP
+            // =====================================================
+
+            if (typeof bootstrap !== "undefined") {
+
+                const tooltipElements =
+                    document.querySelectorAll(
+                        '[data-bs-toggle="tooltip"]'
+                    );
+
+                tooltipElements.forEach(function (element) {
+
+                    new bootstrap.Tooltip(element);
+
+                });
+
+            }
+
+
+            // =====================================================
+            // DELETE MODAL
+            // =====================================================
+
+            const deleteModal =
+                document.getElementById(
+                    "deleteReportModal"
+                );
+
+            if (!deleteModal) {
+                return;
+            }
+
+            deleteModal.addEventListener(
+                "show.bs.modal",
+                function (event) {
+
+                    const button =
+                        event.relatedTarget;
+
+                    if (!button) {
+                        return;
+                    }
+
+                    const reportId =
+                        button.getAttribute(
+                            "data-report-id"
+                        );
+
+                    const reportType =
+                        button.getAttribute(
+                            "data-report-type"
+                        );
+
+
+                    const idInput =
+                        document.getElementById(
+                            "deleteReportIdInput"
+                        );
+
+                    const idText =
+                        document.getElementById(
+                            "deleteReportId"
+                        );
+
+
+                    if (idInput) {
+                        idInput.value =
+                            reportId || "";
+                    }
+
+                    if (idText) {
+
+                        idText.textContent =
+                            reportId
+                                ? `#${reportId}`
+                                : "này";
+
+                    }
+
+                }
+            );
+
+        });
+
+    </script>
+
+}

@@ -42,3 +42,37 @@ _ReSharper*/
 # Temporary files
 [Tt]emp/
 *.tmp
+
+# Publish artifacts
+ProjectsThuVienDienTuApipublish/
+ProjectsThuVienDienTuApipublish.rar
+*.publishsettings
+
+# Application data
+App_Data/
+
+# Runtime uploads - user generated content
+wwwroot/uploads/
+
+# Local storage
+Storage/
+
+# Temporary files
+*.tmp
+*.temp
+*.old
+*.bak
+*.rar
+*.zip
+
+# Environment and secrets
+.env
+.env.*
+
+# Logs
+*.log
+logs/
+
+# Local configuration
+appsettings.Development.json
+appsettings.Production.json

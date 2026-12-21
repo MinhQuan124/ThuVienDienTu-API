@@ -1,0 +1,626 @@
+﻿@model ThuVienDienTuApi.Models.Report
+
+<style>
+
+    /* =========================================================
+           RESOLVE MODAL
+           ========================================================= */
+
+    .resolve-modal-content {
+        overflow: hidden;
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 18px 55px rgba(15, 23, 42, .18);
+    }
+
+    .resolve-modal-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+    .resolve-modal-icon {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: #ecfdf5;
+        color: #16a34a;
+        font-size: 1rem;
+    }
+
+    .resolve-modal-title-wrapper {
+        min-width: 0;
+    }
+
+    .resolve-modal-title {
+        margin: 0;
+        color: #111827;
+        font-size: .98rem;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .resolve-modal-subtitle {
+        margin-top: 3px;
+        color: #6b7280;
+        font-size: .74rem;
+    }
+
+    .resolve-modal-close {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+
+    /* =========================================================
+           BODY
+           ========================================================= */
+
+    .resolve-modal-body {
+        padding: 20px;
+    }
+
+    .resolve-report-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        padding: 10px 12px;
+        border: 1px solid #e5e7eb;
+        border-radius: 9px;
+        background: #f8fafc;
+        color: #6b7280;
+        font-size: .77rem;
+    }
+
+        .resolve-report-info strong {
+            color: #374151;
+        }
+
+    .resolve-report-id {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #e5e7eb;
+        color: #374151;
+        font-family: Consolas, Monaco, monospace;
+        font-size: .72rem;
+        font-weight: 700;
+    }
+
+
+    /* =========================================================
+           FORM
+           ========================================================= */
+
+    .resolve-form-group {
+        margin-bottom: 18px;
+    }
+
+    .resolve-form-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #374151;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+
+    .resolve-required {
+        color: #dc2626;
+    }
+
+    .resolve-form-control {
+        border-color: #d1d5db;
+        border-radius: 9px;
+        font-size: .82rem;
+    }
+
+        .resolve-form-control:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .1);
+        }
+
+    .resolve-status-help {
+        margin-top: 7px;
+        color: #6b7280;
+        font-size: .72rem;
+        line-height: 1.5;
+    }
+
+    .resolve-note-wrapper {
+        position: relative;
+    }
+
+    .resolve-note {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .resolve-note-counter {
+        margin-top: 5px;
+        color: #9ca3af;
+        font-size: .7rem;
+        text-align: right;
+    }
+
+
+    /* =========================================================
+           WARNING
+           ========================================================= */
+
+    .resolve-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0;
+        padding: 11px 12px;
+        border: 1px solid #fde68a;
+        border-radius: 9px;
+        background: #fffbeb;
+        color: #92400e;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+        .resolve-warning i {
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+
+    /* =========================================================
+           FOOTER
+           ========================================================= */
+
+    .resolve-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 15px 20px;
+        border-top: 1px solid #e5e7eb;
+        background: #fafafa;
+    }
+
+        .resolve-modal-footer .btn {
+            min-width: 100px;
+            min-height: 38px;
+            border-radius: 8px;
+            font-size: .8rem;
+            font-weight: 600;
+        }
+
+    .resolve-submit-content {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+
+    /* =========================================================
+           MOBILE
+           ========================================================= */
+
+    @@media (max-width: 575.98px) {
+
+        .resolve-modal-body {
+            padding: 16px;
+        }
+
+        .resolve-modal-header {
+            padding: 15px 16px;
+        }
+
+        .resolve-modal-footer {
+            padding: 13px 16px;
+        }
+
+            .resolve-modal-footer .btn {
+                flex: 1;
+            }
+
+        .resolve-report-info {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+</style>
+
+
+<div class="modal fade"
+     id="resolveModal-@Model.Id"
+     tabindex="-1"
+     aria-labelledby="resolveModalLabel-@Model.Id"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content resolve-modal-content">
+
+            <form asp-action="Resolve"
+                  method="post"
+                  id="resolveForm-@Model.Id">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="id"
+                       value="@Model.Id" />
+
+
+                <!-- =================================================
+                     HEADER
+                     ================================================= -->
+
+                <div class="resolve-modal-header">
+
+                    <div class="resolve-modal-icon">
+
+                        <i class="fas fa-check-circle"></i>
+
+                    </div>
+
+
+                    <div class="resolve-modal-title-wrapper">
+
+                        <h5 class="resolve-modal-title"
+                            id="resolveModalLabel-@Model.Id">
+
+                            Xử lý báo cáo #@Model.Id
+
+                        </h5>
+
+                        <div class="resolve-modal-subtitle">
+
+                            Cập nhật kết quả xử lý báo cáo
+
+                        </div>
+
+                    </div>
+
+
+                    <button type="button"
+                            class="btn-close resolve-modal-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng">
+                    </button>
+
+                </div>
+
+
+                <!-- =================================================
+                     BODY
+                     ================================================= -->
+
+                <div class="resolve-modal-body">
+
+                    <!-- REPORT INFO -->
+
+                    <div class="resolve-report-info">
+
+                        <span>
+                            Mã báo cáo:
+                        </span>
+
+                        <span class="resolve-report-id">
+                            #@Model.Id
+                        </span>
+
+                        <span class="ms-auto">
+                            @if (Model.IsResolved)
+                            {
+                                <strong>Đã xử lý</strong>
+                            }
+                            else
+                            {
+                                <strong>Chưa xử lý</strong>
+                            }
+                        </span>
+
+                    </div>
+
+
+                    <!-- STATUS -->
+
+                    <div class="resolve-form-group">
+
+                        <label class="resolve-form-label"
+                               for="resolveStatus-@Model.Id">
+
+                            Trạng thái xử lý
+
+                            <span class="resolve-required">
+                                *
+                            </span>
+
+                        </label>
+
+
+                        <select id="resolveStatus-@Model.Id"
+                                name="Status"
+                                class="form-select resolve-form-control"
+                                required
+                                @(Model.IsResolved ? "disabled" : "")>
+
+                            <option value="resolved">
+                                Đã xử lý
+                            </option>
+
+                            <option value="rejected">
+                                Bỏ qua báo cáo
+                            </option>
+
+                        </select>
+
+
+                        <div class="resolve-status-help">
+
+                            <div>
+                                <strong>Đã xử lý:</strong>
+                                Báo cáo được xác nhận và đã có hướng xử lý.
+                            </div>
+
+                            <div>
+                                <strong>Bỏ qua báo cáo:</strong>
+                                Nội dung không cần xử lý hoặc báo cáo không phù hợp.
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ADMIN NOTE -->
+
+                    <div class="resolve-form-group">
+
+                        <label class="resolve-form-label"
+                               for="resolveAdminNote-@Model.Id">
+
+                            Ghi chú của quản trị viên
+
+                        </label>
+
+
+                        <div class="resolve-note-wrapper">
+
+                            <textarea id="resolveAdminNote-@Model.Id"
+                                      name="AdminNote"
+                                      class="form-control resolve-form-control resolve-note"
+                                      rows="4"
+                                      maxlength="500"
+                                      placeholder="Nhập ghi chú xử lý (không bắt buộc)...">@Model.AdminNote</textarea>
+
+
+                            <div class="resolve-note-counter">
+
+                                <span id="resolveNoteCount-@Model.Id">
+                                    @(Model.AdminNote?.Length ?? 0)
+                                </span>/500
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- WARNING -->
+
+                    <div class="resolve-warning">
+
+                        <i class="fas fa-info-circle"></i>
+
+                        <div>
+
+                            Sau khi xác nhận, báo cáo sẽ được chuyển sang
+                            trạng thái <strong>đã xử lý</strong> và ghi nhận
+                            thông tin quản trị viên xử lý.
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     FOOTER
+                     ================================================= -->
+
+                <div class="resolve-modal-footer">
+
+                    <button type="button"
+                            class="btn btn-light border"
+                            data-bs-dismiss="modal">
+
+                        Hủy
+
+                    </button>
+
+
+                    <button type="submit"
+                            class="btn btn-success"
+                            id="resolveSubmitButton-@Model.Id"
+                            @(Model.IsResolved ? "disabled" : "")>
+
+                        <span class="resolve-submit-content">
+
+                            <i class="fas fa-check"></i>
+
+                            <span class="resolve-submit-text">
+                                Xác nhận xử lý
+                            </span>
+
+                        </span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const modalId =
+            "resolveModal-@Model.Id";
+
+        const form =
+            document.getElementById(
+                "resolveForm-@Model.Id"
+            );
+
+        const textarea =
+            document.getElementById(
+                "resolveAdminNote-@Model.Id"
+            );
+
+        const counter =
+            document.getElementById(
+                "resolveNoteCount-@Model.Id"
+            );
+
+        const submitButton =
+            document.getElementById(
+                "resolveSubmitButton-@Model.Id"
+            );
+
+        if (!form) {
+            return;
+        }
+
+
+        // =========================================================
+        // CHARACTER COUNTER
+        // =========================================================
+
+        if (textarea && counter) {
+
+            const updateCounter = function () {
+
+                counter.textContent =
+                    textarea.value.length;
+
+            };
+
+            textarea.addEventListener(
+                "input",
+                updateCounter
+            );
+
+            updateCounter();
+        }
+
+
+        // =========================================================
+        // PREVENT DOUBLE SUBMIT
+        // =========================================================
+
+        form.addEventListener(
+            "submit",
+            function () {
+
+                if (!submitButton) {
+                    return;
+                }
+
+                submitButton.disabled = true;
+
+                const submitText =
+                    submitButton.querySelector(
+                        ".resolve-submit-text"
+                    );
+
+                const icon =
+                    submitButton.querySelector(
+                        "i"
+                    );
+
+                if (icon) {
+
+                    icon.className =
+                        "fas fa-spinner fa-spin";
+
+                }
+
+                if (submitText) {
+
+                    submitText.textContent =
+                        "Đang xử lý...";
+
+                }
+
+            }
+        );
+
+
+        // =========================================================
+        // RESET FORM WHEN MODAL IS CLOSED
+        // =========================================================
+
+        const modal =
+            document.getElementById(modalId);
+
+        if (modal && typeof bootstrap !== "undefined") {
+
+            modal.addEventListener(
+                "hidden.bs.modal",
+                function () {
+
+                    if (submitButton) {
+
+                        submitButton.disabled =
+                            @Model.IsResolved.ToString().ToLower();
+
+                        const submitText =
+                            submitButton.querySelector(
+                                ".resolve-submit-text"
+                            );
+
+                        const icon =
+                            submitButton.querySelector(
+                                "i"
+                            );
+
+                        if (icon) {
+
+                            icon.className =
+                                "fas fa-check";
+
+                        }
+
+                        if (submitText) {
+
+                            submitText.textContent =
+                                "Xác nhận xử lý";
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    });
+
+</script>

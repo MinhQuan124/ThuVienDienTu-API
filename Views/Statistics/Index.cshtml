@@ -1,0 +1,218 @@
+﻿@{
+    ViewData["Title"] = "Thống kê thư viện";
+
+    var labels = ViewBag.ViewLabels as List<string> ?? new();
+    var pageViews = ViewBag.PageViewValues as List<int> ?? new();
+    var borrowValues = ViewBag.BorrowValues as List<int> ?? new();
+
+    string activeTab = ViewBag.Tab ?? "overview";
+    string range = ViewBag.Range ?? "month";
+}
+
+<h3 class="mb-3 fw-semibold">
+    <i class="fas fa-chart-pie me-2 text-primary"></i>
+    Thống kê & Báo cáo thư viện
+</h3>
+
+<!-- ================= FILTER ================= -->
+<form method="get" class="row g-2 align-items-end mb-4">
+    <input type="hidden" name="tab" id="currentTab" value="@activeTab" />
+
+    <div class="col-md-3">
+        <label class="form-label">Từ ngày</label>
+        <input type="date" name="from" class="form-control" value="@ViewBag.From" />
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Đến ngày</label>
+        <input type="date" name="to" class="form-control" value="@ViewBag.To" />
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Thống kê theo</label>
+        <select name="range" class="form-select">
+            <option value="month" selected="@(range=="month")">Theo tháng</option>
+            <option value="day" selected="@(range=="day")">Theo ngày</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <button class="btn btn-primary w-100">
+            <i class="fas fa-filter me-1"></i> Áp dụng
+        </button>
+    </div>
+</form>
+
+<!-- ================= TABS ================= -->
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <button class="nav-link @(activeTab=="overview"?"active":"")"
+                data-bs-toggle="tab" data-bs-target="#overview">
+            Tổng quan
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(activeTab=="traffic"?"active":"")"
+                data-bs-toggle="tab" data-bs-target="#traffic">
+            Truy cập & Mượn sách
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(activeTab=="export"?"active":"")"
+                data-bs-toggle="tab" data-bs-target="#export">
+            Xuất báo cáo
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+
+    <!-- ================= OVERVIEW ================= -->
+    <div class="tab-pane fade @(activeTab=="overview"?"show active":"")" id="overview">
+        <div class="row g-3">
+
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <small class="text-muted">Tổng lượt truy cập</small>
+                    <h5 class="fw-bold">@ViewBag.TotalViews</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <small class="text-muted">Lượt mượn sách</small>
+                    <h5 class="fw-bold">@ViewBag.TotalBorrow</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <small class="text-muted">Tổng người dùng</small>
+                    <h5 class="fw-bold">@ViewBag.TotalUsers</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <small class="text-muted">Số thẻ</small>
+                    <h5 class="fw-bold">@ViewBag.CardCount</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">Thành viên hoạt động</small>
+                    <h5 class="fw-bold">@ViewBag.ActiveMembers</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">TG phiên trung bình</small>
+                    <h5 class="fw-bold">@ViewBag.AvgSessionMinutes phút</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">Sách số mới</small>
+                    <h5 class="fw-bold">@ViewBag.NewDigitalBooks</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">Sách hỏng</small>
+                    <h5 class="fw-bold">@ViewBag.DamagedBooks</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">Sách quá hạn</small>
+                    <h5 class="fw-bold">@ViewBag.OverdueBooks</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">Doanh thu thuê sách</small>
+                    <h5 class="fw-bold">@String.Format("{0:N0} ₫", ViewBag.RevenueFromRent ?? 0)</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <small class="text-muted">Doanh thu mở thẻ</small>
+                    <h5 class="fw-bold">@String.Format("{0:N0} ₫", ViewBag.RevenueFromCard ?? 0)</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-success text-white">
+                    <small>Tổng doanh thu</small>
+                    <h5 class="fw-bold">
+                        @String.Format("{0:N0} ₫", ViewBag.TotalRevenue ?? 0)
+                    </h5>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= TRAFFIC ================= -->
+    <div class="tab-pane fade @(activeTab=="traffic"?"show active":"")" id="traffic">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="mb-3">Biểu đồ truy cập & mượn sách</h6>
+                <canvas id="viewsChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= EXPORT ================= -->
+    <div class="tab-pane fade @(activeTab=="export"?"show active":"")" id="export">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="mb-3">Xuất báo cáo thống kê theo tháng</h6>
+
+                <a class="btn btn-outline-success"
+                   href="@Url.Action("ExportExcel",
+                        new { from = ViewBag.From, to = ViewBag.To })">
+                    <i class="fas fa-file-excel me-1"></i> Xuất Excel
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', e => {
+                document.getElementById('currentTab').value =
+                    e.target.getAttribute('data-bs-target').replace('#', '');
+            });
+        });
+
+        new Chart(document.getElementById('viewsChart'), {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+                datasets: [
+                    {
+                        label: 'Lượt truy cập',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pageViews)),
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Lượt mượn sách',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(borrowValues)),
+                        tension: 0.4
+                    }
+                ]
+            }
+        });
+    </script>
+}

@@ -1,0 +1,1596 @@
+﻿@model ThuVienDienTuApi.Models.Forum.ForumTopic
+
+@{
+    ViewData["Title"] = "Chi tiết chủ đề";
+
+    // ============================================================
+    // LẤY CÁC BÀI VIẾT CÒN HOẠT ĐỘNG
+    // ============================================================
+
+    var activePosts = Model.Posts?
+        .Where(p => !p.IsDeleted)
+        .OrderBy(p => p.CreatedAt)
+        .ThenBy(p => p.Id)
+        .ToList()
+        ?? new List<ThuVienDienTuApi.Models.Forum.ForumPost>();
+
+
+    // ============================================================
+    // XÁC ĐỊNH BÀI VIẾT GỐC
+    // ============================================================
+
+    var firstPost =
+        activePosts.FirstOrDefault(p => p.IsTopicStarter)
+        ?? activePosts.FirstOrDefault();
+
+
+    // ============================================================
+    // LẤY DANH SÁCH BÌNH LUẬN
+    // ============================================================
+
+    var comments = firstPost == null
+        ? activePosts
+        : activePosts
+            .Where(p => p.Id != firstPost.Id)
+            .ToList();
+
+
+    // ============================================================
+    // THỜI GIAN
+    // ============================================================
+
+    var topicCreatedAtText =
+        Model.CreatedAt
+            .ToLocalTime()
+            .ToString("dd/MM/yyyy HH:mm");
+
+    var firstPostCreatedAtText =
+        firstPost == null
+            ? string.Empty
+            : firstPost.CreatedAt
+                .ToLocalTime()
+                .ToString("dd/MM/yyyy HH:mm");
+}
+
+
+<style>
+
+    /* =========================================================
+           TRANG CHI TIẾT
+           ========================================================= */
+
+    .forum-detail-page {
+        padding-bottom: 30px;
+    }
+
+
+    /* =========================================================
+           PHẦN TIÊU ĐỀ
+           ========================================================= */
+
+    .detail-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .detail-title {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #111827;
+    }
+
+    .detail-subtitle {
+        margin-top: 5px;
+        color: #6b7280;
+        font-size: 0.88rem;
+    }
+
+
+    /* =========================================================
+           KHUNG THÔNG TIN CHỦ ĐỀ
+           ========================================================= */
+
+    .detail-card {
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
+    }
+
+    .topic-title {
+        margin-bottom: 8px;
+        font-size: 1.35rem;
+        line-height: 1.45;
+        font-weight: 700;
+        color: #111827;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .topic-meta {
+        color: #6b7280;
+        font-size: 0.84rem;
+    }
+
+        .topic-meta strong {
+            color: #374151;
+        }
+
+
+    /* =========================================================
+           THỐNG KÊ
+           ========================================================= */
+
+    .topic-stat-card {
+        height: 100%;
+        padding: 14px;
+        border: 1px solid #eef2f7;
+        border-radius: 10px;
+        background: #f9fafb;
+    }
+
+    .topic-stat-number {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #111827;
+    }
+
+    .topic-stat-label {
+        margin-top: 2px;
+        color: #6b7280;
+        font-size: 0.75rem;
+    }
+
+
+    /* =========================================================
+           NÚT THAO TÁC
+           ========================================================= */
+
+    .topic-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+        .topic-actions .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .topic-actions .btn.loading {
+                pointer-events: none;
+                opacity: 0.65;
+            }
+
+
+    /* =========================================================
+           BÀI VIẾT
+           ========================================================= */
+
+    .post-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+        .post-card.bai-viet-goc {
+            border-color: #bfdbfe;
+        }
+
+        .post-card.canh-bao {
+            border-color: #f59e0b;
+        }
+
+        .post-card.nguy-hiem {
+            border-color: #dc2626;
+        }
+
+    .post-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .post-author {
+        color: #111827;
+        font-weight: 700;
+    }
+
+    .post-date {
+        margin-top: 3px;
+        color: #6b7280;
+        font-size: 0.76rem;
+    }
+
+    .post-content {
+        margin-top: 16px;
+        color: #1f2937;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+
+    /* =========================================================
+           NÚT THAO TÁC BÀI VIẾT
+           ========================================================= */
+
+    .post-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+        .post-actions .btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+
+    /* =========================================================
+           TRẠNG THÁI
+           ========================================================= */
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 650;
+    }
+
+    .status-active {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-pinned {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-locked {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .status-deleted {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+
+    /* =========================================================
+           KHÔNG CÓ BÌNH LUẬN
+           ========================================================= */
+
+    .empty-comments {
+        padding: 35px 20px;
+        text-align: center;
+        color: #6b7280;
+    }
+
+        .empty-comments i {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 32px;
+            color: #9ca3af;
+        }
+
+
+    /* =========================================================
+           CẢNH BÁO
+           ========================================================= */
+
+    .warning-box {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fff7ed;
+        color: #9a3412;
+        font-size: 0.86rem;
+    }
+
+    .danger-box {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fef2f2;
+        color: #991b1b;
+        font-size: 0.86rem;
+    }
+
+
+    /* =========================================================
+           TOAST
+           ========================================================= */
+
+    .toast-container-custom {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 1090;
+    }
+
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 767.98px) {
+
+        .detail-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .detail-title {
+            font-size: 1.2rem;
+        }
+
+        .topic-title {
+            font-size: 1.1rem;
+        }
+
+        .post-header {
+            flex-direction: column;
+        }
+
+        .topic-actions .btn {
+            width: 100%;
+        }
+    }
+
+</style>
+
+
+<div class="container-fluid forum-detail-page">
+
+    <!-- =========================================================
+         PHẦN TIÊU ĐỀ
+         ========================================================= -->
+
+    <div class="detail-header">
+
+        <div>
+
+            <h1 class="detail-title">
+
+                <i class="fas fa-layer-group me-2"></i>
+
+                Chi tiết chủ đề
+
+            </h1>
+
+            <div class="detail-subtitle">
+
+                Xem nội dung, trạng thái và quản lý các bài viết trong chủ đề
+
+            </div>
+
+        </div>
+
+
+        <a asp-controller="ForumTopicsAdmin"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            <i class="fas fa-arrow-left me-1"></i>
+
+            Quay lại danh sách
+
+        </a>
+
+    </div>
+
+
+    <!-- =========================================================
+         THÔNG TIN CHỦ ĐỀ
+         ========================================================= -->
+
+    <div class="detail-card shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <!-- TIÊU ĐỀ -->
+
+            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+
+                <div class="flex-grow-1">
+
+                    <div class="topic-title">
+
+                        @Model.Title
+
+                    </div>
+
+
+                    <div class="topic-meta">
+
+                        Đăng bởi
+
+                        <strong>
+                            @(Model.User?.FullName ?? "Không xác định")
+                        </strong>
+
+                        <span class="mx-1">|</span>
+
+                        @topicCreatedAtText
+
+                    </div>
+
+                </div>
+
+
+                <!-- TRẠNG THÁI -->
+
+                <div>
+
+                    @if (Model.IsDeleted)
+                    {
+                        <span class="status-badge status-deleted">
+
+                            <i class="fas fa-trash"></i>
+
+                            Đã xóa
+
+                        </span>
+                    }
+                    else if (Model.IsLocked)
+                    {
+                        <span class="status-badge status-locked">
+
+                            <i class="fas fa-lock"></i>
+
+                            Đã khóa
+
+                        </span>
+                    }
+                    else if (Model.IsPinned)
+                    {
+                        <span class="status-badge status-pinned">
+
+                            <i class="fas fa-thumbtack"></i>
+
+                            Đã ghim
+
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="status-badge status-active">
+
+                            <i class="fas fa-check-circle"></i>
+
+                            Hoạt động
+
+                        </span>
+                    }
+
+                </div>
+
+            </div>
+
+
+            <hr />
+
+
+            <!-- =================================================
+                 THỐNG KÊ
+                 ================================================= -->
+
+            <div class="row g-3 mb-4">
+
+                <!-- LƯỢT XEM -->
+
+                <div class="col-6 col-lg-4">
+
+                    <div class="topic-stat-card text-center">
+
+                        <div class="topic-stat-number">
+                            @Model.Views
+                        </div>
+
+                        <div class="topic-stat-label">
+                            Lượt xem
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- BÌNH LUẬN -->
+
+                <div class="col-6 col-lg-4">
+
+                    <div class="topic-stat-card text-center">
+
+                        <div class="topic-stat-number">
+                            @comments.Count
+                        </div>
+
+                        <div class="topic-stat-label">
+                            Bình luận
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- LƯỢT THÍCH -->
+
+                <div class="col-12 col-lg-4">
+
+                    <div class="topic-stat-card text-center">
+
+                        <div class="topic-stat-number">
+                            @(firstPost?.LikeCount ?? 0)
+                        </div>
+
+                        <div class="topic-stat-label">
+                            Lượt thích bài viết gốc
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 THAO TÁC CHỦ ĐỀ
+                 ================================================= -->
+
+            <div class="topic-actions">
+
+                @if (!Model.IsDeleted)
+                {
+                    <!-- GHIM -->
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-warning"
+                            onclick="togglePin('@Model.Id', this)">
+
+                        <i class="fas fa-thumbtack me-1"></i>
+
+                        @(Model.IsPinned ? "Bỏ ghim" : "Ghim")
+
+                    </button>
+
+
+                    <!-- KHÓA -->
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-dark"
+                            onclick="toggleLock('@Model.Id', this)">
+
+                        <i class="fas fa-lock me-1"></i>
+
+                        @(Model.IsLocked ? "Mở khóa" : "Khóa")
+
+                    </button>
+
+
+                    <!-- XÓA MỀM -->
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            onclick="openDeleteTopic('@Model.Id')">
+
+                        <i class="fas fa-trash me-1"></i>
+
+                        Xóa chủ đề
+
+                    </button>
+                }
+                else
+                {
+                    <!-- KHÔI PHỤC -->
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success"
+                            onclick="restoreTopic('@Model.Id', this)">
+
+                        <i class="fas fa-undo me-1"></i>
+
+                        Khôi phục
+
+                    </button>
+
+                    <div class="danger-box mt-2 w-100">
+
+                        <i class="fas fa-info-circle me-1"></i>
+
+                        Chủ đề đã bị xóa. Các thao tác ghim và khóa
+                        đã được vô hiệu hóa cho đến khi chủ đề được khôi phục.
+
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         BÀI VIẾT GỐC
+         ========================================================= -->
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h4 class="mb-0">
+
+            <i class="fas fa-file-alt me-2"></i>
+
+            Bài viết gốc
+
+        </h4>
+
+    </div>
+
+
+    @if (firstPost != null)
+    {
+        <div class="post-card bai-viet-goc shadow-sm mb-4">
+
+            <div class="card-body p-4">
+
+                <div class="post-header">
+
+                    <div>
+
+                        <div class="post-author">
+
+                            <i class="fas fa-user-circle text-secondary me-1"></i>
+
+                            @(firstPost.User?.FullName ?? "Không xác định")
+
+                        </div>
+
+
+                        <div class="post-date">
+
+                            @firstPostCreatedAtText
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="post-actions">
+
+                        <!-- LƯỢT THÍCH -->
+
+                        <span class="badge bg-light text-dark">
+
+                            <i class="fas fa-heart me-1"></i>
+
+                            @firstPost.LikeCount
+
+                            lượt thích
+
+                        </span>
+
+
+                        <!-- BÁO CÁO -->
+                        @if (firstPost.ReportCount > 0)
+                        {
+                            <span class="badge bg-danger">
+
+                                <i class="fas fa-flag me-1"></i>
+
+                                @firstPost.ReportCount
+
+                                báo cáo
+
+                            </span>
+                        }
+
+                    </div>
+
+                </div>
+
+
+                <hr />
+
+
+                <div class="post-content">
+
+                    @firstPost.Content
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning shadow-sm">
+
+            <i class="fas fa-exclamation-triangle me-2"></i>
+
+            Chủ đề chưa có bài viết gốc.
+
+        </div>
+    }
+
+
+    <!-- =========================================================
+         BÌNH LUẬN
+         ========================================================= -->
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h4 class="mb-0">
+
+            <i class="fas fa-comments me-2"></i>
+
+            Bình luận
+
+            <span class="text-muted">
+                (@comments.Count)
+            </span>
+
+        </h4>
+
+    </div>
+
+
+    @if (!comments.Any())
+    {
+        <div class="detail-card shadow-sm">
+
+            <div class="empty-comments">
+
+                <i class="fas fa-comments"></i>
+
+                Chưa có bình luận nào.
+
+            </div>
+
+        </div>
+    }
+    else
+    {
+        foreach (var comment in comments)
+        {
+            var reportClass =
+            comment.ReportCount >= 5
+            ? "nguy-hiem"
+            : comment.ReportCount >= 3
+            ? "canh-bao"
+            : "";
+
+            var commentCreatedAtText =
+            comment.CreatedAt
+            .ToLocalTime()
+            .ToString("dd/MM/yyyy HH:mm");
+
+
+            <div class="post-card @reportClass shadow-sm mb-3">
+
+                <div class="card-body p-4">
+
+                    <div class="post-header">
+
+                        <div>
+
+                            <div class="post-author">
+
+                                <i class="fas fa-user-circle text-secondary me-1"></i>
+
+                                @(comment.User?.FullName ?? "Không xác định")
+
+                            </div>
+
+
+                            <div class="post-date">
+
+                                @commentCreatedAtText
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="post-actions">
+
+                            <!-- LƯỢT THÍCH -->
+
+                            <span class="badge bg-light text-dark">
+
+                                <i class="fas fa-heart me-1"></i>
+
+                                @comment.LikeCount
+
+                                lượt thích
+
+                            </span>
+
+
+                            <!-- BÁO CÁO -->
+                            @if (comment.ReportCount > 0)
+                            {
+                                <span class="badge bg-danger">
+
+                                    <i class="fas fa-flag me-1"></i>
+
+                                    @comment.ReportCount
+
+                                    báo cáo
+
+                                </span>
+                            }
+
+
+                            <!-- XÓA BÀI VIẾT -->
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="openDeletePost('@comment.Id')"
+                                    title="Xóa bài viết">
+
+                                <i class="fas fa-trash"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <hr />
+
+
+                    <div class="post-content">
+
+                        @comment.Content
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+    }
+
+</div>
+
+
+<!-- =============================================================
+     CSRF
+     ============================================================= -->
+@Html.AntiForgeryToken()
+
+
+<!-- =============================================================
+     HỘP XÁC NHẬN
+     ============================================================= -->
+
+<div class="modal fade"
+     id="confirmModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="confirmModalTitle">
+
+                    Xác nhận hành động
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <p id="confirmModalMessage"
+                   class="mb-3">
+
+                    Bạn có chắc muốn thực hiện hành động này?
+
+                </p>
+
+
+                <div id="confirmModalWarning"
+                     class="warning-box d-none">
+
+                    <i class="fas fa-exclamation-triangle me-1"></i>
+
+                    Hành động này sẽ thay đổi dữ liệu trong hệ thống.
+
+                </div>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Hủy
+
+                </button>
+
+
+                <button type="button"
+                        class="btn btn-primary"
+                        id="confirmBtn">
+
+                    <i class="fas fa-check me-1"></i>
+
+                    Xác nhận
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     TOAST
+     ============================================================= -->
+
+<div class="toast-container-custom">
+
+    <div id="actionToast"
+         class="toast"
+         role="alert"
+         aria-live="assertive"
+         aria-atomic="true">
+
+        <div class="toast-header">
+
+            <i id="toastIcon"
+               class="fas fa-circle-check text-success me-2">
+            </i>
+
+            <strong class="me-auto"
+                    id="toastTitle">
+
+                Thông báo
+
+            </strong>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="toast"
+                    aria-label="Đóng">
+            </button>
+
+        </div>
+
+
+        <div class="toast-body"
+             id="toastMessage">
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <script>
+
+        // =========================================================
+        // TRẠNG THÁI XỬ LÝ
+        // =========================================================
+
+        let pendingAction = null;
+
+        let pendingActionButton = null;
+
+
+        // =========================================================
+        // HIỂN THỊ THÔNG BÁO
+        // =========================================================
+
+        function showToast(
+            message,
+            success = true
+        ) {
+
+            const toastElement =
+                document.getElementById(
+                    "actionToast"
+                );
+
+            const toastMessage =
+                document.getElementById(
+                    "toastMessage"
+                );
+
+            const toastTitle =
+                document.getElementById(
+                    "toastTitle"
+                );
+
+            const toastIcon =
+                document.getElementById(
+                    "toastIcon"
+                );
+
+
+            if (!toastElement ||
+                !toastMessage ||
+                !toastTitle ||
+                !toastIcon) {
+
+                return;
+
+            }
+
+
+            toastMessage.textContent =
+                message ||
+                "Đã hoàn tất thao tác.";
+
+
+            if (success) {
+
+                toastTitle.textContent =
+                    "Thành công";
+
+                toastIcon.className =
+                    "fas fa-circle-check text-success me-2";
+
+            }
+            else {
+
+                toastTitle.textContent =
+                    "Có lỗi";
+
+                toastIcon.className =
+                    "fas fa-circle-exclamation text-danger me-2";
+
+            }
+
+
+            bootstrap.Toast
+                .getOrCreateInstance(
+                    toastElement,
+                    {
+                        delay: 3000
+                    }
+                )
+                .show();
+
+        }
+
+
+        // =========================================================
+        // MỞ HỘP XÁC NHẬN
+        // =========================================================
+
+        function openConfirm(
+            url,
+            title,
+            message,
+            button = null,
+            danger = false
+        ) {
+
+            pendingAction = url;
+
+            pendingActionButton = button;
+
+
+            const modalElement =
+                document.getElementById(
+                    "confirmModal"
+                );
+
+            const titleElement =
+                document.getElementById(
+                    "confirmModalTitle"
+                );
+
+            const messageElement =
+                document.getElementById(
+                    "confirmModalMessage"
+                );
+
+            const warningElement =
+                document.getElementById(
+                    "confirmModalWarning"
+                );
+
+            const confirmButton =
+                document.getElementById(
+                    "confirmBtn"
+                );
+
+
+            if (!modalElement ||
+                !titleElement ||
+                !messageElement ||
+                !warningElement ||
+                !confirmButton) {
+
+                return;
+
+            }
+
+
+            titleElement.textContent =
+                title ||
+                "Xác nhận hành động";
+
+
+            messageElement.textContent =
+                message ||
+                "Bạn có chắc muốn thực hiện hành động này?";
+
+
+            warningElement.classList.toggle(
+                "d-none",
+                !danger
+            );
+
+
+            confirmButton.className =
+                danger
+                    ? "btn btn-danger"
+                    : "btn btn-primary";
+
+
+            confirmButton.innerHTML =
+                '<i class="fas fa-check me-1"></i> Xác nhận';
+
+
+            confirmButton.disabled = false;
+
+
+            bootstrap.Modal
+                .getOrCreateInstance(
+                    modalElement
+                )
+                .show();
+
+        }
+
+
+        // =========================================================
+        // THỰC HIỆN THAO TÁC
+        // =========================================================
+
+        async function executeAction() {
+
+            if (!pendingAction) {
+                return;
+            }
+
+
+            const tokenElement =
+                document.querySelector(
+                    'input[name="__RequestVerificationToken"]'
+                );
+
+
+            if (!tokenElement) {
+
+                showToast(
+                    "Không tìm thấy mã bảo mật.",
+                    false
+                );
+
+                return;
+
+            }
+
+
+            const confirmButton =
+                document.getElementById(
+                    "confirmBtn"
+                );
+
+
+            if (confirmButton) {
+
+                confirmButton.disabled = true;
+
+                confirmButton.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-1"></span>' +
+                    'Đang xử lý...';
+
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        pendingAction,
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "RequestVerificationToken":
+                                    tokenElement.value,
+
+                                "Accept":
+                                    "application/json"
+                            }
+                        }
+                    );
+
+
+                const contentType =
+                    response.headers.get(
+                        "content-type"
+                    ) || "";
+
+
+                let result = null;
+
+
+                if (
+                    contentType.includes(
+                        "application/json"
+                    )
+                ) {
+
+                    result =
+                        await response.json();
+
+                }
+                else {
+
+                    const text =
+                        await response.text();
+
+                    result = {
+                        success: response.ok,
+                        message: text
+                    };
+
+                }
+
+
+                if (
+                    !response.ok ||
+                    result?.success === false
+                ) {
+
+                    throw new Error(
+                        result?.message ||
+                        "Không thể thực hiện thao tác."
+                    );
+
+                }
+
+
+                const modalElement =
+                    document.getElementById(
+                        "confirmModal"
+                    );
+
+
+                if (modalElement) {
+
+                    bootstrap.Modal
+                        .getOrCreateInstance(
+                            modalElement
+                        )
+                        .hide();
+
+                }
+
+
+                showToast(
+                    result?.message ||
+                    "Đã thực hiện thao tác thành công."
+                );
+
+
+                setTimeout(
+                    function () {
+
+                        window.location.reload();
+
+                    },
+                    500
+                );
+
+            }
+            catch (error) {
+
+                console.error(
+                    "Lỗi xử lý chủ đề diễn đàn:",
+                    error
+                );
+
+
+                if (confirmButton) {
+
+                    confirmButton.disabled = false;
+
+                    confirmButton.innerHTML =
+                        '<i class="fas fa-check me-1"></i> Xác nhận';
+
+                }
+
+
+                if (pendingActionButton) {
+
+                    pendingActionButton.disabled =
+                        false;
+
+                    pendingActionButton.classList.remove(
+                        "loading"
+                    );
+
+                }
+
+
+                showToast(
+                    error?.message ||
+                    "Đã xảy ra lỗi.",
+                    false
+                );
+
+            }
+
+        }
+
+
+        // =========================================================
+        // NÚT XÁC NHẬN
+        // =========================================================
+
+        document
+            .getElementById("confirmBtn")
+            ?.addEventListener(
+                "click",
+                executeAction
+            );
+
+
+        // =========================================================
+        // GHIM / BỎ GHIM
+        // =========================================================
+
+        function togglePin(
+            id,
+            button
+        ) {
+
+            if (!id) {
+                return;
+            }
+
+
+            if (button) {
+
+                button.disabled = true;
+
+                button.classList.add(
+                    "loading"
+                );
+
+            }
+
+
+            openConfirm(
+                `/ForumTopicsAdmin/TogglePin/${encodeURIComponent(id)}`,
+
+                "Thay đổi trạng thái ghim",
+
+                "Bạn có chắc muốn thay đổi trạng thái ghim của chủ đề này?",
+
+                button,
+
+                false
+            );
+
+        }
+
+
+        // =========================================================
+        // KHÓA / MỞ KHÓA
+        // =========================================================
+
+        function toggleLock(
+            id,
+            button
+        ) {
+
+            if (!id) {
+                return;
+            }
+
+
+            if (button) {
+
+                button.disabled = true;
+
+                button.classList.add(
+                    "loading"
+                );
+
+            }
+
+
+            openConfirm(
+                `/ForumTopicsAdmin/ToggleLock/${encodeURIComponent(id)}`,
+
+                "Thay đổi trạng thái khóa",
+
+                "Bạn có chắc muốn thay đổi trạng thái khóa của chủ đề này?",
+
+                button,
+
+                false
+            );
+
+        }
+
+
+        // =========================================================
+        // XÓA CHỦ ĐỀ
+        // =========================================================
+
+        function openDeleteTopic(id) {
+
+            if (!id) {
+                return;
+            }
+
+
+            openConfirm(
+                `/ForumTopicsAdmin/SoftDelete/${encodeURIComponent(id)}`,
+
+                "Xóa chủ đề",
+
+                "Bạn có chắc muốn xóa mềm chủ đề này?",
+
+                null,
+
+                true
+            );
+
+        }
+
+
+        // =========================================================
+        // KHÔI PHỤC CHỦ ĐỀ
+        // =========================================================
+
+        function restoreTopic(
+            id,
+            button
+        ) {
+
+            if (!id) {
+                return;
+            }
+
+
+            if (button) {
+
+                button.disabled = true;
+
+                button.classList.add(
+                    "loading"
+                );
+
+            }
+
+
+            openConfirm(
+                `/ForumTopicsAdmin/Restore/${encodeURIComponent(id)}`,
+
+                "Khôi phục chủ đề",
+
+                "Bạn có chắc muốn khôi phục chủ đề này?",
+
+                button,
+
+                false
+            );
+
+        }
+
+
+        // =========================================================
+        // XÓA BÀI VIẾT / BÌNH LUẬN
+        // =========================================================
+
+        function openDeletePost(id) {
+
+            if (!id) {
+                return;
+            }
+
+
+            openConfirm(
+                `/ForumTopicsAdmin/DeletePost/${encodeURIComponent(id)}`,
+
+                "Xóa bài viết",
+
+                "Bạn có chắc muốn xóa bài viết này khỏi chủ đề?",
+
+                null,
+
+                true
+            );
+
+        }
+
+
+        // =========================================================
+        // ĐẶT LẠI TRẠNG THÁI HỘP XÁC NHẬN
+        // =========================================================
+
+        document
+            .getElementById("confirmModal")
+            ?.addEventListener(
+                "hidden.bs.modal",
+                function () {
+
+                    pendingAction = null;
+
+                    pendingActionButton = null;
+
+
+                    const confirmButton =
+                        document.getElementById(
+                            "confirmBtn"
+                        );
+
+
+                    if (confirmButton) {
+
+                        confirmButton.disabled =
+                            false;
+
+                        confirmButton.innerHTML =
+                            '<i class="fas fa-check me-1"></i> Xác nhận';
+
+                    }
+
+                }
+            );
+
+    </script>
+
+}

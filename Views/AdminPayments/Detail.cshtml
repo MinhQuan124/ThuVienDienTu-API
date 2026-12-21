@@ -1,0 +1,587 @@
+﻿@model ThuVienDienTuApi.Models.Payments.TopupOrder
+
+@{
+    ViewData["Title"] = "Chi tiết giao dịch nạp xu";
+
+    string statusClass =
+     Model.Status switch
+     {
+         "Pending" => "warning",
+         "Paid" => "success",
+         "Failed" => "danger",
+         "Expired" => "secondary",
+         "Credited" => "primary",
+         "Cancelled" => "dark",
+         _ => "dark"
+     };
+
+    string statusText =
+        Model.Status switch
+        {
+            "Pending" => "Chờ thanh toán",
+            "Paid" => "Đã thanh toán",
+            "Failed" => "Thanh toán thất bại",
+            "Expired" => "Đã hết hạn",
+            "Credited" => "Đã cộng xu",
+            "Cancelled" => "Đã hủy",
+            _ => Model.Status
+        };
+}
+
+<style>
+
+    .detail-card {
+        border: none;
+        border-radius: 16px;
+    }
+
+    .info-label {
+        font-size: 13px;
+        color: #6b7280;
+        margin-bottom: 4px;
+    }
+
+    .info-value {
+        font-size: 16px;
+        font-weight: 600;
+        color: #111827;
+    }
+
+    .section-title {
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .timeline {
+        border-left: 2px solid #e5e7eb;
+        padding-left: 18px;
+        margin-left: 8px;
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 24px;
+    }
+
+        .timeline-item::before {
+            content: "";
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #2563eb;
+            position: absolute;
+            left: -25px;
+            top: 4px;
+        }
+
+    .status-box {
+        border-radius: 12px;
+        padding: 10px 14px;
+        display: inline-block;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="mb-1">
+
+            <i class="fas fa-file-invoice-dollar me-2 text-primary"></i>
+            Chi tiết giao dịch nạp xu
+
+        </h2>
+
+        <div class="text-muted">
+
+            Theo dõi trạng thái và quá trình xử lý giao dịch nạp xu
+
+        </div>
+
+    </div>
+
+    <div class="d-flex gap-2">
+
+        <a asp-action="Orders"
+           class="btn btn-outline-secondary">
+
+            <i class="fas fa-arrow-left me-1"></i>
+            Quay lại danh sách
+
+        </a>
+
+        @if (Model.Status == "Paid")
+        {
+            <button type="button"
+                    class="btn btn-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#creditModal">
+
+                <i class="fas fa-coins me-1"></i>
+                Cộng xu thủ công
+
+            </button>
+        }
+
+    </div>
+
+</div>
+
+<div class="row">
+
+    <!-- ================= THÔNG TIN ================= -->
+
+    <div class="col-lg-8 mb-4">
+
+        <div class="card shadow-sm detail-card">
+
+            <div class="card-body">
+
+                <div class="section-title mb-4">
+
+                    <i class="fas fa-circle-info me-2 text-primary"></i>
+                    Thông tin giao dịch
+
+                </div>
+
+                <div class="row g-4">
+
+                    <!-- MÃ ĐƠN -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Mã giao dịch
+                        </div>
+
+                        <div class="info-value text-primary">
+
+                            @Model.OrderCode
+
+                        </div>
+
+                    </div>
+
+                    <!-- TRẠNG THÁI -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Trạng thái xử lý
+                        </div>
+
+                        <div>
+
+                            <span class="badge bg-@statusClass status-box">
+
+                                @statusText
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <!-- NGƯỜI DÙNG -->
+
+                    <div class="info-label">
+                        Người dùng
+                    </div>
+
+                    <div class="d-flex align-items-center">
+
+                        <div>
+
+                            <div class="fw-bold">
+
+                                @(Model.User?.FullName
+                                                                ?? "Không xác định")
+
+                            </div>
+
+                            <div class="text-muted small">
+
+                                @(Model.User?.Email
+                                                                ?? Model.UserId)
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- SỐ TIỀN -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Số tiền thanh toán
+                        </div>
+
+                        <div class="info-value text-success">
+
+                            @Model.Amount.ToString("N0") VNĐ
+
+                        </div>
+
+                    </div>
+
+                    <!-- XU -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Số xu nhận được
+                        </div>
+
+                        <div class="info-value">
+
+                            @Model.CoinAmount xu
+
+                        </div>
+
+                    </div>
+
+                    @if (Model.BonusCoin > 0)
+                    {
+                        <div class="col-md-6">
+
+                            <div class="info-label">
+                                Xu khuyến mãi
+                            </div>
+
+                            <div class="info-value text-success">
+
+                                +@Model.BonusCoin xu
+
+                            </div>
+
+                        </div>
+                    }
+
+                    <!-- NHÀ CUNG CẤP THANH TOÁN -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Nhà cung cấp thanh toán
+                        </div>
+
+                        <div class="info-value">
+
+                            @(string.IsNullOrWhiteSpace(Model.ProviderName)
+                                                        ? "Chưa xác định"
+                                                        : Model.ProviderName)
+
+                        </div>
+
+                    </div>
+
+                    <!-- BANK -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Mã giao dịch ngân hàng
+                        </div>
+
+                        <div class="info-value">
+
+                            @(string.IsNullOrWhiteSpace(Model.BankTransactionId)
+                                                        ? "---"
+                                                        : Model.BankTransactionId)
+
+                        </div>
+
+                    </div>
+
+                    <!-- CREATED -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Thời gian tạo giao dịch
+                        </div>
+
+                        <div class="info-value">
+
+                            @(Model.CreatedAt
+                                                        .ToLocalTime()
+                                                        .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Thời gian hết hạn
+                        </div>
+
+                        <div class="info-value">
+
+                            @(Model.ExpiredAt
+                                                        .ToLocalTime()
+                                                        .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                        </div>
+
+                    </div>
+
+                    <!-- PAID -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Thời gian xác nhận thanh toán
+                        </div>
+
+                        <div class="info-value">
+
+                            @(Model.PaidAt == null
+                                                        ? "---"
+                                                        : Model.PaidAt.Value
+                                                        .ToLocalTime()
+                                                        .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                        </div>
+
+                    </div>
+
+                    <!-- CREDIT -->
+
+                    <div class="col-md-6">
+
+                        <div class="info-label">
+                            Thời gian cộng xu
+                        </div>
+
+                        <div class="info-value">
+
+                            @(Model.CreditedAt == null
+                                                        ? "---"
+                                                        : Model.CreditedAt.Value
+                                                        .ToLocalTime()
+                                                        .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ================= LỊCH SỬ ================= -->
+
+    <div class="col-lg-4 mb-4">
+
+        <div class="card shadow-sm detail-card">
+
+            <div class="card-body">
+
+                <div class="section-title mb-4">
+
+                    <i class="fas fa-clock-rotate-left me-2 text-primary"></i>
+                    Nhật ký xử lý
+
+                </div>
+
+                <div class="timeline">
+
+                    <!-- TẠO -->
+
+                    <div class="timeline-item">
+
+                        <strong>
+                            Tạo đơn nạp xu
+                        </strong>
+
+                        <div class="text-muted small">
+
+                            @(Model.CreatedAt
+                                                        .ToLocalTime()
+                                                        .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                        </div>
+
+                    </div>
+
+                    <!-- THANH TOÁN -->
+                    @if (Model.PaidAt != null)
+                    {
+                        <div class="timeline-item">
+
+                            <strong>
+                                Xác nhận thanh toán
+                            </strong>
+
+                            <div class="text-muted small">
+
+                                @(Model.PaidAt.Value
+                                                            .ToLocalTime()
+                                                            .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                            </div>
+
+                        </div>
+                    }
+
+                    <!-- CREDIT -->
+                    @if (Model.CreditedAt != null)
+                    {
+                        <div class="timeline-item">
+
+                            <strong>
+                                Hoàn tất cộng xu
+                            </strong>
+
+                            <div class="text-muted small">
+
+                                @(Model.CreditedAt.Value
+                                                            .ToLocalTime()
+                                                            .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                            </div>
+
+                        </div>
+                    }
+
+                    @if (Model.Status == "Expired")
+                    {
+                        <div class="timeline-item">
+
+                            <strong>
+                                Giao dịch hết hạn
+                            </strong>
+
+                            <div class="text-muted small">
+
+                                @(Model.ExpiredAt
+                                                            .ToLocalTime()
+                                                            .ToString("dd/MM/yyyy HH:mm:ss"))
+
+                        </div>
+
+                        </div>
+                                        }
+                    @if (Model.Status == "Cancelled")
+                    {
+                        <div class="timeline-item">
+
+                            <strong>
+                                Giao dịch đã hủy
+                            </strong>
+
+                            <div class="text-muted small">
+
+                                Đơn thanh toán đã được hủy
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= MODAL ================= -->
+@if (Model.Status == "Paid")
+{
+    <div class="modal fade"
+         id="creditModal"
+         tabindex="-1">
+
+        <div class="modal-dialog">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+
+                        Xác nhận cộng xu
+
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p>
+
+                        Bạn có chắc muốn cộng:
+
+                        <strong>
+                            @Model.CoinAmount xu
+                        </strong>
+
+                        cho giao dịch này không?
+
+                    </p>
+
+                    <div class="text-muted small">
+
+                        Mã giao dịch:
+                        @Model.OrderCode
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+
+                        Hủy
+
+                    </button>
+
+                    <form asp-action="ManualCredit"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="orderCode"
+                               value="@Model.OrderCode" />
+
+                        <button type="submit"
+                                class="btn btn-success"
+                                onclick="this.disabled=true;this.form.submit();">
+
+                            <i class="fas fa-check me-1"></i>
+                            Xác nhận cộng xu
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+}

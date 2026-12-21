@@ -1,0 +1,226 @@
+﻿@* ===========================================================
+   Library Search Bar
+   Production UI - giữ nguyên ID/data-mode để tương thích JS hiện tại
+=========================================================== *@
+
+<div class="library-search-wrapper" id="librarySearchWrapper">
+
+    <input type="hidden" id="searchMode" name="mode" value="all" />
+
+    <div class="library-search" role="search">
+
+        <!-- SEARCH MODE -->
+        <div class="library-search-type">
+            <button type="button"
+                    id="searchTypeButton"
+                    class="library-search-type-button"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                    aria-controls="searchTypePopover">
+                <span class="library-search-type-copy">
+                    <span class="library-search-type-label">Tìm trong</span>
+                    <strong id="searchTypeText">Tìm nhanh</strong>
+                </span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+
+            <div id="searchTypePopover"
+                 class="library-search-dropdown"
+                 role="menu"
+                 aria-hidden="true">
+
+                <button type="button" class="search-type-item active"
+                        role="menuitemradio" aria-checked="true"
+                        data-mode="all"
+                        data-placeholder="Nhập tiêu đề, ISBN, tác giả...">
+                    <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+                    <span><strong>Tìm nhanh</strong><small>Tìm trên toàn bộ dữ liệu</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="title" data-placeholder="Nhập tên tài liệu...">
+                    <i class="bi bi-book" aria-hidden="true"></i>
+                    <span><strong>Nhan đề</strong><small>Tìm theo tên tài liệu</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="author" data-placeholder="Nhập tên tác giả...">
+                    <i class="bi bi-person" aria-hidden="true"></i>
+                    <span><strong>Tác giả</strong><small>Tìm theo tác giả</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="subject" data-placeholder="Nhập chủ đề...">
+                    <i class="bi bi-tags" aria-hidden="true"></i>
+                    <span><strong>Chủ đề</strong><small>Tìm theo chủ đề</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="keyword" data-placeholder="Nhập từ khóa...">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span><strong>Từ khóa</strong><small>Tìm theo từ khóa</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="isbn" data-placeholder="Nhập ISBN...">
+                    <i class="bi bi-upc" aria-hidden="true"></i>
+                    <span><strong>ISBN</strong><small>Tìm theo mã ISBN</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="accession" data-placeholder="Nhập số đăng ký cá biệt...">
+                    <i class="bi bi-123" aria-hidden="true"></i>
+                    <span><strong>Số ĐKCB</strong><small>Số đăng ký cá biệt</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="ddc" data-placeholder="Nhập mã DDC...">
+                    <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                    <span><strong>Phân loại DDC</strong><small>Dewey Decimal Classification</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="callnumber" data-placeholder="Nhập ký hiệu xếp giá...">
+                    <i class="bi bi-bookmark-star" aria-hidden="true"></i>
+                    <span><strong>Ký hiệu xếp giá</strong><small>Call Number</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="search-type-item"
+                        role="menuitemradio" aria-checked="false"
+                        data-mode="marc" data-placeholder="Tra cứu theo Tag hoặc nội dung MARC21...">
+                    <i class="bi bi-journal-richtext" aria-hidden="true"></i>
+                    <span><strong>MARC21</strong><small>Tra cứu biểu ghi thư mục</small></span>
+                    <i class="bi bi-check2 search-type-check" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- QUERY -->
+        <div class="library-search-input">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="librarySearchInput"
+                   type="search"
+                   class="form-control border-0"
+                   maxlength="250"
+                   autocomplete="off"
+                   autocapitalize="off"
+                   spellcheck="false"
+                   enterkeyhint="search"
+                   aria-label="Tìm kiếm tài liệu"
+                   aria-controls="librarySearchPanel"
+                   aria-autocomplete="list"
+                   placeholder="Nhập tên sách, tác giả, ISBN, mã ĐKCB..." />
+            
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="library-search-actions">
+            <button type="button"
+                    id="btnSearch"
+                    class="library-search-primary">
+                <span class="search-text">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Tìm kiếm</span>
+                </span>
+                <span id="searchSpinner"
+                      class="spinner-border spinner-border-sm d-none"
+                      role="status"
+                      aria-label="Đang tìm kiếm"></span>
+            </button>
+
+            <button type="button"
+                    id="btnAdvancedSearch"
+                    title="Tìm kiếm nâng cao"
+                    aria-label="Mở tìm kiếm nâng cao"
+                    aria-controls="advancedSearchCanvas"
+                    class="library-search-filter">
+                <i class="bi bi-sliders2" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- AUTOCOMPLETE / RECENT SEARCH -->
+    <div id="librarySearchPanel"
+         class="library-search-panel"
+         role="region"
+         aria-label="Gợi ý tìm kiếm"
+         aria-live="polite"
+         hidden>
+        <div class="library-search-panel-header">
+            <div id="searchPanelTitle" class="library-search-title">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                Tìm kiếm gần đây
+            </div>
+            <button type="button"
+                    id="btnClearHistory"
+                    class="btn btn-link btn-sm d-none">
+                Xóa lịch sử
+            </button>
+        </div>
+
+        <div id="searchPanelBody" class="library-search-body">
+            <div id="searchLoading" class="search-loading d-none" role="status">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>Đang tìm kiếm...</span>
+            </div>
+
+            <div id="searchSuggestionList" role="listbox"
+                 aria-label="Các gợi ý tìm kiếm"></div>
+
+            <div class="search-empty">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <p>Nhập tối thiểu 2 ký tự để bắt đầu tìm kiếm.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIVE SEARCH FILTERS -->
+    <div id="activeSearchFilters"
+         class="library-active-filters d-none"
+         aria-live="polite"></div>
+</div>
+
+<!-- ADVANCED SEARCH DRAWER -->
+<div class="offcanvas offcanvas-end"
+     aria-labelledby="advancedSearchTitle"
+     data-bs-scroll="true"
+     data-bs-backdrop="true"
+     tabindex="-1"
+     id="advancedSearchCanvas">
+
+    <div class="offcanvas-header">
+        <div>
+            <h5 id="advancedSearchTitle" class="mb-1">
+                <i class="bi bi-funnel me-2" aria-hidden="true"></i>
+                Tìm kiếm nâng cao
+            </h5>
+            <small class="text-muted">Kết hợp nhiều tiêu chí để thu hẹp kết quả</small>
+        </div>
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="offcanvas"
+                aria-label="Đóng"></button>
+    </div>
+
+    <div class="offcanvas-body">
+        @await Html.PartialAsync(
+            "~/Views/Shared/Components/SearchBar/_AdvancedSearchModal.cshtml")
+    </div>
+</div>

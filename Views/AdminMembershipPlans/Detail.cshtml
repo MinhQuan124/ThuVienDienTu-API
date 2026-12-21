@@ -1,0 +1,545 @@
+﻿@model ThuVienDienTuApi.Models.Membership.MembershipPlan
+
+@{
+    ViewData["Title"] = "Chi tiết gói thẻ";
+
+    var thoiHan =
+        Model.DurationDays switch
+        {
+            0 => "Không giới hạn",
+            1 => "1 ngày",
+            7 => "1 tuần",
+            30 => "1 tháng",
+            90 => "3 tháng",
+            365 => "1 năm",
+            _ => Model.DurationDays + " ngày"
+        };
+
+    var chuKyThuPhi =
+        Model.DurationDays switch
+        {
+            1 => "/ ngày",
+            7 => "/ tuần",
+            30 => "/ tháng",
+            90 => "/ quý",
+            365 => "/ năm",
+            _ => ""
+        };
+}
+
+@functions {
+    string V(int v) => v == 9999 ? "∞" : v.ToString();
+}
+
+<style>
+
+    .card-clean {
+        border: 1px solid #f1f1f1;
+        border-radius: 12px;
+    }
+
+    .stat {
+        text-align: center;
+        padding: 18px;
+        border: 1px solid #f0f0f0;
+        border-radius: 10px;
+        height: 100%;
+    }
+
+    .value {
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .desc {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .muted {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .level-badge {
+        margin-left: 6px;
+        font-size: 11px;
+    }
+
+    .meta-box {
+        background: #f9fafb;
+        border: 1px solid #f3f4f6;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+</style>
+
+<h2 class="mb-4">
+
+    <i class="fas fa-id-card me-2"></i>
+    Chi tiết gói thẻ
+
+</h2>
+
+<div class="row g-4">
+
+    <!-- TRÁI -->
+    <div class="col-lg-4">
+
+        <div class="card card-clean p-4">
+
+            <h5 class="mb-1">
+
+                @Model.Name
+
+                <span class="badge bg-dark level-badge">
+                    Bậc @Model.Rank
+                </span>
+
+            </h5>
+
+            <div class="muted mb-3">
+                @Model.PlanCode
+            </div>
+
+            <div class="mb-3">
+
+                <span class="badge fs-6"
+                      style="background:@Model.BadgeColor">
+
+                    @Model.Name
+
+                </span>
+
+            </div>
+
+            <!-- THÔNG TIN -->
+            <div class="meta-box mb-3">
+
+                <div class="mb-2">
+
+                    <div class="muted">
+                        Mức phí
+                    </div>
+
+                    <strong>
+                        @Model.Price.ToString("N0") xu
+                        @chuKyThuPhi
+                    </strong>
+
+                </div>
+
+                <div class="mb-2">
+
+                    <div class="muted">
+                        Thời hạn sử dụng
+                    </div>
+
+                    <strong>
+                        @thoiHan
+                    </strong>
+
+                </div>
+
+                <div class="mb-2">
+
+                    <div class="muted">
+                        Loại gói
+                    </div>
+
+                    @if (Model.Type == "Organization")
+                    {
+                        <span class="badge bg-primary">
+                            Tổ chức
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-light text-dark">
+                            Cá nhân
+                        </span>
+                    }
+
+                </div>
+
+                <div class="mb-2">
+
+                    <div class="muted">
+                        Thứ tự hiển thị
+                    </div>
+
+                    <strong>
+                        @Model.SortOrder
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <!-- TRẠNG THÁI -->
+            <div>
+
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">
+
+                        <i class="fas fa-check-circle me-1"></i>
+
+                        Đang áp dụng
+
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">
+
+                        <i class="fas fa-ban me-1"></i>
+
+                        Ngừng áp dụng
+
+                    </span>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- PHẢI -->
+    <div class="col-lg-8">
+
+        <!-- SÁCH ĐIỆN TỬ -->
+        <div class="card card-clean mb-4">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-book me-1"></i>
+                    Sách điện tử
+
+                </h6>
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @Model.MaxConcurrentReading
+                            </div>
+
+                            <div class="desc">
+                                sách đọc cùng lúc
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @V(Model.MaxBooksPerMonth)
+                            </div>
+
+                            <div class="desc">
+                                lượt mượn mỗi tháng
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @(Model.AllowVipBooks ? "Có" : "Không")
+                            </div>
+
+                            <div class="desc">
+                                tài liệu đặc biệt
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- MƯỢN -->
+        <div class="card card-clean mb-4">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-exchange-alt me-1"></i>
+                    Chính sách mượn
+
+                </h6>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @V(Model.MaxBorrowDays)
+                            </div>
+
+                            <div class="desc">
+                                số ngày mượn
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @V(Model.MaxReservations)
+                            </div>
+
+                            <div class="desc">
+                                lượt đặt trước
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- SÁCH GIẤY -->
+        <div class="card card-clean mb-4">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-box me-1"></i>
+                    Sách giấy
+
+                </h6>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @Model.MaxPhysicalBooks
+                            </div>
+
+                            <div class="desc">
+                                sách mượn cùng lúc
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @(Model.AllowPhysicalBooks ? "Có" : "Không")
+                            </div>
+
+                            <div class="desc">
+                                được phép mượn
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- CỘNG ĐỒNG -->
+        <div class="card card-clean mb-4">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-users me-1"></i>
+                    Cộng đồng
+
+                </h6>
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @V(Model.MaxFriends)
+                            </div>
+
+                            <div class="desc">
+                                số bạn bè
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @V(Model.MaxTopicsPerWeek)
+                            </div>
+
+                            <div class="desc">
+                                bài viết mỗi tuần
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @(Model.AllowGroupChat ? "Có" : "Không")
+                            </div>
+
+                            <div class="desc">
+                                trò chuyện nhóm
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- XU -->
+        <div class="card card-clean mb-4">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+
+                    <i class="fas fa-coins me-1"></i>
+                    Xu và quyền lợi
+
+                </h6>
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @V(Model.MonthlyCoins)
+                            </div>
+
+                            <div class="desc">
+                                xu hỗ trợ mỗi tháng
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @(Model.PrioritySupport ? "Có" : "Không")
+                            </div>
+
+                            <div class="desc">
+                                hỗ trợ ưu tiên
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat">
+
+                            <div class="value">
+                                @(Model.AllowExclusiveEvents ? "Có" : "Không")
+                            </div>
+
+                            <div class="desc">
+                                sự kiện riêng
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- NÚT -->
+        <div class="d-flex gap-2">
+
+            <a href="/AdminMembershipPlans"
+               class="btn btn-secondary">
+
+                <i class="fas fa-arrow-left me-1"></i>
+                Quay lại
+
+            </a>
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-primary">
+
+                <i class="fas fa-edit me-1"></i>
+                Chỉnh sửa
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>

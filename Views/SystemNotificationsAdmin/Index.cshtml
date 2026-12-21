@@ -1,0 +1,2013 @@
+﻿@using ThuVienDienTuApi.Models.Notifications
+@using ThuVienDienTuApi.Models.ViewModels.Notifications
+
+@model CreateNotificationVm
+
+@{
+    ViewData["Title"] = "Quản lý thông báo hệ thống";
+
+    var recent =
+        ViewBag.Recent as List<NotificationVm>
+        ?? new List<NotificationVm>();
+
+    TimeZoneInfo vietnamTimeZone;
+
+    try
+    {
+        vietnamTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+    }
+    catch
+    {
+        vietnamTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+    }
+}
+
+<style>
+
+    /* =========================================================
+           PAGE
+           ========================================================= */
+
+    .notification-page {
+        padding-bottom: 30px;
+    }
+
+    .notification-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .notification-page-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .notification-page-icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eef2ff;
+        color: #4f46e5;
+        font-size: 1.1rem;
+    }
+
+    .notification-page-title h1 {
+        margin: 0;
+        color: #111827;
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .notification-page-title p {
+        margin: 4px 0 0;
+        color: #6b7280;
+        font-size: .78rem;
+    }
+
+
+    /* =========================================================
+           CARD
+           ========================================================= */
+
+    .notification-card {
+        overflow: hidden;
+        margin-bottom: 20px;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, .05);
+    }
+
+    .notification-card-header {
+        padding: 18px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+        .notification-card-header h2 {
+            margin: 0;
+            color: #111827;
+            font-size: .98rem;
+            font-weight: 700;
+        }
+
+        .notification-card-header p {
+            margin: 4px 0 0;
+            color: #6b7280;
+            font-size: .76rem;
+        }
+
+    .notification-card-body {
+        padding: 20px;
+    }
+
+
+    /* =========================================================
+           FORM
+           ========================================================= */
+
+    .notification-form-label {
+        display: block;
+        margin-bottom: 6px;
+        color: #374151;
+        font-size: .78rem;
+        font-weight: 700;
+    }
+
+        .notification-form-label .required {
+            color: #dc2626;
+        }
+
+    .notification-form-control {
+        min-height: 40px;
+        border-color: #d1d5db;
+        border-radius: 8px;
+        font-size: .82rem;
+    }
+
+    textarea.notification-form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .notification-form-control:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .2rem rgba(99, 102, 241, .1);
+    }
+
+    .notification-form-help {
+        margin-top: 5px;
+        color: #9ca3af;
+        font-size: .7rem;
+    }
+
+    .notification-validation {
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .72rem;
+    }
+
+
+    /* =========================================================
+           RECIPIENT
+           ========================================================= */
+
+    .recipient-info-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border: 1px solid #e0e7ff;
+        border-radius: 8px;
+        background: #f8faff;
+        color: #4b5563;
+        font-size: .73rem;
+        line-height: 1.5;
+    }
+
+        .recipient-info-box i {
+            margin-top: 2px;
+            color: #4f46e5;
+        }
+
+    .recipient-citizen-wrapper {
+        display: none;
+    }
+
+        .recipient-citizen-wrapper.show {
+            display: block;
+        }
+
+
+    /* =========================================================
+           PRIORITY BADGES
+           ========================================================= */
+
+    .notification-priority {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        font-size: .69rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .notification-priority-normal {
+        background: #f3f4f6;
+        color: #4b5563;
+    }
+
+    .notification-priority-important {
+        background: #fff7ed;
+        color: #c2410c;
+    }
+
+    .notification-priority-critical {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+
+    /* =========================================================
+           RECIPIENT BADGE
+           ========================================================= */
+
+    .notification-recipient {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        font-size: .7rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .notification-recipient-reader {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .notification-recipient-staff {
+        background: #ecfdf5;
+        color: #047857;
+    }
+
+    .notification-recipient-admin {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    .notification-recipient-all {
+        background: #f5f3ff;
+        color: #6d28d9;
+    }
+
+    .notification-recipient-individual {
+        background: #fff7ed;
+        color: #c2410c;
+    }
+
+    .notification-recipient-default {
+        background: #f3f4f6;
+        color: #4b5563;
+    }
+
+
+    /* =========================================================
+           TABLE
+           ========================================================= */
+
+    .notification-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .notification-table {
+        min-width: 900px;
+        margin: 0;
+    }
+
+        .notification-table thead th {
+            padding: 12px 14px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f8fafc;
+            color: #6b7280;
+            font-size: .72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .notification-table tbody td {
+            padding: 13px 14px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #374151;
+            font-size: .78rem;
+            vertical-align: middle;
+        }
+
+        .notification-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .notification-table tbody tr:hover {
+            background: #fafafa;
+        }
+
+    .notification-title-cell {
+        max-width: 280px;
+    }
+
+    .notification-title {
+        display: block;
+        overflow: hidden;
+        color: #111827;
+        font-weight: 700;
+        line-height: 1.4;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .notification-content-preview {
+        display: block;
+        max-width: 280px;
+        margin-top: 3px;
+        overflow: hidden;
+        color: #9ca3af;
+        font-size: .7rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .notification-type {
+        display: inline-flex;
+        padding: 4px 7px;
+        border-radius: 6px;
+        background: #f3f4f6;
+        color: #4b5563;
+        font-family: Consolas, Monaco, monospace;
+        font-size: .66rem;
+        font-weight: 600;
+    }
+
+    .notification-time {
+        color: #6b7280;
+        font-size: .72rem;
+        white-space: nowrap;
+    }
+
+    .notification-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+        white-space: nowrap;
+    }
+
+        .notification-actions .btn {
+            min-width: 34px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+        }
+
+
+    /* =========================================================
+           EMPTY STATE
+           ========================================================= */
+
+    .notification-empty {
+        padding: 45px 20px;
+        text-align: center;
+    }
+
+    .notification-empty-icon {
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 12px;
+        border-radius: 50%;
+        background: #f3f4f6;
+        color: #9ca3af;
+        font-size: 1.1rem;
+    }
+
+    .notification-empty-title {
+        margin-bottom: 4px;
+        color: #374151;
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .notification-empty-text {
+        color: #9ca3af;
+        font-size: .76rem;
+    }
+
+
+    /* =========================================================
+           MODAL
+           ========================================================= */
+
+    .notification-modal .modal-content {
+        overflow: hidden;
+        border: 0;
+        border-radius: 14px;
+        box-shadow: 0 20px 45px rgba(15, 23, 42, .18);
+    }
+
+    .notification-modal .modal-header {
+        padding: 16px 18px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .notification-modal .modal-title {
+        color: #111827;
+        font-size: .95rem;
+        font-weight: 700;
+    }
+
+    .notification-modal .modal-body {
+        padding: 18px;
+    }
+
+    .notification-detail-row {
+        margin-bottom: 15px;
+    }
+
+    .notification-detail-label {
+        margin-bottom: 5px;
+        color: #6b7280;
+        font-size: .7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .notification-detail-value {
+        color: #374151;
+        font-size: .82rem;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .notification-detail-content {
+        padding: 12px;
+        border: 1px solid #e5e7eb;
+        border-radius: 9px;
+        background: #f8fafc;
+    }
+
+    .notification-modal .modal-footer {
+        padding: 12px 18px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+
+    /* =========================================================
+           TOAST / ALERT
+           ========================================================= */
+
+    .notification-alert {
+        border: 0;
+        border-radius: 10px;
+        font-size: .8rem;
+    }
+
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 767.98px) {
+
+        .notification-page-title h1 {
+            font-size: 1.1rem;
+        }
+
+        .notification-card-body {
+            padding: 15px;
+        }
+
+        .notification-page-icon {
+            width: 38px;
+            height: 38px;
+            flex-basis: 38px;
+        }
+
+        .notification-table {
+            min-width: 820px;
+        }
+    }
+
+</style>
+
+
+<div class="notification-page">
+
+    <!-- =========================================================
+         PAGE HEADER
+         ========================================================= -->
+
+    <div class="notification-page-header">
+
+        <div class="notification-page-title">
+
+            <div class="notification-page-icon">
+                <i class="fas fa-bell"></i>
+            </div>
+
+            <div>
+
+                <h1>
+                    Quản lý thông báo hệ thống
+                </h1>
+
+                <p>
+                    Gửi và quản lý thông báo tới bạn đọc, cán bộ và quản trị viên
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         ALERT
+         ========================================================= -->
+    @if (TempData["success"] != null)
+    {
+        <div class="alert alert-success notification-alert">
+            <i class="fas fa-check-circle me-2"></i>
+            @TempData["success"]
+        </div>
+    }
+
+
+    @if (TempData["error"] != null)
+    {
+        <div class="alert alert-danger notification-alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @TempData["error"]
+        </div>
+    }
+
+
+    <!-- =========================================================
+         CREATE NOTIFICATION
+         ========================================================= -->
+
+    <div class="notification-card">
+
+        <div class="notification-card-header">
+
+            <h2>
+                <i class="fas fa-paper-plane me-2 text-primary"></i>
+                Gửi thông báo
+            </h2>
+
+            <p>
+                Chọn đúng đối tượng nhận trước khi gửi thông báo.
+            </p>
+
+        </div>
+
+
+        <div class="notification-card-body">
+
+            <form method="post"
+                  asp-action="Send"
+                  novalidate>
+
+                @Html.AntiForgeryToken()
+
+
+                <!-- =================================================
+                     GENERAL VALIDATION
+                     ================================================= -->
+
+                <div asp-validation-summary="ModelOnly"
+                     class="notification-validation mb-3">
+                </div>
+
+
+                <div class="row g-3">
+
+                    <!-- =================================================
+                         RECIPIENT TYPE
+                         ================================================= -->
+
+                    <div class="col-lg-6">
+
+                        <label asp-for="RecipientType"
+                               class="notification-form-label">
+
+                            Đối tượng nhận
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <select asp-for="RecipientType"
+                                id="recipientType"
+                                class="form-select notification-form-control">
+
+                            <option value="reader">
+                                Bạn đọc
+                            </option>
+
+                            <option value="staff">
+                                Cán bộ thư viện
+                            </option>
+
+                            <option value="all">
+                                Tất cả bạn đọc + cán bộ
+                            </option>
+
+                            <option value="admin">
+                                Admin
+                            </option>
+
+                            <option value="individual">
+                                Người cụ thể
+                            </option>
+
+                        </select>
+
+
+                        <span asp-validation-for="RecipientType"
+                              class="notification-validation">
+                        </span>
+
+
+                        <div class="recipient-info-box">
+
+                            <i class="fas fa-info-circle"></i>
+
+                            <div id="recipientDescription">
+                                Thông báo sẽ được gửi tới các bạn đọc
+                                đang có tài khoản hoạt động và đã được duyệt.
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         NOTIFICATION TYPE
+                         ================================================= -->
+
+                    <div class="col-lg-3 col-md-6">
+
+                        <label asp-for="Type"
+                               class="notification-form-label">
+
+                            Loại thông báo
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <select asp-for="Type"
+                                class="form-select notification-form-control">
+
+                            <option value="SYSTEM">
+                                Hệ thống
+                            </option>
+
+                            <option value="MAINTENANCE">
+                                Bảo trì
+                            </option>
+
+                            <option value="LIBRARY">
+                                Thư viện
+                            </option>
+
+                            <option value="BOOK">
+                                Sách / Tài liệu
+                            </option>
+
+                            <option value="EVENT">
+                                Sự kiện
+                            </option>
+
+                            <option value="STAFF">
+                                Cán bộ
+                            </option>
+
+                            <option value="STAFF_TASK">
+                                Công việc cán bộ
+                            </option>
+
+                            <option value="ADMIN">
+                                Quản trị
+                            </option>
+
+                        </select>
+
+
+                        <span asp-validation-for="Type"
+                              class="notification-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         PRIORITY
+                         ================================================= -->
+
+                    <div class="col-lg-3 col-md-6">
+
+                        <label asp-for="Priority"
+                               class="notification-form-label">
+
+                            Mức độ ưu tiên
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <select asp-for="Priority"
+                                class="form-select notification-form-control">
+
+                            <option value="0">
+                                Bình thường
+                            </option>
+
+                            <option value="1">
+                                Quan trọng
+                            </option>
+
+                            <option value="2">
+                                Khẩn cấp
+                            </option>
+
+                        </select>
+
+
+                        <span asp-validation-for="Priority"
+                              class="notification-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         CITIZEN ID
+                         ================================================= -->
+
+                    <div id="citizenWrapper"
+                         class="col-lg-6 recipient-citizen-wrapper">
+
+                        <label asp-for="CitizenId"
+                               class="notification-form-label">
+
+                            CCCD người nhận
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <input asp-for="CitizenId"
+                               id="citizenId"
+                               class="form-control notification-form-control"
+                               maxlength="12"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               placeholder="Nhập số CCCD của người nhận" />
+
+
+                        <span asp-validation-for="CitizenId"
+                              class="notification-validation">
+                        </span>
+
+
+                        <div class="notification-form-help">
+                            Chỉ sử dụng khi chọn "Người cụ thể".
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         TITLE
+                         ================================================= -->
+
+                    <div class="col-12">
+
+                        <label asp-for="Title"
+                               class="notification-form-label">
+
+                            Tiêu đề
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <input asp-for="Title"
+                               class="form-control notification-form-control"
+                               maxlength="200"
+                               autocomplete="off"
+                               placeholder="Nhập tiêu đề thông báo..." />
+
+
+                        <span asp-validation-for="Title"
+                              class="notification-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         CONTENT
+                         ================================================= -->
+
+                    <div class="col-12">
+
+                        <label asp-for="Content"
+                               class="notification-form-label">
+
+                            Nội dung
+                            <span class="required">*</span>
+
+                        </label>
+
+
+                        <textarea asp-for="Content"
+                                  class="form-control notification-form-control"
+                                  rows="5"
+                                  maxlength="1000"
+                                  placeholder="Nhập nội dung thông báo..."></textarea>
+
+
+                        <span asp-validation-for="Content"
+                              class="notification-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         URL
+                         ================================================= -->
+
+                    <div class="col-lg-8">
+
+                        <label asp-for="Url"
+                               class="notification-form-label">
+
+                            Liên kết
+
+                        </label>
+
+
+                        <input asp-for="Url"
+                               class="form-control notification-form-control"
+                               maxlength="500"
+                               placeholder="/thong-bao hoặc https://..." />
+
+
+                        <div class="notification-form-help">
+                            Có thể để trống nếu thông báo không dẫn tới trang nào.
+                        </div>
+
+
+                        <span asp-validation-for="Url"
+                              class="notification-validation">
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         DEDUP KEY
+                         ================================================= -->
+
+                    <div class="col-lg-4">
+
+                        <label asp-for="DedupKey"
+                               class="notification-form-label">
+
+                            Mã chống gửi trùng
+
+                        </label>
+
+
+                        <input asp-for="DedupKey"
+                               class="form-control notification-form-control"
+                               maxlength="200"
+                               autocomplete="off"
+                               placeholder="Ví dụ: MAINTENANCE-20260923" />
+
+
+                        <div class="notification-form-help">
+                            Không bắt buộc. Dùng khi cần kiểm soát thông báo trùng.
+                        </div>
+
+
+                        <span asp-validation-for="DedupKey"
+                              class="notification-validation">
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =====================================================
+                     SUBMIT
+                     ===================================================== -->
+
+                <div class="d-flex justify-content-end mt-4">
+
+                    <button type="submit"
+                            class="btn btn-primary px-4">
+
+                        <i class="fas fa-paper-plane me-2"></i>
+
+                        Gửi thông báo
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         RECENT NOTIFICATIONS
+         ========================================================= -->
+
+    <div class="notification-card">
+
+        <div class="notification-card-header">
+
+            <h2>
+                <i class="fas fa-history me-2 text-primary"></i>
+                Thông báo gần đây
+            </h2>
+
+            <p>
+                Các lần gửi thông báo hệ thống gần nhất.
+            </p>
+
+        </div>
+
+
+        @if (recent.Count == 0)
+        {
+            <div class="notification-empty">
+
+                <div class="notification-empty-icon">
+
+                    <i class="fas fa-bell-slash"></i>
+
+                </div>
+
+                <div class="notification-empty-title">
+                    Chưa có thông báo
+                </div>
+
+                <div class="notification-empty-text">
+                    Chưa có thông báo hệ thống nào được gửi.
+                </div>
+
+            </div>
+        }
+        else
+        {
+            <div class="notification-table-wrapper">
+
+                <table class="table notification-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Thông báo
+                            </th>
+
+                            <th>
+                                Đối tượng nhận
+                            </th>
+
+                            <th>
+                                Loại
+                            </th>
+
+                            <th>
+                                Số người
+                            </th>
+
+                            <th>
+                                Ưu tiên
+                            </th>
+
+                            <th>
+                                Thời gian
+                            </th>
+
+                            <th class="text-end">
+                                Thao tác
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        @foreach (var n in recent)
+                        {
+                            var recipientClass =
+                            n.RecipientType switch
+                            {
+                                "reader" =>
+                                            "notification-recipient-reader",
+
+                                "staff" =>
+                                            "notification-recipient-staff",
+
+                                "admin" =>
+                                            "notification-recipient-admin",
+
+                                "all" =>
+                                            "notification-recipient-all",
+
+                                "individual" =>
+                                            "notification-recipient-individual",
+
+                                _ =>
+                                            "notification-recipient-default"
+                            };
+
+
+                            var recipientIcon =
+                            n.RecipientType switch
+                            {
+                                "reader" => "fa-user",
+
+                                "staff" => "fa-user-tie",
+
+                                "admin" => "fa-user-shield",
+
+                                "all" => "fa-users",
+
+                                "individual" => "fa-user",
+
+                                _ => "fa-users"
+                            };
+
+
+                            <tr>
+
+                                <!-- =====================================
+                                     TITLE
+                                     ===================================== -->
+
+                                <td class="notification-title-cell">
+
+                                    <span class="notification-title"
+                                          title="@n.Title">
+
+                                        @n.Title
+
+                                    </span>
+
+
+                                    <span class="notification-content-preview"
+                                          title="@n.Content">
+
+                                        @n.Content
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- =====================================
+                                     RECIPIENT
+                                     ===================================== -->
+
+                                <td>
+
+                                    <span class="notification-recipient @recipientClass">
+
+                                        <i class="fas @recipientIcon"></i>
+
+                                        @n.RecipientTypeText
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- =====================================
+                                     TYPE
+                                     ===================================== -->
+
+                                <td>
+
+                                    <span class="notification-type">
+
+                                        @n.Type
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- =====================================
+                                     TOTAL
+                                     ===================================== -->
+
+                                <td>
+
+                                    <strong>
+                                        @n.TotalSent.ToString("N0")
+                                    </strong>
+
+                                </td>
+
+
+                                <!-- =====================================
+                                     PRIORITY
+                                     ===================================== -->
+
+                                <td>
+
+                                    @if (n.Priority == 2)
+                                    {
+                                        <span class="notification-priority notification-priority-critical">
+
+                                            <i class="fas fa-exclamation-circle"></i>
+
+                                            Khẩn cấp
+
+                                        </span>
+                                    }
+                                    else if (n.Priority == 1)
+                                    {
+                                        <span class="notification-priority notification-priority-important">
+
+                                            <i class="fas fa-exclamation-triangle"></i>
+
+                                            Quan trọng
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="notification-priority notification-priority-normal">
+
+                                            Bình thường
+
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- =====================================
+                                     CREATED AT
+                                     ===================================== -->
+
+                                <td>
+
+                                    <span class="notification-time">
+                                        @{
+                                            var vietnamCreatedAt =
+                                            TimeZoneInfo.ConvertTimeFromUtc(
+                                            DateTime.SpecifyKind(
+                                            n.CreatedAt,
+                                            DateTimeKind.Utc),
+                                            vietnamTimeZone);
+                                        }
+
+                                        @vietnamCreatedAt.ToString(
+                                        "dd/MM/yyyy HH:mm")
+                            </span>
+
+                        </td>
+
+
+                        <!-- =====================================
+                             ACTIONS
+                             ===================================== -->
+
+                        <td>
+
+                            <div class="notification-actions">
+
+                                <!-- XEM -->
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary"
+                                        title="Xem chi tiết"
+                                        onclick="showDetail('@n.BatchId')">
+
+                                    <i class="fas fa-eye"></i>
+
+                                </button>
+
+
+                                <!-- SỬA -->
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-warning"
+                                        title="Sửa thông báo"
+                                        onclick="openEdit('@n.BatchId')">
+
+                                    <i class="fas fa-edit"></i>
+
+                                </button>
+
+
+                                <!-- XÓA -->
+
+                                <form method="post"
+                                      asp-action="DeleteGroup"
+                                      class="d-inline"
+                                      onsubmit="return confirmDeleteGroup();">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="batchId"
+                                           value="@n.BatchId" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger"
+                                            title="Xóa nhóm thông báo">
+
+                                        <i class="fas fa-trash-alt"></i>
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     DETAIL MODAL
+     ============================================================= -->
+
+<div class="modal fade notification-modal"
+     id="detailModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+
+                    <i class="fas fa-bell me-2 text-primary"></i>
+
+                    Chi tiết thông báo
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Tiêu đề
+                    </div>
+
+                    <div id="dTitle"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Đối tượng nhận
+                    </div>
+
+                    <div id="dRecipient"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Loại thông báo
+                    </div>
+
+                    <div id="dType"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Số người nhận
+                    </div>
+
+                    <div id="dTotalSent"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Mức độ ưu tiên
+                    </div>
+
+                    <div id="dPriority"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Nội dung
+                    </div>
+
+                    <div id="dContent"
+                         class="notification-detail-value notification-detail-content">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row">
+
+                    <div class="notification-detail-label">
+                        Liên kết
+                    </div>
+
+                    <div id="dUrl"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+
+                <div class="notification-detail-row mb-0">
+
+                    <div class="notification-detail-label">
+                        Thời gian gửi
+                    </div>
+
+                    <div id="dTime"
+                         class="notification-detail-value">
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        data-bs-dismiss="modal">
+
+                    Đóng
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     EDIT MODAL
+     ============================================================= -->
+
+<div class="modal fade notification-modal"
+     id="editModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <form method="post"
+                  asp-action="EditNotification">
+
+                @Html.AntiForgeryToken()
+
+
+                <input type="hidden"
+                       name="batchId"
+                       id="eBatchId" />
+
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+
+                        <i class="fas fa-edit me-2 text-warning"></i>
+
+                        Sửa thông báo
+
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng">
+                    </button>
+
+                </div>
+
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+
+                        <label for="eTitle"
+                               class="notification-form-label">
+
+                            Tiêu đề
+                            <span class="required">*</span>
+
+                        </label>
+
+                        <input type="text"
+                               name="newTitle"
+                               id="eTitle"
+                               class="form-control notification-form-control"
+                               maxlength="200"
+                               required />
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label for="eContent"
+                               class="notification-form-label">
+
+                            Nội dung
+                            <span class="required">*</span>
+
+                        </label>
+
+                        <textarea name="newContent"
+                                  id="eContent"
+                                  class="form-control notification-form-control"
+                                  rows="5"
+                                  maxlength="1000"
+                                  required></textarea>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label for="eUrl"
+                               class="notification-form-label">
+
+                            Liên kết
+
+                        </label>
+
+                        <input type="text"
+                               name="newUrl"
+                               id="eUrl"
+                               class="form-control notification-form-control"
+                               maxlength="500" />
+
+                    </div>
+
+
+                    <div>
+
+                        <label for="ePriority"
+                               class="notification-form-label">
+
+                            Mức độ ưu tiên
+
+                        </label>
+
+                        <select name="priority"
+                                id="ePriority"
+                                class="form-select notification-form-control">
+
+                            <option value="0">
+                                Bình thường
+                            </option>
+
+                            <option value="1">
+                                Quan trọng
+                            </option>
+
+                            <option value="2">
+                                Khẩn cấp
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+
+                        Hủy
+
+                    </button>
+
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        <i class="fas fa-save me-1"></i>
+
+                        Lưu thay đổi
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        // =========================================================
+        // RECIPIENT DESCRIPTION
+        // =========================================================
+
+        function updateRecipientDescription() {
+
+            const recipient =
+                document.getElementById("recipientType").value;
+
+            const description =
+                document.getElementById("recipientDescription");
+
+            const citizenWrapper =
+                document.getElementById("citizenWrapper");
+
+            const citizenInput =
+                document.getElementById("citizenId");
+
+
+            switch (recipient) {
+
+                case "reader":
+
+                    description.innerText =
+                        "Thông báo sẽ được gửi tới các bạn đọc " +
+                        "đang có tài khoản hoạt động và đã được duyệt.";
+
+                    citizenWrapper.classList.remove("show");
+
+                    citizenInput.value = "";
+
+                    break;
+
+
+                case "staff":
+
+                    description.innerText =
+                        "Thông báo sẽ được gửi tới các cán bộ thư viện " +
+                        "đang có tài khoản hoạt động và đã được duyệt.";
+
+                    citizenWrapper.classList.remove("show");
+
+                    citizenInput.value = "";
+
+                    break;
+
+
+                case "all":
+
+                    description.innerText =
+                        "Thông báo sẽ được gửi tới toàn bộ bạn đọc " +
+                        "và cán bộ đang hoạt động. Không bao gồm Admin.";
+
+                    citizenWrapper.classList.remove("show");
+
+                    citizenInput.value = "";
+
+                    break;
+
+
+                case "admin":
+
+                    description.innerText =
+                        "Thông báo sẽ được gửi tới các tài khoản Admin " +
+                        "đang hoạt động và đã được duyệt.";
+
+                    citizenWrapper.classList.remove("show");
+
+                    citizenInput.value = "";
+
+                    break;
+
+
+                case "individual":
+
+                    description.innerText =
+                        "Thông báo sẽ chỉ được gửi tới một người dùng " +
+                        "được xác định bằng số CCCD.";
+
+                    citizenWrapper.classList.add("show");
+
+                    break;
+
+
+                default:
+
+                    description.innerText =
+                        "Vui lòng chọn đối tượng nhận.";
+
+                    citizenWrapper.classList.remove("show");
+
+                    citizenInput.value = "";
+
+                    break;
+            }
+
+        }
+
+
+        // =========================================================
+        // LOAD DETAIL
+        // =========================================================
+
+        async function showDetail(batchId) {
+
+            if (!batchId) {
+                return;
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        '@Url.Action("Detail", "SystemNotificationsAdmin")'
+                        + '?batchId='
+                        + encodeURIComponent(batchId),
+                        {
+                            method: "GET",
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        }
+                    );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Không thể tải thông tin thông báo."
+                    );
+
+                }
+
+
+                const data =
+                    await response.json();
+
+
+                document.getElementById("dTitle").innerText =
+                    data.title ?? "";
+
+
+                document.getElementById("dRecipient").innerText =
+                    data.recipientTypeText ?? "";
+
+
+                document.getElementById("dType").innerText =
+                    data.type ?? "";
+
+
+                document.getElementById("dTotalSent").innerText =
+                    Number(data.totalSent ?? 0)
+                        .toLocaleString("vi-VN");
+
+
+                document.getElementById("dPriority").innerText =
+                    getPriorityText(data.priority);
+
+
+                document.getElementById("dContent").innerText =
+                    data.content ?? "";
+
+
+                document.getElementById("dUrl").innerText =
+                    data.url ?? "Không có";
+
+
+                document.getElementById("dTime").innerText =
+                    formatDateTime(data.createdAt);
+
+
+                const modalElement =
+                    document.getElementById("detailModal");
+
+
+                const modal =
+                    bootstrap.Modal.getOrCreateInstance(
+                        modalElement
+                    );
+
+
+                modal.show();
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                alert(
+                    "Không thể tải chi tiết thông báo."
+                );
+
+            }
+
+        }
+
+
+        // =========================================================
+        // OPEN EDIT
+        // =========================================================
+
+        async function openEdit(batchId) {
+
+            if (!batchId) {
+                return;
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        '@Url.Action("Detail", "SystemNotificationsAdmin")'
+                        + '?batchId='
+                        + encodeURIComponent(batchId),
+                        {
+                            method: "GET",
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        }
+                    );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Không thể tải thông tin thông báo."
+                    );
+
+                }
+
+
+                const data =
+                    await response.json();
+
+
+                document.getElementById("eBatchId").value =
+                    data.batchId ?? batchId;
+
+
+                document.getElementById("eTitle").value =
+                    data.title ?? "";
+
+
+                document.getElementById("eContent").value =
+                    data.content ?? "";
+
+
+                document.getElementById("eUrl").value =
+                    data.url ?? "";
+
+
+                document.getElementById("ePriority").value =
+                    data.priority ?? 0;
+
+
+                const modalElement =
+                    document.getElementById("editModal");
+
+
+                const modal =
+                    bootstrap.Modal.getOrCreateInstance(
+                        modalElement
+                    );
+
+
+                modal.show();
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                alert(
+                    "Không thể tải thông báo để chỉnh sửa."
+                );
+
+            }
+
+        }
+
+
+        // =========================================================
+        // PRIORITY TEXT
+        // =========================================================
+
+        function getPriorityText(priority) {
+
+            switch (Number(priority)) {
+
+                case 2:
+                    return "Khẩn cấp";
+
+                case 1:
+                    return "Quan trọng";
+
+                default:
+                    return "Bình thường";
+            }
+
+        }
+
+
+        // =========================================================
+        // DATE FORMAT - VIETNAM TIMEZONE
+        // =========================================================
+
+        function formatDateTime(value) {
+
+            if (!value) {
+                return "";
+            }
+
+
+            const date =
+                new Date(value);
+
+
+            if (Number.isNaN(date.getTime())) {
+                return value;
+            }
+
+
+            return new Intl.DateTimeFormat(
+                "vi-VN",
+                {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false
+                }
+            ).format(date);
+
+        }
+
+
+        // =========================================================
+        // DELETE CONFIRM
+        // =========================================================
+
+        function confirmDeleteGroup() {
+
+            return confirm(
+                "Bạn có chắc chắn muốn xóa toàn bộ nhóm thông báo này?\n\n" +
+                "Các thông báo sẽ được ẩn khỏi hệ thống quản trị " +
+                "nhưng không bị xóa vật lý khỏi cơ sở dữ liệu."
+            );
+
+        }
+
+
+        // =========================================================
+        // INIT
+        // =========================================================
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const recipientType =
+                    document.getElementById("recipientType");
+
+
+                if (recipientType) {
+
+                    recipientType.addEventListener(
+                        "change",
+                        updateRecipientDescription
+                    );
+
+
+                    updateRecipientDescription();
+
+                }
+
+
+                // -------------------------------------------------
+                // Chỉ cho phép nhập số vào CCCD
+                // -------------------------------------------------
+
+                const citizenInput =
+                    document.getElementById("citizenId");
+
+
+                if (citizenInput) {
+
+                    citizenInput.addEventListener(
+                        "input",
+                        function () {
+
+                            this.value =
+                                this.value
+                                    .replace(/\D/g, "")
+                                    .slice(0, 12);
+
+                        }
+                    );
+
+                }
+
+            }
+        );
+
+    </script>
+}

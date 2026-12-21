@@ -1,0 +1,214 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.RentalPlan>
+
+@{
+    ViewData["Title"] = "Gói thuê sách";
+}
+
+<h2 class="mb-4">Gói thuê sách</h2>
+
+@if (TempData["success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        @TempData["success"]
+
+        <a asp-action="Deleted" class="ms-3 fw-semibold">
+            Xem Thùng rác
+        </a>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert">
+        </button>
+    </div>
+}
+
+<div class="mb-3 d-flex gap-2">
+
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Thêm gói
+    </a>
+
+    <a asp-action="Deleted" class="btn btn-outline-secondary">
+        <i class="fas fa-trash"></i> Thùng rác
+    </a>
+
+</div>
+
+<table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Tên gói</th>
+            <th class="text-center">Coin</th>
+            <th class="text-center">Ngày</th>
+            <th class="text-center">Bonus</th>
+            <th class="text-center">Tổng ngày</th>
+            <th class="text-center">Sắp xếp</th>
+            <th class="text-center">Trạng thái</th>
+            <th width="140" class="text-center">Thao tác</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="8" class="text-center text-muted py-4">
+                    Không có gói thuê nào
+                </td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var p in Model)
+            {
+                var totalDays = p.Days + (p.BonusDays ?? 0);
+
+                <tr>
+                    <td>@p.Name</td>
+
+                    <td class="text-center">
+                        @p.Coins.ToString("N0")
+                    </td>
+
+                    <td class="text-center">@p.Days</td>
+
+                    <td class="text-center">
+                        @(p.BonusDays ?? 0)
+                    </td>
+
+                    <td class="text-center">
+                        <strong>@totalDays</strong>
+                    </td>
+
+                    <td class="text-center">@p.SortOrder</td>
+
+                    <!-- ⭐ Trạng thái -->
+                    <td class="text-center">
+                        @if (p.IsActive)
+                        {
+                            <span class="badge bg-success">
+                                Hoạt động
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                Đã ẩn
+                            </span>
+                        }
+                    </td>
+
+                    <td class="text-center">
+
+                        <!-- ✏️ Edit -->
+                        <a asp-action="Edit"
+                           asp-route-id="@p.Id"
+                           class="btn btn-sm btn-warning"
+                           title="Sửa">
+                            <i class="fas fa-edit"></i>
+                        </a>
+
+                        <!-- 🗑️ Delete -->
+                        <button class="btn btn-sm btn-danger"
+                                title="Chuyển vào thùng rác"
+                                onclick="openDeleteModal('@p.Id','@p.Name')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+
+                    </td>
+                </tr>
+            }
+        }
+
+    </tbody>
+</table>
+
+
+<!-- 🧨 MODAL XÓA -->
+
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Xác nhận chuyển vào Thùng rác
+                </h5>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Gói này sẽ được chuyển vào <b>Thùng rác</b>.<br />
+                Bạn có chắc muốn xóa:
+                <strong id="planName"></strong> ?
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Hủy
+                </button>
+
+                <form id="deleteForm" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <button class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Xóa
+                    </button>
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+
+    <script>
+        function openDeleteModal(id, name) {
+
+            document.getElementById("planName").textContent = name;
+
+            const form = document.getElementById("deleteForm");
+            form.action = "/RentalPlans/Delete/" + id;
+
+            const modal = new bootstrap.Modal(
+                document.getElementById("deleteModal")
+            );
+
+            modal.show();
+        }
+
+        // ⭐ Tooltip Bootstrap
+        const tooltipTriggerList = document.querySelectorAll('[title]');
+        tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
+
+        // ⭐ Tự ẩn thông báo sau 3.5 giây
+        setTimeout(() => {
+            const alert = document.querySelector(".alert");
+            if (alert) {
+                const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                bsAlert.close();
+            }
+        }, 3500);
+    </script>
+
+}
+
+
+<style>
+    thead th {
+        position: sticky;
+        top: 0;
+        background: #f8f9fa;
+        z-index: 2;
+    }
+</style>

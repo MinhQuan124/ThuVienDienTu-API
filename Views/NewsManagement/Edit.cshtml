@@ -1,0 +1,450 @@
+﻿
+@model ThuVienDienTuApi.Models.ViewModels.News.NewsArticleFormViewModel
+
+@{
+    ViewData["Title"] = "Sửa tin tức";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Sửa tin tức</h1>
+            <p class="text-muted mb-0">
+                Cập nhật nội dung, ảnh đại diện và thông tin xuất bản.
+            </p>
+        </div>
+
+        <a asp-controller="NewsManagement"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+            Quay lại danh sách
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-3 p-md-4">
+            <form id="newsArticleForm"
+                  asp-controller="NewsManagement"
+                  asp-action="Edit"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  enctype="multipart/form-data"
+                  autocomplete="off"
+                  novalidate>
+
+                @Html.AntiForgeryToken()
+                <input asp-for="Id" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger"
+                     role="alert"></div>
+
+                <partial name="_FormFields" model="Model" />
+
+                <hr class="my-4" />
+
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <a asp-controller="NewsManagement"
+                       asp-action="Index"
+                       class="btn btn-light border">
+                        Hủy
+                    </a>
+
+                    <button id="submitNewsButton"
+                            type="submit"
+                            class="btn btn-primary">
+                        <span id="submitNewsIcon">
+                            <i class="bi bi-save me-1" aria-hidden="true"></i>
+                        </span>
+                        <span id="submitNewsText">Lưu thay đổi</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            "use strict";
+
+            const form = document.getElementById("newsArticleForm");
+            const submitButton = document.getElementById("submitNewsButton");
+            const submitText = document.getElementById("submitNewsText");
+            const submitIcon = document.getElementById("submitNewsIcon");
+
+            if (!form || !submitButton) return;
+
+            let submitting = false;
+
+            const requiredFields = [
+                {
+                    name: "Title",
+                    message: "Vui lòng nhập tiêu đề tin tức."
+                },
+                {
+                    name: "CategoryId",
+                    message: "Vui lòng chọn chuyên mục."
+                }
+            ];
+
+            const lengthRules = [
+                ["Title", 300, "Tiêu đề không được vượt quá 300 ký tự."],
+                ["Slug", 350, "Slug không được vượt quá 350 ký tự."],
+                ["Summary", 1000, "Tóm tắt không được vượt quá 1.000 ký tự."],
+                ["MetaTitle", 300, "Tiêu đề SEO không được vượt quá 300 ký tự."],
+                ["MetaDescription", 500, "Mô tả SEO không được vượt quá 500 ký tự."]
+            ];
+
+            function getField(name) {
+                return form.querySelector(`[name="${name}"]`);
+            }
+
+            function getFieldError(name) {
+                return form.querySelector(`[data-valmsg-for="${name}"]`);
+            }
+
+            function setFieldError(name, message) {
+                const field = getField(name);
+                const error = getFieldError(name);
+
+                if (error) {
+                    error.textContent = message || "";
+                    error.classList.toggle(
+                        "field-validation-error",
+                        Boolean(message)
+                    );
+                    error.classList.toggle(
+                        "field-validation-valid",
+                        !message
+                    );
+                }
+
+                if (field) {
+                    field.classList.toggle("is-invalid", Boolean(message));
+                    field.setAttribute(
+                        "aria-invalid",
+                        message ? "true" : "false"
+                    );
+                }
+            }
+
+            function showContentError(message) {
+                const error = document.getElementById("contentEditorError");
+
+                if (error) {
+                    error.textContent = message;
+                    error.hidden = false;
+                }
+            }
+
+            function clearContentError() {
+                const error = document.getElementById("contentEditorError");
+
+                if (error) {
+                    error.textContent = "";
+                    error.hidden = true;
+                }
+            }
+
+            function focusField(field) {
+                if (!field) return;
+
+                const target = field.name === "Content"
+                    ? document.getElementById("newsContentEditor")
+                    : field;
+
+                target?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                if (field.name === "Content") {
+                    target?.querySelector(".ql-editor")?.focus();
+                } else {
+                    field.focus();
+                }
+            }
+
+            function syncEditorContent() {
+                if (typeof window.syncNewsContentEditor !== "function") {
+                    return false;
+                }
+
+                window.syncNewsContentEditor();
+                return true;
+            }
+
+            function getPlainText(html) {
+                const element = document.createElement("div");
+                element.innerHTML = html || "";
+
+                return (element.textContent || "")
+                    .replace(/\u00a0/g, " ")
+                    .trim();
+            }
+
+            function validateRequired() {
+                let valid = true;
+                let firstInvalid = null;
+
+                for (const rule of requiredFields) {
+                    const field = getField(rule.name);
+                    const value = String(field?.value || "").trim();
+
+                    if (!field || !value) {
+                        setFieldError(rule.name, rule.message);
+                        valid = false;
+                        firstInvalid ||= field;
+                    } else {
+                        setFieldError(rule.name, "");
+                    }
+                }
+
+                if (!valid) focusField(firstInvalid);
+                return valid;
+            }
+
+            function validateLengths() {
+                let valid = true;
+                let firstInvalid = null;
+
+                for (const [name, maxLength, message] of lengthRules) {
+                    const field = getField(name);
+                    if (!field) continue;
+
+                    const value = String(field.value || "");
+
+                    // Trường tùy chọn được để trống thì không báo lỗi.
+                    if (!value.trim()) {
+                        setFieldError(name, "");
+                        continue;
+                    }
+
+                    if (value.length > maxLength) {
+                        setFieldError(name, message);
+                        valid = false;
+                        firstInvalid ||= field;
+                    } else {
+                        setFieldError(name, "");
+                    }
+                }
+
+                if (!valid) focusField(firstInvalid);
+                return valid;
+            }
+
+            function validateContent() {
+                const content = getField("Content");
+
+                if (!content) {
+                    showContentError(
+                        "Không tìm thấy trường nội dung bài viết."
+                    );
+                    return false;
+                }
+
+                if (!getPlainText(content.value)) {
+                    showContentError(
+                        "Vui lòng nhập nội dung chi tiết."
+                    );
+                    focusField(content);
+                    return false;
+                }
+
+                clearContentError();
+                return true;
+            }
+
+            function validateThumbnail() {
+                const input = document.getElementById("ThumbnailFile");
+                const error = document.getElementById("thumbnailClientError");
+
+                // Không chọn ảnh mới là hợp lệ; ảnh hiện tại được giữ nguyên.
+                if (!input || !input.files || input.files.length === 0) {
+                    return true;
+                }
+
+                const file = input.files[0];
+                const allowedTypes = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                ];
+                const maxBytes = 5 * 1024 * 1024;
+
+                let message = "";
+
+                if (!allowedTypes.includes(file.type)) {
+                    message = "Vui lòng chọn ảnh JPG, PNG hoặc WebP.";
+                } else if (file.size <= 0 || file.size > maxBytes) {
+                    message = "Ảnh phải lớn hơn 0 byte và không vượt quá 5 MB.";
+                }
+
+                if (error) {
+                    error.textContent = message;
+                    error.hidden = !message;
+                }
+
+                input.classList.toggle("is-invalid", Boolean(message));
+
+                if (message) {
+                    focusField(input);
+                    return false;
+                }
+
+                return true;
+            }
+
+            function validateStatus() {
+                const field = getField("Status");
+                if (!field) return true;
+
+                const allowedStatuses = [
+                    "Draft",
+                    "Published",
+                    "Archived"
+                ];
+
+                if (!allowedStatuses.includes(field.value)) {
+                    setFieldError(
+                        "Status",
+                        "Trạng thái tin tức không hợp lệ."
+                    );
+                    focusField(field);
+                    return false;
+                }
+
+                setFieldError("Status", "");
+                return true;
+            }
+
+            form.addEventListener("submit", function (event) {
+                if (submitting) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!syncEditorContent()) {
+                    event.preventDefault();
+
+                    showContentError(
+                        "Trình soạn thảo chưa sẵn sàng. Vui lòng chờ tải xong hoặc tải lại trang."
+                    );
+
+                    document.getElementById("newsContentEditor")
+                        ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center"
+                        });
+
+                    return;
+                }
+
+                // Chỉ kiểm tra các quy tắc nghiệp vụ cần thiết.
+                const requiredValid = validateRequired();
+                const lengthsValid = validateLengths();
+                const contentValid = validateContent();
+                const thumbnailValid = validateThumbnail();
+                const statusValid = validateStatus();
+
+                if (
+                    !requiredValid ||
+                    !lengthsValid ||
+                    !contentValid ||
+                    !thumbnailValid ||
+                    !statusValid
+                ) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+
+                    if (window.Swal?.fire) {
+                        window.Swal.fire({
+                            icon: "warning",
+                            title: "Chưa thể lưu tin tức",
+                            text: "Vui lòng kiểm tra các trường được đánh dấu lỗi.",
+                            confirmButtonText: "Kiểm tra lại",
+                            confirmButtonColor: "#2563eb"
+                        });
+                    } else if (typeof window.toastError === "function") {
+                        window.toastError(
+                            "Vui lòng kiểm tra các trường được đánh dấu lỗi."
+                        );
+                    }
+
+                    return;
+                }
+
+                submitting = true;
+                submitButton.disabled = true;
+                submitButton.setAttribute("aria-busy", "true");
+
+                if (submitText) {
+                    submitText.textContent = "Đang lưu...";
+                }
+
+                if (submitIcon) {
+                    submitIcon.innerHTML =
+                        '<span class="spinner-border spinner-border-sm me-1" ' +
+                        'role="status" aria-hidden="true"></span>';
+                }
+            }, true);
+
+            // Chỉ xóa lỗi của trường đang sửa; không tự đánh lỗi trường tùy chọn trống.
+            for (const [name, maxLength] of lengthRules) {
+                const field = getField(name);
+                if (!field) continue;
+
+                field.addEventListener("input", function () {
+                    const value = String(field.value || "");
+
+                    if (!value.trim() || value.length <= maxLength) {
+                        setFieldError(name, "");
+                    }
+                });
+            }
+
+            for (const rule of requiredFields) {
+                const field = getField(rule.name);
+                if (!field) continue;
+
+                const eventName = field.tagName === "SELECT"
+                    ? "change"
+                    : "input";
+
+                field.addEventListener(eventName, function () {
+                    if (String(field.value || "").trim()) {
+                        setFieldError(rule.name, "");
+                    }
+                });
+            }
+
+            const thumbnailInput = document.getElementById("ThumbnailFile");
+            thumbnailInput?.addEventListener("change", function () {
+                const error = document.getElementById("thumbnailClientError");
+                if (error) {
+                    error.textContent = "";
+                    error.hidden = true;
+                }
+
+                thumbnailInput.classList.remove("is-invalid");
+            });
+
+            // Quill quản lý nội dung; lỗi được xóa khi người dùng sửa nội dung.
+            document.getElementById("newsContentEditor")
+                ?.addEventListener("input", clearContentError);
+
+            // Quill phát sinh text-change trên .ql-editor; dùng event delegation.
+            document.addEventListener("input", function (event) {
+                if (event.target.closest("#newsContentEditor")) {
+                    clearContentError();
+                }
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,515 @@
+﻿@model ThuVienDienTuApi.Models.Warehouse
+
+@{
+    ViewData["Title"] = "Thêm kho";
+}
+
+<style>
+    .warehouse-form-page {
+        padding: 24px 0 50px;
+    }
+
+    .warehouse-form-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: 22px;
+    }
+
+    .warehouse-form-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+        flex-shrink: 0;
+    }
+
+    .warehouse-form-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.4rem;
+        font-weight: 700;
+    }
+
+    .warehouse-form-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .85rem;
+    }
+
+    .warehouse-form-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 6px 25px rgba(15,23,42,.04);
+    }
+
+    .warehouse-form-body {
+        padding: 28px;
+    }
+
+    .warehouse-section-title {
+        margin: 0 0 20px;
+        color: #334155;
+        font-size: .98rem;
+        font-weight: 700;
+    }
+
+    .warehouse-section {
+        padding-bottom: 22px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+        .warehouse-section:last-of-type {
+            border-bottom: 0;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+    .warehouse-group {
+        margin-bottom: 19px;
+    }
+
+    .warehouse-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+
+    .required-mark {
+        color: #dc2626;
+    }
+
+    .warehouse-control {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        color: #1f2937;
+        font-size: .88rem;
+        outline: none;
+        background: #fff;
+    }
+
+        .warehouse-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+        }
+
+    textarea.warehouse-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .field-validation-error {
+        display: block;
+        margin-top: 5px;
+        color: #dc2626;
+        font-size: .76rem;
+    }
+
+    .validation-summary-errors {
+        padding: 12px 14px;
+        margin-bottom: 20px;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: .84rem;
+    }
+
+        .validation-summary-errors ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+    .warehouse-help {
+        display: block;
+        margin-top: 5px;
+        color: #64748b;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+    .warehouse-preview {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 12px 14px;
+        margin-top: 4px;
+        border: 1px dashed #bfdbfe;
+        border-radius: 9px;
+        background: #f8fbff;
+        color: #475569;
+        font-size: .82rem;
+    }
+
+    .warehouse-preview-code {
+        color: #1d4ed8;
+        font-weight: 700;
+        letter-spacing: .04em;
+        overflow-wrap: anywhere;
+    }
+
+    .warehouse-form-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 18px 28px;
+        background: #f8fafc;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .warehouse-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .84rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .warehouse-btn-save {
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+        .warehouse-btn-save:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+        }
+
+        .warehouse-btn-save:disabled {
+            opacity: .7;
+            cursor: not-allowed;
+        }
+
+    .warehouse-btn-cancel {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .warehouse-btn-cancel:hover {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+    @@media(max-width:768px) {
+        .warehouse-form-body {
+            padding: 20px;
+        }
+
+        .warehouse-form-footer {
+            padding: 16px 20px;
+        }
+    }
+
+    @@media(max-width:480px) {
+        .warehouse-form-footer {
+            flex-direction: column-reverse;
+        }
+
+        .warehouse-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="container-fluid warehouse-form-page">
+    <div class="warehouse-form-header">
+        <div class="warehouse-form-icon">
+            <i class="bi bi-building-add"></i>
+        </div>
+        <div>
+            <h1 class="warehouse-form-title">Thêm kho mới</h1>
+            <p class="warehouse-form-subtitle">
+                Khai báo thông tin kho và quy tắc cấp số đăng ký cá biệt cho tài liệu.
+            </p>
+        </div>
+    </div>
+
+    <div class="warehouse-form-card">
+        <form asp-controller="Warehouses"
+              asp-action="Create"
+              method="post"
+              id="createWarehouseForm">
+            @Html.AntiForgeryToken()
+
+            <div class="warehouse-form-body">
+                <div asp-validation-summary="ModelOnly"
+                     class="validation-summary-errors"
+                     role="alert"></div>
+
+                <section class="warehouse-section">
+                    <h2 class="warehouse-section-title">
+                        <i class="bi bi-info-circle text-primary me-1"></i>
+                        Thông tin kho
+                    </h2>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="warehouse-group">
+                                <label asp-for="Code" class="warehouse-label">
+                                    Mã kho <span class="required-mark">*</span>
+                                </label>
+                                <input asp-for="Code"
+                                       class="warehouse-control"
+                                       maxlength="50"
+                                       placeholder="Ví dụ: KHO-TL-01"
+                                       autocomplete="off"
+                                       autofocus />
+                                <span asp-validation-for="Code" class="field-validation-error"></span>
+                                <small class="warehouse-help">
+                                    Mã kho là duy nhất và được tự động chuyển thành chữ in hoa.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <div class="warehouse-group">
+                                <label asp-for="Name" class="warehouse-label">
+                                    Tên kho <span class="required-mark">*</span>
+                                </label>
+                                <input asp-for="Name"
+                                       class="warehouse-control"
+                                       maxlength="200"
+                                       placeholder="Nhập tên kho" />
+                                <span asp-validation-for="Name" class="field-validation-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="warehouse-group">
+                                <label asp-for="Location" class="warehouse-label">Vị trí lưu trữ</label>
+                                <input asp-for="Location"
+                                       class="warehouse-control"
+                                       maxlength="500"
+                                       placeholder="Ví dụ: Tầng 2, phòng lưu trữ số 01" />
+                                <span asp-validation-for="Location" class="field-validation-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="warehouse-group">
+                                <label asp-for="ManagerName" class="warehouse-label">Người phụ trách</label>
+                                <input asp-for="ManagerName"
+                                       class="warehouse-control"
+                                       maxlength="200"
+                                       placeholder="Nhập tên người phụ trách" />
+                                <span asp-validation-for="ManagerName" class="field-validation-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="warehouse-group mb-0">
+                                <label asp-for="Description" class="warehouse-label">Mô tả kho</label>
+                                <textarea asp-for="Description"
+                                          class="warehouse-control"
+                                          maxlength="1000"
+                                          rows="5"
+                                          placeholder="Mô tả chức năng, phạm vi và đặc điểm của kho..."></textarea>
+                                <span asp-validation-for="Description" class="field-validation-error"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="warehouse-section">
+                    <h2 class="warehouse-section-title">
+                        <i class="bi bi-upc-scan text-primary me-1"></i>
+                        Cấu hình số đăng ký cá biệt (ĐKCB)
+                    </h2>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Mỗi kho sử dụng một ký hiệu ĐKCB riêng. Hệ thống dùng ký hiệu và số thứ tự
+                        để tạo mã đăng ký cho đầu sách được gắn với kho. Đây là mã quản lý đầu sách,
+                        không phải mã bản sao sách vật lý.
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="warehouse-group">
+                                <label asp-for="AccessionPrefix" class="warehouse-label">
+                                    Ký hiệu ĐKCB <span class="required-mark">*</span>
+                                </label>
+                                <input asp-for="AccessionPrefix"
+                                       class="warehouse-control"
+                                       id="AccessionPrefix"
+                                       maxlength="12"
+                                       placeholder="Ví dụ: KPT"
+                                       autocomplete="off"
+                                       autocapitalize="characters"
+                                       spellcheck="false" />
+                                <span asp-validation-for="AccessionPrefix" class="field-validation-error"></span>
+                                <small class="warehouse-help">
+                                    Chỉ dùng chữ A-Z và số 0-9, tối đa 12 ký tự. Ký hiệu phải khác các kho khác.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="warehouse-group">
+                                <label asp-for="NextAccessionNumber" class="warehouse-label">
+                                    Số thứ tự bắt đầu <span class="required-mark">*</span>
+                                </label>
+                                <input asp-for="NextAccessionNumber"
+                                       class="warehouse-control"
+                                       type="number"
+                                       min="1"
+                                       step="1"
+                                       inputmode="numeric" />
+                                <span asp-validation-for="NextAccessionNumber" class="field-validation-error"></span>
+                                <small class="warehouse-help">
+                                    Số đầu tiên hệ thống sẽ sử dụng khi cấp ĐKCB.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="warehouse-group">
+                                <label asp-for="AccessionNumberLength" class="warehouse-label">
+                                    Độ dài phần số <span class="required-mark">*</span>
+                                </label>
+                                <input asp-for="AccessionNumberLength"
+                                       class="warehouse-control"
+                                       type="number"
+                                       min="4"
+                                       max="12"
+                                       step="1"
+                                       inputmode="numeric" />
+                                <span asp-validation-for="AccessionNumberLength" class="field-validation-error"></span>
+                                <small class="warehouse-help">
+                                    Từ 4 đến 12 chữ số; hệ thống tự thêm số 0 ở đầu.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="warehouse-preview">
+                                <span>Mã ĐKCB minh họa:</span>
+                                <span class="warehouse-preview-code" id="accessionPreview">KPT-000001</span>
+                            </div>
+                            <small class="warehouse-help">
+                                Ví dụ minh họa theo ký hiệu, số bắt đầu và độ dài đã nhập.
+                                Mã thực tế được cấp khi thực hiện chức năng gắn/cấp ĐKCB cho đầu sách.
+                            </small>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="alert alert-light border mb-0">
+                    <i class="bi bi-shield-check text-success me-1"></i>
+                    Kho được tạo ở trạng thái hoạt động. Bạn có thể ngừng hoạt động hoặc kích hoạt lại sau này.
+                </div>
+            </div>
+
+            <div class="warehouse-form-footer">
+                <a href="@Url.Action("Index", "Warehouses")"
+                   class="warehouse-btn warehouse-btn-cancel">
+                    <i class="bi bi-arrow-left"></i>
+                    Hủy
+                </a>
+
+                <button type="submit"
+                        class="warehouse-btn warehouse-btn-save"
+                        id="saveWarehouseButton">
+                    <i class="bi bi-check-lg"></i>
+                    Lưu kho
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+            const form = document.getElementById("createWarehouseForm");
+            const button = document.getElementById("saveWarehouseButton");
+
+            const codeInput = document.getElementById("Code");
+            const prefixInput = document.getElementById("AccessionPrefix");
+            const nextNumberInput = document.getElementById("NextAccessionNumber");
+            const lengthInput = document.getElementById("AccessionNumberLength");
+            const preview = document.getElementById("accessionPreview");
+
+            const normalizeUppercase = input => {
+                if (!input) return;
+                input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            };
+
+            if (codeInput) {
+                codeInput.addEventListener("input", () => {
+                    codeInput.value = codeInput.value.toUpperCase();
+                });
+            }
+
+            function updateAccessionPreview() {
+                const prefix = (prefixInput?.value || "KPT").toUpperCase();
+                const rawNumber = Number.parseInt(nextNumberInput?.value || "1", 10);
+                const rawLength = Number.parseInt(lengthInput?.value || "6", 10);
+
+                const number = Number.isFinite(rawNumber) && rawNumber > 0 ? rawNumber : 1;
+                const length = Number.isFinite(rawLength) && rawLength >= 1 && rawLength <= 12
+                    ? rawLength
+                    : 6;
+
+                if (preview) {
+                    preview.textContent = `${prefix || "KPT"}-${String(number).padStart(length, "0")}`;
+                }
+            }
+
+            if (prefixInput) {
+                prefixInput.addEventListener("input", () => {
+                    normalizeUppercase(prefixInput);
+                    updateAccessionPreview();
+                });
+            }
+
+            [nextNumberInput, lengthInput].forEach(input => {
+                if (input) {
+                    input.addEventListener("input", updateAccessionPreview);
+                    input.addEventListener("change", updateAccessionPreview);
+                }
+            });
+
+            updateAccessionPreview();
+
+            if (form) {
+                form.addEventListener("submit", event => {
+                    if (window.jQuery && typeof $(form).valid === "function" && !$(form).valid()) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    if (button) {
+                        button.disabled = true;
+                        button.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang lưu...';
+                    }
+                });
+            }
+        })();
+    </script>
+}

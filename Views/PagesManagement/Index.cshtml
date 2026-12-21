@@ -1,0 +1,1935 @@
+@{
+    ViewData["Title"] = "Quản lý nội dung tài liệu";
+}
+
+<div class="container-fluid document-content-page">
+
+    <!-- =========================================================
+         HEADER
+         ========================================================= -->
+    <div class="document-page-header">
+        <div class="document-page-heading">
+            <div class="document-page-icon">
+                <i class="bi bi-file-earmark-text-fill"></i>
+            </div>
+
+            <div class="min-w-0">
+                <div class="document-page-eyebrow">QUẢN LÝ NỘI DUNG</div>
+
+                <h1 class="document-page-title">
+                    Quản lý nội dung tài liệu
+                </h1>
+
+                <div class="document-page-book-title" title="@ViewBag.BookTitle">
+                    @ViewBag.BookTitle
+                </div>
+
+                <div class="document-page-meta">
+                    <span>
+                        <i class="bi bi-person"></i>
+                        @ViewBag.AuthorName
+                    </span>
+                    <span class="document-meta-separator">•</span>
+                    <span>
+                        <i class="bi bi-building"></i>
+                        @ViewBag.PublisherName
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="document-page-actions">
+            <a asp-controller="Books"
+               asp-action="Edit"
+               asp-route-id="@ViewBag.BookId"
+               class="btn btn-light document-action-btn">
+                <i class="bi bi-arrow-left"></i>
+                <span>Quay lại</span>
+            </a>
+
+            <input type="file"
+                   id="wordFile"
+                   accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                   hidden />
+
+            <button id="btnImportWord"
+                    type="button"
+                    class="btn btn-outline-primary document-action-btn">
+                <i class="bi bi-file-earmark-word"></i>
+                <span>Nhập Word</span>
+            </button>
+
+            <button id="btnAddPage"
+                    type="button"
+                    class="btn btn-primary document-action-btn">
+                <i class="bi bi-plus-lg"></i>
+                <span>Thêm trang</span>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         KPI
+         ========================================================= -->
+    <div class="document-kpi-grid">
+        <div class="document-kpi-card">
+            <div class="document-kpi-icon">
+                <i class="bi bi-files"></i>
+            </div>
+
+            <div class="document-kpi-content">
+                <div class="document-kpi-label">Tổng số trang</div>
+                <div id="totalPages" class="document-kpi-value">
+                    @ViewBag.TotalPages
+                </div>
+            </div>
+        </div>
+
+        <div class="document-kpi-card">
+            <div class="document-kpi-icon document-kpi-icon-page">
+                <i class="bi bi-file-text"></i>
+            </div>
+
+            <div class="document-kpi-content">
+                <div class="document-kpi-label">Trang đang chỉnh sửa</div>
+                <div id="currentPageKpi" class="document-kpi-value document-kpi-value-small">
+                    —
+                </div>
+            </div>
+        </div>
+
+        <div class="document-kpi-card document-kpi-status-card">
+            <div class="document-kpi-icon document-kpi-icon-status">
+                <i class="bi bi-cloud-check"></i>
+            </div>
+
+            <div class="document-kpi-content">
+                <div class="document-kpi-label">Trạng thái</div>
+                <div id="documentSaveStatus" class="document-kpi-status">
+                    Sẵn sàng
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         MAIN WORKSPACE
+         ========================================================= -->
+    <div class="document-workspace">
+
+        <!-- SIDEBAR -->
+        <aside class="document-pages-panel">
+            <div class="document-panel-header">
+                <div>
+                    <div class="document-panel-title">
+                        <i class="bi bi-list-ol"></i>
+                        Danh sách trang
+                    </div>
+                    <div class="document-panel-subtitle">
+                        Chọn trang để chỉnh sửa nội dung
+                    </div>
+                </div>
+
+                <span id="pageCountBadge" class="document-count-badge">
+                    @ViewBag.TotalPages
+                </span>
+            </div>
+
+            <div class="document-page-search">
+                <i class="bi bi-search"></i>
+                <input id="searchPage"
+                       type="search"
+                       autocomplete="off"
+                       placeholder="Tìm theo số trang hoặc tiêu đề..."
+                       aria-label="Tìm trang" />
+                <button id="clearPageSearch"
+                        type="button"
+                        class="document-search-clear d-none"
+                        aria-label="Xóa tìm kiếm">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div id="pagesLoading"
+                 class="document-pages-loading d-none">
+                <span class="spinner-border spinner-border-sm"></span>
+                Đang tải danh sách trang...
+            </div>
+
+            <div id="pagesEmpty"
+                 class="document-pages-empty d-none">
+                <div class="document-empty-icon">
+                    <i class="bi bi-file-earmark-x"></i>
+                </div>
+                <strong>Chưa có trang</strong>
+                <span>Hãy thêm trang hoặc nhập nội dung từ Word.</span>
+            </div>
+
+            <div id="pagesNoSearchResult"
+                 class="document-pages-empty d-none">
+                <div class="document-empty-icon">
+                    <i class="bi bi-search"></i>
+                </div>
+                <strong>Không tìm thấy trang</strong>
+                <span>Thử thay đổi từ khóa tìm kiếm.</span>
+            </div>
+
+            <div id="pagesList"
+                 class="document-pages-list"
+                 role="listbox"
+                 aria-label="Danh sách trang tài liệu">
+            </div>
+        </aside>
+
+
+        <!-- EDITOR -->
+        <section class="document-editor-panel">
+            <div class="document-editor-header">
+                <div class="document-editor-heading">
+                    <div class="document-editor-page-icon">
+                        <i class="bi bi-file-earmark-text"></i>
+                    </div>
+
+                    <div class="min-w-0">
+                        <div class="document-editor-overline">TRANG ĐANG CHỈNH SỬA</div>
+                        <h2 id="pageTitleHeader" class="document-editor-title">
+                            Chưa chọn trang
+                        </h2>
+                    </div>
+                </div>
+
+                <div class="document-editor-actions">
+                    <span id="saveStatus"
+                          class="document-save-status">
+                        <i class="bi bi-check-circle"></i>
+                        Chưa có thay đổi
+                    </span>
+
+                    <button id="btnDeletePage"
+                            type="button"
+                            class="btn btn-outline-danger document-editor-btn"
+                            disabled>
+                        <i class="bi bi-trash3"></i>
+                        <span>Xóa</span>
+                    </button>
+
+                    <button id="btnSavePage"
+                            type="button"
+                            class="btn btn-primary document-editor-btn"
+                            disabled>
+                        <i class="bi bi-save2"></i>
+                        <span>Lưu</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="document-editor-body">
+                <div id="editorEmptyState" class="document-editor-empty">
+                    <div class="document-editor-empty-icon">
+                        <i class="bi bi-file-earmark-richtext"></i>
+                    </div>
+                    <h3>Chưa chọn trang</h3>
+                    <p>
+                        Chọn một trang ở danh sách bên trái để bắt đầu chỉnh sửa nội dung.
+                    </p>
+                </div>
+
+                <div id="editorForm" class="d-none">
+                    <div class="document-title-field">
+                        <label for="pageTitle">
+                            Tiêu đề trang
+                        </label>
+                        <input id="pageTitle"
+                               class="form-control"
+                               maxlength="500"
+                               autocomplete="off"
+                               placeholder="Nhập tiêu đề trang..." />
+                    </div>
+
+                    <div class="document-editor-wrapper">
+                        <div id="pageContent" aria-label="Nội dung trang"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+
+<link rel="stylesheet" href="~/libs/quill/quill.snow.css" />
+<link rel="stylesheet" href="~/libs/quill/resize.css" />
+<script src="~/libs/quill/quill.js"></script>
+<script src="~/libs/quill/resize.js"></script>
+<script src="~/libs/sweetalert2/sweetalert2.all.min.js"></script>
+
+<script>
+    (() => {
+        "use strict";
+
+        const bookId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.BookId?.ToString()));
+
+        let currentPage = null;
+        let editor = null;
+        let pages = [];
+        let autoSaveTimer = null;
+        let isLoadingPage = false;
+        let isSaving = false;
+        let hasUnsavedChanges = false;
+        let initialized = false;
+
+        const elements = {};
+
+        function cacheElements() {
+            elements.totalPages = document.getElementById("totalPages");
+            elements.pageCountBadge = document.getElementById("pageCountBadge");
+            elements.currentPageKpi = document.getElementById("currentPageKpi");
+            elements.documentSaveStatus = document.getElementById("documentSaveStatus");
+            elements.pagesList = document.getElementById("pagesList");
+            elements.pagesLoading = document.getElementById("pagesLoading");
+            elements.pagesEmpty = document.getElementById("pagesEmpty");
+            elements.pagesNoSearchResult = document.getElementById("pagesNoSearchResult");
+            elements.searchPage = document.getElementById("searchPage");
+            elements.clearPageSearch = document.getElementById("clearPageSearch");
+            elements.pageTitleHeader = document.getElementById("pageTitleHeader");
+            elements.pageTitle = document.getElementById("pageTitle");
+            elements.pageContent = document.getElementById("pageContent");
+            elements.editorEmptyState = document.getElementById("editorEmptyState");
+            elements.editorForm = document.getElementById("editorForm");
+            elements.btnSavePage = document.getElementById("btnSavePage");
+            elements.btnDeletePage = document.getElementById("btnDeletePage");
+            elements.btnAddPage = document.getElementById("btnAddPage");
+            elements.btnImportWord = document.getElementById("btnImportWord");
+            elements.wordFile = document.getElementById("wordFile");
+            elements.saveStatus = document.getElementById("saveStatus");
+        }
+
+        function setPageCount(count) {
+            const value = Number(count) || 0;
+
+            if (elements.totalPages) {
+                elements.totalPages.textContent = value;
+            }
+
+            if (elements.pageCountBadge) {
+                elements.pageCountBadge.textContent = value;
+            }
+        }
+
+        function setDocumentStatus(type, text) {
+            if (!elements.documentSaveStatus) {
+                return;
+            }
+
+            elements.documentSaveStatus.className = "document-kpi-status";
+
+            if (type === "saving") {
+                elements.documentSaveStatus.classList.add("is-saving");
+                elements.documentSaveStatus.innerHTML =
+                    '<span class="spinner-border spinner-border-sm"></span> Đang lưu...';
+                return;
+            }
+
+            if (type === "saved") {
+                elements.documentSaveStatus.classList.add("is-saved");
+                elements.documentSaveStatus.innerHTML =
+                    '<i class="bi bi-cloud-check"></i> Đã lưu';
+                return;
+            }
+
+            if (type === "dirty") {
+                elements.documentSaveStatus.classList.add("is-dirty");
+                elements.documentSaveStatus.innerHTML =
+                    '<i class="bi bi-pencil"></i> Chưa lưu thay đổi';
+                return;
+            }
+
+            elements.documentSaveStatus.innerHTML =
+                '<i class="bi bi-check-circle"></i> ' + (text || "Sẵn sàng");
+        }
+
+        function setSaveStatus(text, type = "neutral") {
+            if (!elements.saveStatus) {
+                return;
+            }
+
+            elements.saveStatus.className = "document-save-status";
+
+            if (type === "saving") {
+                elements.saveStatus.classList.add("is-saving");
+                elements.saveStatus.innerHTML =
+                    '<span class="spinner-border spinner-border-sm"></span> Đang lưu...';
+                return;
+            }
+
+            if (type === "saved") {
+                elements.saveStatus.classList.add("is-saved");
+                elements.saveStatus.innerHTML =
+                    '<i class="bi bi-check-circle-fill"></i> ' + text;
+                return;
+            }
+
+            if (type === "dirty") {
+                elements.saveStatus.classList.add("is-dirty");
+                elements.saveStatus.innerHTML =
+                    '<i class="bi bi-circle-fill"></i> ' + text;
+                return;
+            }
+
+            elements.saveStatus.innerHTML =
+                '<i class="bi bi-check-circle"></i> ' + (text || "Chưa có thay đổi");
+        }
+
+        function setEditorEnabled(enabled) {
+            elements.btnSavePage.disabled = !enabled || isSaving;
+            elements.btnDeletePage.disabled = !enabled || isSaving;
+        }
+
+        function showEditorEmptyState() {
+            elements.editorEmptyState.classList.remove("d-none");
+            elements.editorForm.classList.add("d-none");
+            elements.pageTitleHeader.textContent = "Chưa chọn trang";
+            elements.currentPageKpi.textContent = "—";
+            setEditorEnabled(false);
+        }
+
+        function showEditorForm() {
+            elements.editorEmptyState.classList.add("d-none");
+            elements.editorForm.classList.remove("d-none");
+            setEditorEnabled(true);
+        }
+
+        async function parseResponse(response) {
+            const contentType = response.headers.get("content-type") || "";
+
+            if (contentType.includes("application/json")) {
+                return await response.json();
+            }
+
+            const text = await response.text();
+            return {
+                message: text || `Yêu cầu thất bại (${response.status}).`
+            };
+        }
+
+        async function request(url, options = {}) {
+            const response = await fetch(url, {
+                credentials: "same-origin",
+                ...options
+            });
+
+            const result = await parseResponse(response);
+
+            if (!response.ok) {
+                throw new Error(
+                    result?.message ||
+                    result?.error ||
+                    `Yêu cầu thất bại (${response.status}).`
+                );
+            }
+
+            return result;
+        }
+
+        function renderPages() {
+            const keyword = (elements.searchPage.value || "").trim().toLowerCase();
+
+            elements.pagesList.innerHTML = "";
+
+            const filteredPages = pages.filter(page => {
+                if (!keyword) {
+                    return true;
+                }
+
+                const pageNumber = String(page.pageNumber ?? "");
+                const title = String(page.title ?? "");
+
+                return (
+                    pageNumber.toLowerCase().includes(keyword) ||
+                    title.toLowerCase().includes(keyword)
+                );
+            });
+
+            elements.pagesEmpty.classList.toggle("d-none", pages.length !== 0);
+            elements.pagesNoSearchResult.classList.toggle(
+                "d-none",
+                pages.length === 0 || filteredPages.length !== 0
+            );
+
+            filteredPages.forEach(page => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "document-page-item";
+                button.dataset.pageNumber = String(page.pageNumber);
+                button.setAttribute("role", "option");
+                button.setAttribute(
+                    "aria-selected",
+                    String(page.pageNumber === currentPage)
+                );
+
+                if (page.pageNumber === currentPage) {
+                    button.classList.add("active");
+                }
+
+                const number = document.createElement("span");
+                number.className = "document-page-number";
+                number.textContent = page.pageNumber;
+
+                const content = document.createElement("span");
+                content.className = "document-page-item-content";
+
+                const title = document.createElement("span");
+                title.className = "document-page-item-title";
+                title.textContent = page.title?.trim() || "Chưa có tiêu đề";
+
+                const meta = document.createElement("span");
+                meta.className = "document-page-item-meta";
+                meta.textContent = `Trang ${page.pageNumber}`;
+
+                const arrow = document.createElement("i");
+                arrow.className = "bi bi-chevron-right document-page-item-arrow";
+
+                content.appendChild(title);
+                content.appendChild(meta);
+                button.appendChild(number);
+                button.appendChild(content);
+                button.appendChild(arrow);
+
+                button.addEventListener("click", () => selectPage(page.pageNumber));
+                elements.pagesList.appendChild(button);
+            });
+        }
+
+        async function loadPages(selectAfterLoad = true) {
+            elements.pagesLoading.classList.remove("d-none");
+            elements.pagesEmpty.classList.add("d-none");
+            elements.pagesNoSearchResult.classList.add("d-none");
+
+            try {
+                const result = await request(
+                    `/api/books/${encodeURIComponent(bookId)}/admin-pages`
+                );
+
+                pages = Array.isArray(result) ? result : [];
+                setPageCount(pages.length);
+                renderPages();
+
+                if (!pages.length) {
+                    showEditorEmptyState();
+                    return;
+                }
+
+                if (!selectAfterLoad) {
+                    return;
+                }
+
+                const existingPage = pages.find(
+                    page => page.pageNumber === currentPage
+                );
+
+                const pageToSelect = existingPage
+                    ? existingPage.pageNumber
+                    : pages[0].pageNumber;
+
+                await selectPage(pageToSelect, false);
+            }
+            catch (error) {
+                showEditorEmptyState();
+
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không thể tải nội dung",
+                    text: error.message || "Không tải được danh sách trang.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+            finally {
+                elements.pagesLoading.classList.add("d-none");
+            }
+        }
+
+        async function selectPage(pageNumber, updateList = true) {
+            if (!pageNumber) {
+                return;
+            }
+
+            if (isSaving) {
+                return;
+            }
+
+            clearTimeout(autoSaveTimer);
+            hasUnsavedChanges = false;
+            isLoadingPage = true;
+
+            elements.pageTitleHeader.textContent = `Đang tải trang ${pageNumber}...`;
+            setDocumentStatus("neutral", "Đang tải...");
+            setSaveStatus("Đang tải nội dung...");
+
+            try {
+                const page = await request(
+                    `/api/books/${encodeURIComponent(bookId)}/pages/${encodeURIComponent(pageNumber)}`
+                );
+
+                currentPage = page.pageNumber;
+
+                elements.pageTitleHeader.textContent = `Trang ${page.pageNumber}`;
+                elements.currentPageKpi.textContent = `Trang ${page.pageNumber}`;
+                elements.pageTitle.value = page.title ?? "";
+
+                editor.clipboard.dangerouslyPasteHTML(page.content ?? "", "silent");
+
+                showEditorForm();
+                setDocumentStatus("saved");
+                setSaveStatus("Chưa có thay đổi");
+
+                if (updateList) {
+                    renderPages();
+                } else {
+                    renderPages();
+                }
+
+                const activeButton = elements.pagesList.querySelector(
+                    `[data-page-number="${CSS.escape(String(page.pageNumber))}"]`
+                );
+
+                activeButton?.scrollIntoView({
+                    block: "nearest",
+                    behavior: "smooth"
+                });
+            }
+            catch (error) {
+                setDocumentStatus("neutral", "Có lỗi");
+                setSaveStatus("Không tải được trang");
+
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không thể tải trang",
+                    text: error.message || "Không tải được nội dung trang.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+            finally {
+                setTimeout(() => {
+                    isLoadingPage = false;
+                }, 100);
+            }
+        }
+
+        function markDirty() {
+            if (isLoadingPage || !currentPage) {
+                return;
+            }
+
+            hasUnsavedChanges = true;
+            setDocumentStatus("dirty");
+            setSaveStatus("Chưa lưu thay đổi", "dirty");
+
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                if (currentPage && hasUnsavedChanges && !isSaving) {
+                    savePage(false);
+                }
+            }, 3000);
+        }
+
+        async function savePage(showToast = true) {
+            if (!currentPage || !editor || isSaving) {
+                return false;
+            }
+
+            isSaving = true;
+            setEditorEnabled(true);
+            setDocumentStatus("saving");
+            setSaveStatus("Đang lưu...", "saving");
+
+            const title = elements.pageTitle.value.trim();
+            const content = editor.root.innerHTML;
+
+            try {
+                await request(
+                    `/api/books/${encodeURIComponent(bookId)}/admin-pages/${encodeURIComponent(currentPage)}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            title,
+                            content
+                        })
+                    }
+                );
+
+                hasUnsavedChanges = false;
+                setDocumentStatus("saved");
+
+                const savedPage = pages.find(
+                    page => page.pageNumber === currentPage
+                );
+
+                if (savedPage) {
+                    savedPage.title = title;
+                    renderPages();
+                }
+
+                const savedAt = new Date().toLocaleTimeString(
+                    "vi-VN",
+                    {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit"
+                    }
+                );
+
+                setSaveStatus(`Đã lưu lúc ${savedAt}`, "saved");
+
+                if (showToast) {
+                    await Swal.fire({
+                        toast: true,
+                        position: "top-end",
+                        icon: "success",
+                        title: "Đã lưu thành công",
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+                }
+
+                return true;
+            }
+            catch (error) {
+                setDocumentStatus("dirty");
+                setSaveStatus("Lưu thất bại — hãy thử lại", "dirty");
+
+                if (showToast) {
+                    await Swal.fire({
+                        icon: "error",
+                        title: "Không thể lưu",
+                        text: error.message || "Không thể lưu nội dung trang.",
+                        confirmButtonText: "Đóng"
+                    });
+                }
+
+                return false;
+            }
+            finally {
+                isSaving = false;
+                setEditorEnabled(true);
+            }
+        }
+
+        async function addPage() {
+            if (isSaving) {
+                return;
+            }
+
+            const nextPageNumber = pages.length
+                ? Math.max(...pages.map(x => Number(x.pageNumber) || 0)) + 1
+                : 1;
+
+            const btn = elements.btnAddPage;
+            const originalHtml = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML =
+                '<span class="spinner-border spinner-border-sm"></span><span>Đang tạo...</span>';
+
+            try {
+                await request(
+                    `/api/books/${encodeURIComponent(bookId)}/admin-pages`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            pageNumber: nextPageNumber,
+                            title: "",
+                            content: ""
+                        })
+                    }
+                );
+
+                await loadPages(false);
+
+                const createdPage = pages.find(
+                    page => Number(page.pageNumber) === nextPageNumber
+                );
+
+                if (createdPage) {
+                    await selectPage(createdPage.pageNumber);
+                }
+
+                await Swal.fire({
+                    toast: true,
+                    position: "top-end",
+                    icon: "success",
+                    title: `Đã tạo trang ${nextPageNumber}`,
+                    timer: 1600,
+                    showConfirmButton: false
+                });
+            }
+            catch (error) {
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không thể tạo trang",
+                    text: error.message || "Tạo trang thất bại.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+            finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function deletePage() {
+            if (!currentPage || isSaving) {
+                return;
+            }
+
+            const pageNumber = currentPage;
+
+            if (hasUnsavedChanges) {
+                const saveFirst = await Swal.fire({
+                    icon: "warning",
+                    title: "Trang đang có thay đổi chưa lưu",
+                    text: "Bạn muốn lưu trước khi xóa trang này không?",
+                    showCancelButton: true,
+                    showDenyButton: true,
+                    confirmButtonText: "Lưu và xóa",
+                    denyButtonText: "Xóa luôn",
+                    cancelButtonText: "Hủy",
+                    reverseButtons: true
+                });
+
+                if (saveFirst.isDismissed) {
+                    return;
+                }
+
+                if (saveFirst.isConfirmed) {
+                    const saved = await savePage(false);
+                    if (!saved) {
+                        return;
+                    }
+                }
+            }
+            else {
+                const confirmed = await Swal.fire({
+                    icon: "warning",
+                    title: `Xóa trang ${pageNumber}?`,
+                    text: "Nội dung của trang sẽ bị xóa và không thể hoàn tác.",
+                    showCancelButton: true,
+                    confirmButtonText: "Xóa trang",
+                    cancelButtonText: "Hủy",
+                    confirmButtonColor: "#dc3545",
+                    reverseButtons: true
+                });
+
+                if (!confirmed.isConfirmed) {
+                    return;
+                }
+            }
+
+            const btn = elements.btnDeletePage;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML =
+                '<span class="spinner-border spinner-border-sm"></span><span>Đang xóa...</span>';
+
+            try {
+                await request(
+                    `/api/books/${encodeURIComponent(bookId)}/admin-pages/${encodeURIComponent(pageNumber)}`,
+                    {
+                        method: "DELETE"
+                    }
+                );
+
+                currentPage = null;
+                hasUnsavedChanges = false;
+
+                await loadPages();
+
+                if (!pages.length) {
+                    showEditorEmptyState();
+                }
+
+                await Swal.fire({
+                    toast: true,
+                    position: "top-end",
+                    icon: "success",
+                    title: `Đã xóa trang ${pageNumber}`,
+                    timer: 1800,
+                    showConfirmButton: false
+                });
+            }
+            catch (error) {
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không thể xóa trang",
+                    text: error.message || "Xóa trang thất bại.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+            finally {
+                btn.disabled = !currentPage;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function importWord(file) {
+            if (!file) {
+                return;
+            }
+
+            const fileName = file.name || "";
+            const extension = fileName.toLowerCase().split(".").pop();
+
+            if (extension !== "docx") {
+                await Swal.fire({
+                    icon: "warning",
+                    title: "Định dạng không hợp lệ",
+                    text: "Vui lòng chọn tệp Word định dạng .docx.",
+                    confirmButtonText: "Đóng"
+                });
+
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const btn = elements.btnImportWord;
+            const originalHtml = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML =
+                '<span class="spinner-border spinner-border-sm"></span><span>Đang nhập...</span>';
+
+            try {
+                const response = await fetch(
+                    `/api/books/${encodeURIComponent(bookId)}/admin-pages/import-word`,
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        body: formData
+                    }
+                );
+
+                const result = await parseResponse(response);
+
+                if (!response.ok) {
+                    throw new Error(
+                        result?.message ||
+                        result?.error ||
+                        "Nhập Word thất bại."
+                    );
+                }
+
+                currentPage = null;
+                hasUnsavedChanges = false;
+
+                await loadPages();
+
+                await Swal.fire({
+                    icon: "success",
+                    title: "Nhập Word thành công",
+                    text: result?.message || "Nội dung Word đã được nhập vào tài liệu.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+            catch (error) {
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không thể nhập Word",
+                    text: error.message || "Đã xảy ra lỗi khi nhập Word.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+            finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                elements.wordFile.value = "";
+            }
+        }
+
+        function bindEvents() {
+            elements.btnAddPage.addEventListener("click", addPage);
+            elements.btnDeletePage.addEventListener("click", deletePage);
+
+            elements.btnSavePage.addEventListener("click", () => {
+                savePage(true);
+            });
+
+            elements.btnImportWord.addEventListener("click", () => {
+                elements.wordFile.click();
+            });
+
+            elements.wordFile.addEventListener("change", () => {
+                const file = elements.wordFile.files?.[0];
+                importWord(file);
+            });
+
+            elements.searchPage.addEventListener("input", () => {
+                const hasKeyword = Boolean(elements.searchPage.value.trim());
+                elements.clearPageSearch.classList.toggle("d-none", !hasKeyword);
+                renderPages();
+            });
+
+            elements.clearPageSearch.addEventListener("click", () => {
+                elements.searchPage.value = "";
+                elements.clearPageSearch.classList.add("d-none");
+                renderPages();
+                elements.searchPage.focus();
+            });
+
+            elements.pageTitle.addEventListener("input", markDirty);
+
+            window.addEventListener("beforeunload", event => {
+                if (!hasUnsavedChanges) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.returnValue = "";
+            });
+        }
+
+        async function initialize() {
+            if (initialized) {
+                return;
+            }
+
+            initialized = true;
+            cacheElements();
+            bindEvents();
+            showEditorEmptyState();
+
+            if (!bookId) {
+                await Swal.fire({
+                    icon: "error",
+                    title: "Thiếu mã tài liệu",
+                    text: "Không xác định được tài liệu cần chỉnh sửa.",
+                    confirmButtonText: "Đóng"
+                });
+                return;
+            }
+
+            try {
+                if (typeof Quill === "undefined") {
+                    throw new Error("Không tải được Quill. Kiểm tra thư mục wwwroot/libs/quill.");
+                }
+
+                editor = new Quill(elements.pageContent, {
+                    theme: "snow",
+                    placeholder: "Nhập nội dung trang...",
+                    modules: {
+                        // Hỗ trợ kéo góc để thay đổi kích thước ảnh trong nội dung trang.
+                        // resize.js phải được nạp sau quill.js.
+                        resize: {
+                            modules: ["DisplaySize", "Toolbar", "Resize", "Keyboard"],
+                            parchment: {
+                                image: {
+                                    attribute: ["width"],
+                                    limit: { minWidth: 100 }
+                                }
+                            }
+                        },
+                        toolbar: [
+                            [{ header: [1, 2, 3, false] }],
+                            ["bold", "italic", "underline", "strike"],
+                            [{ list: "ordered" }, { list: "bullet" }],
+                            [{ indent: "-1" }, { indent: "+1" }],
+                            [{ align: [] }],
+                            ["blockquote", "code-block"],
+                            ["link", "image"],
+                            [{ color: [] }, { background: [] }],
+                            ["clean"]
+                        ]
+                    }
+                });
+
+                editor.on("text-change", () => {
+                    markDirty();
+                });
+
+                await loadPages();
+            }
+            catch (error) {
+                await Swal.fire({
+                    icon: "error",
+                    title: "Không thể khởi tạo trình soạn thảo",
+                    text: error.message || "Không thể khởi tạo Quill.",
+                    confirmButtonText: "Đóng"
+                });
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initialize, { once: true });
+        }
+        else {
+            initialize();
+        }
+    })();
+</script>
+
+<style>
+    /* =========================================================
+                   PRODUCTION UI - DOCUMENT CONTENT MANAGEMENT
+                   ========================================================= */
+
+    /* Ảnh trong Quill luôn nằm gọn trong vùng soạn thảo; có thể resize bằng plugin. */
+    #pageContent .ql-editor img {
+        max-width: 100%;
+        height: auto;
+        cursor: pointer;
+    }
+
+    #pageContent .ql-editor {
+        overflow-wrap: anywhere;
+    }
+
+    .document-content-page {
+        --doc-primary: #0d6efd;
+        --doc-primary-dark: #0a58ca;
+        --doc-success: #198754;
+        --doc-danger: #dc3545;
+        --doc-text: #1f2937;
+        --doc-muted: #64748b;
+        --doc-border: #e2e8f0;
+        --doc-surface: #ffffff;
+        --doc-surface-soft: #f8fafc;
+        --doc-shadow: 0 6px 24px rgba(15, 23, 42, .06);
+        padding-bottom: 28px;
+    }
+
+    /* HEADER */
+
+    .document-page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 22px;
+        padding: 20px 22px;
+        background: var(--doc-surface);
+        border: 1px solid var(--doc-border);
+        border-radius: 16px;
+        box-shadow: var(--doc-shadow);
+    }
+
+    .document-page-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .document-page-icon {
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        background: #eaf2ff;
+        color: var(--doc-primary);
+        font-size: 21px;
+    }
+
+    .document-page-eyebrow,
+    .document-editor-overline {
+        color: #94a3b8;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .document-page-title {
+        margin: 2px 0 3px;
+        color: var(--doc-text);
+        font-size: 22px;
+        font-weight: 750;
+        line-height: 1.3;
+    }
+
+    .document-page-book-title {
+        max-width: 850px;
+        overflow: hidden;
+        color: #475569;
+        font-size: 14px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .document-page-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+        margin-top: 6px;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+        .document-page-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .document-page-meta i {
+            color: #94a3b8;
+        }
+
+    .document-meta-separator {
+        color: #cbd5e1;
+    }
+
+    .document-page-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .document-action-btn {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+    .document-page-actions .btn-light {
+        border: 1px solid #dbe3ec;
+        color: #475569;
+    }
+
+    /* KPI */
+
+    .document-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .document-kpi-card {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-height: 82px;
+        padding: 15px 17px;
+        background: var(--doc-surface);
+        border: 1px solid var(--doc-border);
+        border-radius: 14px;
+        box-shadow: var(--doc-shadow);
+    }
+
+    .document-kpi-icon {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: #eaf2ff;
+        color: var(--doc-primary);
+        font-size: 18px;
+    }
+
+    .document-kpi-icon-page {
+        background: #eefaf4;
+        color: var(--doc-success);
+    }
+
+    .document-kpi-icon-status {
+        background: #f3efff;
+        color: #6f42c1;
+    }
+
+    .document-kpi-label {
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .document-kpi-value {
+        margin-top: 2px;
+        color: var(--doc-text);
+        font-size: 25px;
+        font-weight: 750;
+        line-height: 1.15;
+    }
+
+    .document-kpi-value-small {
+        font-size: 18px;
+    }
+
+    .document-kpi-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+        color: #198754;
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+        .document-kpi-status.is-saving,
+        .document-kpi-status.is-dirty {
+            color: #b7791f;
+        }
+
+        .document-kpi-status.is-saved {
+            color: #198754;
+        }
+
+    /* WORKSPACE */
+
+    .document-workspace {
+        display: grid;
+        grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    .document-pages-panel,
+    .document-editor-panel {
+        min-width: 0;
+        background: var(--doc-surface);
+        border: 1px solid var(--doc-border);
+        border-radius: 16px;
+        box-shadow: var(--doc-shadow);
+        overflow: hidden;
+    }
+
+    /* LEFT PANEL */
+
+    .document-pages-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 760px;
+        max-height: 820px;
+    }
+
+    .document-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 17px 16px 12px;
+        border-bottom: 1px solid #eef2f6;
+    }
+
+    .document-panel-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--doc-text);
+        font-size: 14px;
+        font-weight: 750;
+    }
+
+        .document-panel-title i {
+            color: var(--doc-primary);
+        }
+
+    .document-panel-subtitle {
+        margin-top: 3px;
+        color: #94a3b8;
+        font-size: 11px;
+    }
+
+    .document-count-badge {
+        flex-shrink: 0;
+        min-width: 30px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: #eff6ff;
+        color: var(--doc-primary);
+        font-size: 11px;
+        font-weight: 750;
+        text-align: center;
+    }
+
+    .document-page-search {
+        position: relative;
+        margin: 12px;
+    }
+
+        .document-page-search > i {
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            z-index: 2;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            pointer-events: none;
+        }
+
+        .document-page-search input {
+            width: 100%;
+            height: 40px;
+            padding: 7px 36px 7px 36px;
+            border: 1px solid #dbe3ec;
+            border-radius: 9px;
+            outline: none;
+            color: #334155;
+            font-size: 12px;
+            background: #fff;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+            .document-page-search input:focus {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 3px rgba(13, 110, 253, .08);
+            }
+
+    .document-search-clear {
+        position: absolute;
+        top: 50%;
+        right: 7px;
+        width: 28px;
+        height: 28px;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #94a3b8;
+    }
+
+        .document-search-clear:hover {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+    .document-pages-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0 8px 10px;
+        scrollbar-width: thin;
+    }
+
+    .document-page-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 3px 0;
+        padding: 9px 9px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        color: #334155;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color .15s ease, border-color .15s ease;
+    }
+
+        .document-page-item:hover {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        .document-page-item.active {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+    .document-page-number {
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .document-page-item.active .document-page-number {
+        background: var(--doc-primary);
+        color: #fff;
+    }
+
+    .document-page-item-content {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .document-page-item-title {
+        display: block;
+        overflow: hidden;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 650;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .document-page-item.active .document-page-item-title {
+        color: #0a58ca;
+    }
+
+    .document-page-item-meta {
+        display: block;
+        margin-top: 2px;
+        color: #94a3b8;
+        font-size: 10px;
+    }
+
+    .document-page-item-arrow {
+        color: #cbd5e1;
+        font-size: 12px;
+    }
+
+    .document-page-item.active .document-page-item-arrow {
+        color: #60a5fa;
+    }
+
+    .document-pages-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 18px;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .document-pages-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 190px;
+        padding: 24px 18px;
+        color: #64748b;
+        text-align: center;
+    }
+
+    .document-empty-icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 10px;
+        border-radius: 12px;
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-size: 18px;
+    }
+
+    .document-pages-empty strong {
+        color: #334155;
+        font-size: 13px;
+    }
+
+    .document-pages-empty span {
+        max-width: 220px;
+        margin-top: 4px;
+        color: #94a3b8;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    /* EDITOR */
+
+    .document-editor-panel {
+        min-height: 760px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .document-editor-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 15px 18px;
+        border-bottom: 1px solid #eef2f6;
+        background: #fff;
+    }
+
+    .document-editor-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .document-editor-page-icon {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #eff6ff;
+        color: var(--doc-primary);
+    }
+
+    .document-editor-title {
+        margin: 2px 0 0;
+        overflow: hidden;
+        color: var(--doc-text);
+        font-size: 17px;
+        font-weight: 750;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .document-editor-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .document-save-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-right: 4px;
+        color: #94a3b8;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+        .document-save-status.is-saving {
+            color: #b7791f;
+        }
+
+        .document-save-status.is-saved {
+            color: #198754;
+        }
+
+        .document-save-status.is-dirty {
+            color: #b7791f;
+        }
+
+    .document-editor-btn {
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .document-editor-body {
+        flex: 1;
+        min-height: 0;
+        padding: 18px;
+        background: #f8fafc;
+    }
+
+    .document-editor-empty {
+        min-height: 620px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+        background: #fff;
+        text-align: center;
+    }
+
+    .document-editor-empty-icon {
+        width: 64px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+        border-radius: 16px;
+        background: #eff6ff;
+        color: var(--doc-primary);
+        font-size: 27px;
+    }
+
+    .document-editor-empty h3 {
+        margin: 0;
+        color: #334155;
+        font-size: 17px;
+        font-weight: 750;
+    }
+
+    .document-editor-empty p {
+        max-width: 420px;
+        margin: 7px 0 0;
+        color: #94a3b8;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .document-title-field {
+        margin-bottom: 13px;
+        padding: 14px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 11px;
+    }
+
+        .document-title-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .document-title-field .form-control {
+            min-height: 42px;
+            border-color: #dbe3ec;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+            .document-title-field .form-control:focus {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 3px rgba(13, 110, 253, .08);
+            }
+
+    .document-editor-wrapper {
+        padding: 0;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 11px;
+        overflow: hidden;
+    }
+
+        .document-editor-wrapper .ql-toolbar.ql-snow {
+            border: 0;
+            border-bottom: 1px solid #e2e8f0;
+            background: #fff;
+            padding: 8px 10px;
+        }
+
+        .document-editor-wrapper .ql-toolbar .ql-formats {
+            margin-right: 10px;
+        }
+
+        .document-editor-wrapper .ql-container.ql-snow {
+            border: 0;
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        .document-editor-wrapper .ql-editor {
+            min-height: 610px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding: 22px 26px;
+            line-height: 1.75;
+            overflow-wrap: anywhere;
+        }
+
+            .document-editor-wrapper .ql-editor:focus {
+                box-shadow: inset 0 0 0 2px rgba(13, 110, 253, .08);
+            }
+
+            .document-editor-wrapper .ql-editor img {
+                max-width: 100%;
+                height: auto;
+            }
+
+            .document-editor-wrapper .ql-editor table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            .document-editor-wrapper .ql-editor td,
+            .document-editor-wrapper .ql-editor th {
+                border: 1px solid #cbd5e1;
+                padding: 6px 8px;
+            }
+
+    /* SWEETALERT */
+
+    .swal2-popup {
+        border-radius: 14px !important;
+    }
+
+    /* SCROLLBARS */
+
+    .document-pages-list::-webkit-scrollbar,
+    .document-editor-wrapper .ql-editor::-webkit-scrollbar {
+        width: 7px;
+    }
+
+    .document-pages-list::-webkit-scrollbar-track,
+    .document-editor-wrapper .ql-editor::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .document-pages-list::-webkit-scrollbar-thumb,
+    .document-editor-wrapper .ql-editor::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 999px;
+    }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 1199.98px) {
+        .document-workspace {
+            grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+        }
+
+        .document-kpi-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 991.98px) {
+        .document-page-header {
+            flex-direction: column;
+        }
+
+        .document-page-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        .document-workspace {
+            grid-template-columns: 1fr;
+        }
+
+        .document-pages-panel {
+            min-height: 360px;
+            max-height: 440px;
+        }
+
+        .document-editor-panel {
+            min-height: 700px;
+        }
+
+        .document-kpi-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .document-content-page {
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+
+        .document-page-header {
+            padding: 16px;
+            border-radius: 13px;
+        }
+
+        .document-page-title {
+            font-size: 19px;
+        }
+
+        .document-page-meta {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+        }
+
+        .document-meta-separator {
+            display: none !important;
+        }
+
+        .document-page-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+            .document-page-actions .document-action-btn:last-child {
+                grid-column: 1 / -1;
+            }
+
+        .document-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .document-kpi-card {
+            min-height: 70px;
+        }
+
+        .document-editor-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .document-editor-actions {
+            width: 100%;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .document-save-status {
+            width: 100%;
+            margin-bottom: 2px;
+        }
+
+        .document-editor-body {
+            padding: 10px;
+        }
+
+        .document-editor-empty {
+            min-height: 400px;
+        }
+
+        .document-editor-wrapper .ql-editor {
+            min-height: 450px;
+            max-height: none;
+            padding: 16px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .document-page-heading {
+            gap: 10px;
+        }
+
+        .document-page-icon {
+            flex-basis: 42px;
+            width: 42px;
+            height: 42px;
+        }
+
+        .document-page-book-title {
+            max-width: calc(100vw - 90px);
+        }
+
+        .document-page-actions {
+            grid-template-columns: 1fr;
+        }
+
+            .document-page-actions .document-action-btn:last-child {
+                grid-column: auto;
+            }
+
+        .document-editor-actions .document-editor-btn {
+            flex: 1;
+        }
+    }</style>

@@ -1,196 +1,2801 @@
-﻿<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8" />
-    <title>@ViewData["Title"] - Quản lý sách</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject ThuVienDienTuApi.Data.AppDbContext DbContext
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+
+    // Kiểm tra quyền ngay trên server; không phụ thuộc claim quyền ở trình duyệt.
+    async Task<bool> Can(string permission)
+    {
+        if (User.IsInRole("Admin")) return true;
+        var result = await AuthorizationService.AuthorizeAsync(User, resource: null, policyName: $"Permission:{permission}");
+        return result.Succeeded;
+    }
+
+    var canBooks = await Can("Books.View");
+    var canBooksDeleted = await Can("Books.Delete");
+    var canAuthors = await Can("Authors.View");
+    var canWarehouses = await Can("Warehouses.View");
+    var canCategories = await Can("Categories.View");
+    var canPublishers = await Can("Publishers.View");
+    var canSubjects = await Can("Subjects.View");
+    var canUsers = await Can("Users.View");
+    var canStaff = User.IsInRole("Admin");
+    var canForumTopics = await Can("Forum.Topics.View");
+    var canForumPosts = await Can("Forum.Posts.View");
+    var canForumReports = await Can("Forum.Reports.View");
+    var canForumStatistics = await Can("Forum.Statistics.View");
+    var canNews = await Can("News.View");
+    var canNewsCategories = await Can("NewsCategories.View");
+    var canBannedWords = await Can("BannedWords.View");
+    var canReports = await Can("Reports.View");
+    var canNotifications = await Can("SystemNotifications.View");
+    var canHomepage = await Can("Homepage.View");
+    var canFooter = await Can("Footer.View");
+    var canSitePages = await Can("SitePages.View");
+
+   bool isBooks =
+    controller == "Books" ||
+    controller == "Warehouses" ||
+    controller == "Authors" ||
+    controller == "Categories" ||
+    controller == "Publishers" ||
+    controller == "Subjects";
+    bool isNews = controller == "NewsManagement" || controller == "NewsCategoriesAdmin";
+
+    bool isContent =
+        controller == "ReportsAdmin" ||
+        controller == "BannedWordsManagement" ||
+        controller == "SystemNotificationsAdmin" ||
+        isNews;
+
+    bool isRental = controller == "BookRentals";
+    bool isForum = controller == "ForumTopicsAdmin" || controller == "ForumPostsAdmin" ||
+        controller == "ForumCategoriesAdmin" || controller == "ForumStatisticsAdmin" ||
+        controller == "ForumReportsAdmin";
+    bool isNotification = controller == "SystemNotificationsAdmin";
+    bool isSiteAppearance = controller == "SiteAppearance" || controller == "HomepageManagement" ||
+        controller == "FooterManagement" || controller == "SitePagesManagement";
+
+
+// Lấy thông tin bộ lọc nhật ký
+var activityUserType = Context.Request.Query["UserType"].ToString();
+var activityModule = Context.Request.Query["Module"].ToString();
+
+// Giám sát hoạt động: chỉ khi không có Module
+bool isActivityMonitoring =
+    controller == "ActivityLogs" &&
+    string.IsNullOrEmpty(activityModule);
+
+// Nhật ký hệ thống: lỗi kỹ thuật hoặc nhật ký theo Module
+bool isSystemLogs =
+    controller == "SystemUpdateLogs" ||
+    controller == "SystemErrorLogs";
+
+
+
+  var canBookMenu =
+    canBooks ||
+    canBooksDeleted ||
+    canWarehouses ||
+    canAuthors ||
+    canCategories ||
+    canPublishers ||
+    canSubjects;
+    var canForumMenu = canForumTopics || canForumPosts || canForumReports || canForumStatistics;
+
+    var canContentMenu =
+        canNews ||
+        canNewsCategories ||
+        canBannedWords ||
+        canReports ||
+        (User.IsInRole("Admin") && canNotifications);
+
+    var canAppearanceMenu = canHomepage || canFooter || canSitePages;
+}
+
+
+@{
+    var isMfaApplicable =
+        User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("Admin") || User.IsInRole("Staff"));
+
+    var isMfaEnabled = false;
+
+    if (isMfaApplicable)
+    {
+        var currentUserId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (!string.IsNullOrWhiteSpace(currentUserId))
+        {
+            isMfaEnabled = await DbContext.Users
+                .AsNoTracking()
+                .Where(x =>
+                    x.Id == currentUserId &&
+                    (x.Role == "Admin" || x.Role == "Staff"))
+                .Select(x => x.IsMfaEnabled)
+                .FirstOrDefaultAsync();
+        }
+    }
+}
+
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color"
+          content="#2563eb" />
+
+    <title>
+        @ViewData["Title"] - Quản lý thư viện
+    </title>
+
+
+    <!-- =========================================================
+         LOCAL CSS
+         ========================================================= -->
+
+    <link href="~/libs/bootstrap/bootstrap.min.css"
+          rel="stylesheet" />
+
+    <link href="~/libs/bootstrap-icons/bootstrap-icons.css"
+          rel="stylesheet" />
+
+    <link href="~/libs/fontawesome/css/all.min.css"
+          rel="stylesheet" />
+
+    <link rel="stylesheet"
+          href="~/css/components/library-search.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/libs/select2/select2.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/layouts/admin-layout.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/libs/quill/quill.snow.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/libs/quill/resize.css"
+          asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
+
+
+    <!-- =========================================================
+         SIDEBAR OVERRIDE
+         ========================================================= -->
 
     <style>
-        body {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: row;
-            background-color: #f5f6fa;
+
+        /* =========================================================
+                                               ROOT
+                                               ========================================================= */
+
+        :root {
+            --admin-sidebar-width: 280px;
+            --admin-blue: #2563eb;
+            --admin-sidebar-bg: #1e2a3d;
+            --admin-sidebar-border: rgba(255,255,255,.08);
         }
 
-        /* Sidebar bên trái */
+
+        /* =========================================================
+                                               SIDEBAR
+                                               ========================================================= */
+
+        /* =========================================================
+                                   SIDEBAR
+                                   ========================================================= */
+
         .sidebar {
-            width: 260px;
-            background-color: #1f2937;
-            color: white;
-            display: flex;
-            flex-direction: column;
-            padding: 1.5rem;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            width: var(--admin-sidebar-width) !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            z-index: 1040 !important;
+            will-change: width;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148,163,184,.35) transparent;
         }
 
-            .sidebar h5 {
-                font-size: 1.2rem;
-                margin-bottom: 1rem;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-                padding-bottom: 0.5rem;
+
+            /* =========================================================
+                                   SIDEBAR SCROLLBAR
+                                   ========================================================= */
+
+            .sidebar::-webkit-scrollbar {
+                width: 5px;
             }
 
-            .sidebar .nav-link {
-                color: #e5e7eb;
-                font-size: 1rem;
-                padding: 0.6rem 0.75rem;
-                border-radius: 0.5rem;
-                transition: all 0.2s;
+            .sidebar::-webkit-scrollbar-track {
+                background: transparent;
             }
 
-                .sidebar .nav-link:hover {
-                    background-color: #374151;
-                    color: #fff;
-                    transform: translateX(3px);
+            .sidebar::-webkit-scrollbar-thumb {
+                background: rgba(148,163,184,.35);
+                border-radius: 999px;
+            }
+
+                .sidebar::-webkit-scrollbar-thumb:hover {
+                    background: rgba(148,163,184,.55);
                 }
 
-                .sidebar .nav-link.active {
-                    background-color: #2563eb;
-                    color: white;
-                }
 
-        /* Nội dung chính */
+        /* =========================================================
+                                   MAIN CONTAINER
+                                   ========================================================= */
+
         .main-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
+            margin-left: var(--admin-sidebar-width) !important;
+            min-width: 0;
         }
 
-        /* Thanh top bar */
-        .topbar {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e5e7eb;
-            padding: 0.75rem 1.5rem;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
+
+
+        /* =========================================================
+                                               SIDEBAR HEADER / BRAND
+                                               ========================================================= */
+
+        .sidebar-brand {
+            position: relative;
+            min-height: 132px;
+            padding-top: 26px !important;
+            transition: padding .28s ease, justify-content .28s ease;
         }
 
-            .topbar .btn-login {
-                background-color: #2563eb;
-                color: white;
-                border: none;
-                padding: 0.5rem 1.2rem;
-                border-radius: 0.4rem;
-                transition: background-color 0.2s;
+
+
+
+
+        /* =========================================================
+                                               MENU
+                                               ========================================================= */
+
+        .sidebar-menu {
+            padding-bottom: 24px;
+        }
+
+
+            .sidebar-menu > li {
+                position: relative;
             }
 
-                .topbar .btn-login:hover {
-                    background-color: #1e40af;
+
+            .sidebar-menu .nav-link,
+            .sidebar-menu .nav-dropdown-toggle {
+                position: relative;
+                width: 100%;
+                min-height: 50px;
+                white-space: nowrap;
+                overflow: hidden;
+                transition: color .2s ease, background .2s ease, padding .28s cubic-bezier(.4,0,.2,1), justify-content .28s ease, border-radius .2s ease;
+            }
+
+
+            /* =========================================================
+                                               MAIN MENU ICON
+                                               ========================================================= */
+
+            .sidebar-menu > li > .nav-link > i {
+                flex: 0 0 22px;
+                width: 22px;
+                min-width: 22px;
+                text-align: center;
+                transition: margin .28s ease, transform .2s ease;
+            }
+
+
+            .sidebar-menu > li > .nav-dropdown-toggle > span {
+                display: flex;
+                align-items: center;
+                min-width: 0;
+                overflow: hidden;
+            }
+
+
+                .sidebar-menu > li > .nav-dropdown-toggle > span > i {
+                    flex: 0 0 22px;
+                    width: 22px;
+                    min-width: 22px;
+                    text-align: center;
+                    transition: margin .28s ease, transform .2s ease;
                 }
 
-        .main-content {
-            flex: 1;
-            padding: 2rem;
+
+            /* =========================================================
+                                               MENU TEXT
+                                               ========================================================= */
+
+            .sidebar-menu > li > .nav-link > span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                opacity: 1;
+                visibility: visible;
+                transition: opacity .16s ease, visibility .16s ease;
+            }
+
+
+            .sidebar-menu > li > .nav-dropdown-toggle > span {
+                white-space: nowrap;
+            }
+
+
+            /* =========================================================
+                                               DROPDOWN ARROW
+                                               ========================================================= */
+
+            .sidebar-menu .menu-arrow {
+                flex: 0 0 auto;
+                margin-left: auto;
+                transition: transform .25s cubic-bezier(.4,0,.2,1), opacity .18s ease;
+            }
+
+
+            .sidebar-menu
+            .nav-dropdown-toggle[aria-expanded="true"]
+            .menu-arrow {
+                transform: rotate(180deg);
+            }
+
+
+
+
+        /* =========================================================
+                                               SUBMENU ANIMATION
+                                               ========================================================= */
+
+        .submenu {
+            display: grid;
+            grid-template-rows: 0fr;
+            overflow: hidden;
+            opacity: 0;
+            transition: grid-template-rows .25s cubic-bezier(.4,0,.2,1), opacity .2s ease;
         }
 
-        .toast-container {
-            position: fixed;
-            top: 20px;
+
+            .submenu > ul {
+                min-height: 0;
+                overflow: hidden;
+            }
+
+
+            .submenu.open {
+                grid-template-rows: 1fr;
+                opacity: 1;
+            }
+
+
+            /* =========================================================
+                                               SUBMENU LINK
+                                               ========================================================= */
+
+            .submenu .nav-link {
+                min-height: 44px;
+                transition: background .2s ease, color .2s ease, padding .2s ease;
+            }
+
+
+                .submenu .nav-link > i {
+                    width: 20px;
+                    min-width: 20px;
+                    text-align: center;
+                }
+
+
+        /* =========================================================
+                                               ACTIVE STATE
+                                               ========================================================= */
+
+        .sidebar-menu
+        .nav-link.active {
+            font-weight: 600;
+        }
+
+
+
+
+        /* =========================================================
+                                               SIDEBAR HEADER DIVIDER
+                                               ========================================================= */
+
+        .sidebar-brand::after {
+            content: "";
+            position: absolute;
+            left: 20px;
             right: 20px;
-            z-index: 1100;
+            bottom: 0;
+            height: 1px;
+            background: var(--admin-sidebar-border);
+            transition: left .28s ease, right .28s ease;
         }
 
-        .spinner-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255,255,255,0.7);
+
+
+
+        /* =========================================================
+                                               MOBILE
+                                               ========================================================= */
+
+        @@media (max-width: 991.98px) {
+
+            .sidebar {
+                position: fixed;
+                width: 100%;
+                transition: none;
+            }
+
+
+            .main-container {
+                margin-left: 0;
+                transition: none;
+            }
+        }
+
+
+        /* =========================================================
+                                               REDUCE MOTION
+                                               ========================================================= */
+
+        @@media (prefers-reduced-motion: reduce) {
+
+            .sidebar,
+            .main-container,
+            .sidebar-brand,
+            .brand-logo,
+            .brand-content,
+            .sidebar-menu .nav-link,
+            .sidebar-menu .nav-dropdown-toggle,
+            .submenu {
+                transition: none !important;
+            }
+        }
+
+
+        /* =========================================================
+                           ACCOUNT TOPBAR
+                           ========================================================= */
+
+        .account-button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 0;
+            background: transparent;
+            padding: 5px 8px 5px 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background .2s ease;
+        }
+
+            .account-button:hover,
+            .account-button:focus {
+                background: #f1f5f9;
+                outline: none;
+            }
+
+            .account-button::after {
+                margin-left: 3px;
+                color: #64748b;
+            }
+
+        .account-avatar {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1050;
-            display: none;
+            background: #2563eb;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, .22);
         }
+
+        .account-summary {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-width: 0;
+            line-height: 1.25;
+        }
+
+        .account-name {
+            max-width: 190px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .account-role {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .account-dropdown-menu {
+            width: 330px;
+            padding: 8px;
+            margin-top: 8px !important;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, .14);
+        }
+
+        .account-dropdown-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+        }
+
+        .account-avatar-large {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            font-size: 18px;
+        }
+
+        .account-header-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .account-header-name {
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .account-header-role {
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .account-header-email {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .account-menu-item {
+            display: flex !important;
+            align-items: center;
+            gap: 10px;
+            min-height: 52px;
+            padding: 8px 10px !important;
+            border-radius: 9px;
+            color: #334155;
+            white-space: normal !important;
+        }
+
+            .account-menu-item:hover {
+                background: #f8fafc;
+            }
+
+            .account-menu-item > span:last-child {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+
+            .account-menu-item strong {
+                font-size: 13px;
+                font-weight: 600;
+                color: #1e293b;
+            }
+
+            .account-menu-item small {
+                margin-top: 2px;
+                color: #64748b;
+                font-size: 11px;
+            }
+
+        .account-menu-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 14px;
+        }
+
+        .account-logout {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            text-align: left;
+        }
+
+            .account-logout:hover {
+                background: #fef2f2;
+            }
+
+            .account-logout .account-menu-icon {
+                background: #fef2f2;
+                color: #dc2626;
+            }
+
+            .account-logout strong {
+                color: #dc2626;
+            }
+
+        .account-logout-form {
+            margin: 0;
+        }
+
+
+        /* =========================================================
+                           ACCOUNT TOPBAR - MOBILE
+                           ========================================================= */
+
+        @@media (max-width: 575.98px) {
+
+            .account-summary {
+                display: none;
+            }
+
+            .account-button {
+                padding: 4px;
+                gap: 3px;
+            }
+
+            .account-avatar {
+                width: 38px;
+                height: 38px;
+                min-width: 38px;
+            }
+
+            .account-dropdown-menu {
+                position: absolute;
+                right: 0;
+                width: min(330px, calc(100vw - 24px));
+            }
+        }
+
+        /* =========================================================
+           ACCOUNT MFA STATUS
+           ========================================================= */
+
+
+        .account-mfa-menu-status {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            margin-top: 4px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+            .account-mfa-menu-status.enabled {
+                color: #15803d;
+            }
+
+            .account-mfa-menu-status.disabled {
+                color: #b45309;
+            }
+
+        /* MFA icon beside account name */
+        .account-name-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .account-mfa-icon {
+            flex: 0 0 auto;
+            font-size: 13px;
+            line-height: 1;
+            cursor: help;
+        }
+
+            .account-mfa-icon.enabled {
+                color: #16a34a;
+            }
+
+            .account-mfa-icon.disabled {
+                color: #d97706;
+            }
     </style>
+
 </head>
 
+
 <body>
-    <!-- Sidebar -->
+
+
+    <!-- =========================================================
+         GLOBAL LOCAL JAVASCRIPT
+         ========================================================= -->
+
+    <script src="~/libs/bootstrap/bootstrap.bundle.min.js"></script>
+
+    <script src="~/libs/jquery/jquery-3.7.1.min.js"></script>
+
+    <script src="~/libs/select2/select2.min.js"></script>
+
+    <script src="~/libs/sweetalert2/sweetalert2.all.min.js"></script>
+
+    <script src="~/libs/chartjs/chart.umd.js"></script>
+
+
+    <!-- =========================================================
+         SIDEBAR
+         ========================================================= -->
+
     <div class="sidebar">
-        <h5>📚 Quản lý thư viện</h5>
-        <ul class="nav flex-column">
-            <li class="nav-item"><a class="nav-link" href="/Books">📖 Sách</a></li>
-            <li class="nav-item"><a class="nav-link" href="/Books/Deleted">🗑️ Thùng rác sách</a></li>
-            <li class="nav-item"><a class="nav-link" href="/Authors">👨‍💼 Tác giả</a></li>
-            <li class="nav-item"><a class="nav-link" href="/Categories">🏷️ Thể loại</a></li>
-            <li class="nav-item"><a class="nav-link" href="/Publishers">🏢 Nhà xuất bản</a></li>
-            <li class="nav-item"><a class="nav-link" href="/Admin">👤 Quản trị viên</a></li>
-            <li class="nav-item"><a class="nav-link" href="/Users">👤 Người dùng</a></li>
+
+
+        <!-- =====================================================
+             BRAND
+             ===================================================== -->
+
+        <div class="sidebar-brand">
+
+
+            <div class="brand-logo">
+
+                <i class="fas fa-book-reader"></i>
+
+            </div>
+
+
+            <div class="brand-content">
+
+                <div class="brand-title">
+
+                    HỆ THỐNG QUẢN TRỊ
+
+                </div>
+
+
+                <div class="brand-subtitle">
+
+                    Thư viện điện tử tỉnh Phú Thọ
+
+                </div>
+
+            </div>
+
+
+
+        </div>
+
+
+        <!-- =====================================================
+             MENU
+             ================================================= -->
+
+        <ul class="nav flex-column sidebar-menu"
+            id="adminSidebar">
+
+
+            <!-- =================================================
+                 DASHBOARD
+                 ================================================= -->
+
+            <li>
+
+                <a class="nav-link @(controller == "Dashboard" ? "active" : "")"
+                   href="/Dashboard"
+                   aria-label="Tổng quan hệ thống">
+
+                    <i class="fas fa-chart-pie me-2"></i>
+
+                    <span>Tổng quan hệ thống</span>
+
+                </a>
+
+            </li>
+
+
+            <!-- =================================================
+                 BOOK MANAGEMENT
+                 ================================================= -->
+            @if (canBookMenu)
+            {
+                <li>
+
+                    <button type="button"
+                            class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isBooks ? "active" : "")"
+                            data-target="bookMenu"
+                            aria-label="Quản lý tài liệu"
+                            aria-expanded="@(isBooks ? "true" : "false")">
+
+
+                        <span>
+
+                            <i class="fas fa-book-open me-2"></i>
+
+                            <span>Quản lý tài liệu</span>
+
+                        </span>
+
+
+                        <i class="fas fa-chevron-down menu-arrow"></i>
+
+                    </button>
+
+
+                    <div class="submenu @(isBooks ? "open" : "")"
+                         id="bookMenu">
+
+
+                        <ul class="nav flex-column ms-2 mt-1">
+
+
+                            <!-- Danh mục tài liệu -->
+                            @if (canBooks)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "Books" && action != "Deleted" ? "active" : "")"
+                                       href="/Books"
+                                       aria-label="Danh mục tài liệu">
+
+                                        <i class="fas fa-book"></i>
+
+                                        <span>Danh mục tài liệu</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+                            <!-- QUẢN LÝ KHO -->
+                            @if (canWarehouses)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "Warehouses" ? "active" : "")"
+                                       href="@Url.Action("Index", "Warehouses")"
+                                       aria-label="Quản lý kho">
+
+                                        <i class="fas fa-warehouse"></i>
+
+                                        <span>Quản lý kho</span>
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- Tài liệu đã xóa -->
+                            @if (canBooksDeleted)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "Books" && action == "Deleted" ? "active" : "")"
+                                       href="/Books/Deleted"
+                                       aria-label="Tài liệu đã xóa">
+
+                                        <i class="fas fa-trash-alt"></i>
+
+                                        <span>Tài liệu đã xóa</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                            <!-- Quản lý tác giả -->
+                            @if (canAuthors)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "Authors" ? "active" : "")"
+                                       href="/Authors"
+                                       aria-label="Quản lý tác giả">
+
+                                        <i class="fas fa-user-edit"></i>
+
+                                        <span>Quản lý tác giả</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                            <!-- Phân loại tài liệu -->
+                            @if (canCategories)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "Categories" ? "active" : "")"
+                                       href="/Categories"
+                                       aria-label="Phân loại tài liệu">
+
+                                        <i class="fas fa-tags"></i>
+
+                                        <span>Phân loại tài liệu</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                            <!-- Nhà xuất bản -->
+                            @if (canPublishers)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "Publishers" ? "active" : "")"
+                                       href="/Publishers"
+                                       aria-label="Quản lý nhà xuất bản">
+
+                                        <i class="fas fa-building"></i>
+
+                                        <span>Quản lý nhà xuất bản</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                            <!-- Chủ đề -->
+                            @if (canSubjects)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "Subjects" ? "active" : "")"
+                                       href="/Subjects"
+                                       aria-label="Chủ đề biên mục">
+
+                                        <i class="fas fa-folder-open"></i>
+
+                                        <span>Chủ đề biên mục</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                        </ul>
+
+                    </div>
+
+                </li>
+            }
+
+
+
+            <!-- =================================================
+            READERS
+            ================================================= -->
+            @if (canUsers)
+            {
+                <li>
+                    <a class="nav-link @(controller == "Users" ? "active" : "")"
+                       href="/Users"
+                       aria-label="Quản lý bạn đọc">
+
+                        <i class="fas fa-users me-2"></i>
+                        <span>Bạn đọc</span>
+
+                    </a>
+                </li>
+            }
+
+
+
+            @if (User.IsInRole("Admin"))
+            {
+                @if (canStaff)
+                {
+                    <li>
+                        <a class="nav-link @(controller == "AdminStaff" ? "active" : "")"
+                           href="/AdminStaff"
+                           aria-label="Quản lý cán bộ">
+
+                            <i class="fas fa-user-tie me-2"></i>
+                            <span>Quản lý cán bộ</span>
+
+                        </a>
+                    </li>
+                }
+
+            }
+
+            @*
+            =====================================================
+            RENTAL
+            =====================================================
+
+            <li>
+
+                <button type="button"
+                        class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isRental ? "active" : "")"
+                        data-target="rentalMenu"
+                        aria-label="Thuê sách"
+                        aria-expanded="@(isRental ? "true" : "false")">
+
+                    <span>
+
+                        <i class="fas fa-book-reader me-2"></i>
+
+                        <span>Thuê sách</span>
+
+                    </span>
+
+                    <i class="fas fa-chevron-down menu-arrow"></i>
+
+                </button>
+
+
+                <div class="submenu @(isRental ? "open" : "")"
+                     id="rentalMenu">
+
+                    <ul class="nav flex-column submenu-list">
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/BookRentals"
+                               aria-label="Đang thuê">
+
+                                <span>Đang thuê</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/BookRentals/Overdue"
+                               aria-label="Quá hạn">
+
+                                <span>Quá hạn</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/BookRentals/History"
+                               aria-label="Lịch sử thuê">
+
+                                <span>Lịch sử</span>
+
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </li>
+            *@
+
+
+            @*
+            =====================================================
+            CART
+            =====================================================
+
+            <li>
+
+                <button type="button"
+                        class="nav-link nav-dropdown-toggle d-flex justify-content-between"
+                        data-target="cartMenu"
+                        aria-label="Giỏ sách"
+                        aria-expanded="false">
+
+                    <span>
+
+                        <i class="fas fa-shopping-cart me-2"></i>
+
+                        <span>Giỏ sách</span>
+
+                    </span>
+
+                    <i class="fas fa-chevron-down menu-arrow"></i>
+
+                </button>
+
+
+                <div class="submenu"
+                     id="cartMenu">
+
+                    <ul class="nav flex-column submenu-list">
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/Cart"
+                               aria-label="Danh sách giỏ">
+
+                                <i class="fas fa-shopping-basket me-2"></i>
+
+                                <span>Danh sách giỏ</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/Cart/Statistics"
+                               aria-label="Thống kê giỏ">
+
+                                <i class="fas fa-chart-bar me-2"></i>
+
+                                <span>Thống kê giỏ</span>
+
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </li>
+            *@
+
+
+            @*
+            =====================================================
+            FINANCE
+            =====================================================
+
+            <li>
+
+                <button type="button"
+                        class="nav-link nav-dropdown-toggle d-flex justify-content-between"
+                        data-target="financeMenu"
+                        aria-label="Quản lý tài chính"
+                        aria-expanded="false">
+
+                    <span>
+
+                        <i class="fas fa-wallet me-2"></i>
+
+                        <span>Quản lý tài chính</span>
+
+                    </span>
+
+                    <i class="fas fa-chevron-down menu-arrow"></i>
+
+                </button>
+
+
+                <div class="submenu"
+                     id="financeMenu">
+
+                    <ul class="nav flex-column submenu-list">
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/Wallets"
+                               aria-label="Ví người dùng">
+
+                                <i class="fas fa-wallet me-2"></i>
+
+                                <span>Ví người dùng</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/Transactions"
+                               aria-label="Lịch sử giao dịch">
+
+                                <i class="fas fa-money-check-alt me-2"></i>
+
+                                <span>Lịch sử giao dịch</span>
+
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </li>
+            *@
+
+            @*
+            <!-- =================================================
+                 MEMBERSHIP
+                 ================================================= -->
+
+            <li>
+
+                <button type="button"
+                        class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isMembership ? "active" : "")"
+                        data-target="membershipMenu"
+                        aria-label="Quản lý thành viên"
+                        aria-expanded="@(isMembership ? "true" : "false")">
+
+
+                    <span>
+
+                        <i class="fas fa-id-card me-2"></i>
+
+                        <span>Quản lý thành viên</span>
+
+                    </span>
+
+
+                    <i class="fas fa-chevron-down menu-arrow"></i>
+
+                </button>
+
+
+                <div class="submenu @(isMembership ? "open" : "")"
+                     id="membershipMenu">
+
+
+                    <ul class="nav flex-column submenu-list">
+
+
+                        <li>
+
+                            <a class="nav-link @(controller == "AdminMembershipPlans" ? "active" : "")"
+                               href="/AdminMembershipPlans"
+                               aria-label="Gói thành viên">
+
+                                <i class="fas fa-layer-group me-2"></i>
+
+                                <span>Gói thành viên</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link @(controller == "AdminUserMemberships" ? "active" : "")"
+                               href="/AdminUserMemberships"
+                               aria-label="Danh sách thành viên">
+
+                                <i class="fas fa-address-card me-2"></i>
+
+                                <span>Danh sách thành viên</span>
+
+                            </a>
+
+                        </li>
+
+
+                    </ul>
+
+                </div>
+
+            </li>
+
+            *@
+
+            <!-- =================================================
+                 FORUM
+                 ================================================= -->
+            @if (canForumMenu)
+            {
+                <li>
+
+                    <button type="button"
+                            class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isForum ? "active" : "")"
+                            data-target="forumMenu"
+                            aria-label="Cộng đồng bạn đọc"
+                            aria-expanded="@(isForum ? "true" : "false")">
+
+
+                        <span>
+
+                            <i class="fas fa-comments me-2"></i>
+
+                            <span>Cộng đồng bạn đọc</span>
+
+                        </span>
+
+
+                        <i class="fas fa-chevron-down menu-arrow"></i>
+
+                    </button>
+
+
+                    <div class="submenu @(isForum ? "open" : "")"
+                         id="forumMenu">
+
+
+                        <ul class="nav flex-column submenu-list">
+
+
+                            @if (canForumTopics)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "ForumTopicsAdmin" ? "active" : "")"
+                                       href="/ForumTopicsAdmin"
+                                       aria-label="Chủ đề thảo luận">
+
+                                        <i class="fas fa-layer-group me-2"></i>
+
+                                        <span>Chủ đề thảo luận</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                            @if (canForumPosts)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "ForumPostsAdmin" ? "active" : "")"
+                                       href="/ForumPostsAdmin"
+                                       aria-label="Bài viết">
+
+                                        <i class="fas fa-file-alt me-2"></i>
+
+                                        <span>Bài viết</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+                            @if (canForumReports)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "ForumReportsAdmin" ? "active" : "")"
+                                       href="/ForumReportsAdmin"
+                                       aria-label="Báo cáo vi phạm diễn đàn">
+
+                                        <i class="fas fa-flag me-2"></i>
+
+                                        <span>Báo cáo vi phạm</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                            @if (canForumStatistics)
+                            {
+                                <li>
+
+                                    <a class="nav-link @(controller == "ForumStatisticsAdmin" ? "active" : "")"
+                                       href="/ForumStatisticsAdmin"
+                                       aria-label="Thống kê hoạt động">
+
+                                        <i class="fas fa-chart-bar me-2"></i>
+
+                                        <span>Thống kê hoạt động</span>
+
+                                    </a>
+
+                                </li>
+                            }
+
+
+
+                        </ul>
+
+                    </div>
+
+                </li>
+            }
+
+
+
+            @*
+            =====================================================
+            PAYMENT
+            =====================================================
+
+            <li>
+
+                <button type="button"
+                        class="nav-link nav-dropdown-toggle d-flex justify-content-between"
+                        data-target="paymentMenu"
+                        aria-label="Quản lý thanh toán"
+                        aria-expanded="false">
+
+                    <span>
+
+                        <i class="fas fa-credit-card me-2"></i>
+
+                        <span>Quản lý thanh toán</span>
+
+                    </span>
+
+                    <i class="fas fa-chevron-down menu-arrow"></i>
+
+                </button>
+
+
+                <div class="submenu"
+                     id="paymentMenu">
+
+                    <ul class="nav flex-column submenu-list">
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/AdminPayments"
+                               aria-label="Tổng quan thanh toán">
+
+                                <i class="fas fa-chart-pie me-2"></i>
+
+                                <span>Tổng quan thanh toán</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/AdminPayments/Orders"
+                               aria-label="Đơn thanh toán">
+
+                                <i class="fas fa-file-invoice-dollar me-2"></i>
+
+                                <span>Đơn thanh toán</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/AdminPayments/Transactions"
+                               aria-label="Lịch sử giao dịch">
+
+                                <i class="fas fa-money-check-alt me-2"></i>
+
+                                <span>Lịch sử giao dịch</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/AdminPaymentQueues"
+                               aria-label="Theo dõi giao dịch">
+
+                                <i class="fas fa-stream me-2"></i>
+
+                                <span>Theo dõi giao dịch</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/AdminPaymentPackages"
+                               aria-label="Gói dịch vụ">
+
+                                <i class="fas fa-coins me-2"></i>
+
+                                <span>Gói dịch vụ</span>
+
+                            </a>
+
+                        </li>
+
+
+                        <li>
+
+                            <a class="nav-link"
+                               href="/AdminPaymentSettings"
+                               aria-label="Cấu hình thanh toán">
+
+                                <i class="fas fa-cogs me-2"></i>
+
+                                <span>Cấu hình thanh toán</span>
+
+                            </a>
+
+                        </li>
+
+
+                    </ul>
+
+                </div>
+
+            </li>
+            *@
+
+
+            <!-- =================================================
+                 CONTENT MODERATION
+                 ================================================= -->
+            @if (canContentMenu)
+            {
+                <li>
+
+                    <button type="button"
+                            class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isContent ? "active" : "")"
+                            data-target="contentMenu"
+                            aria-label="Quản trị nội dung"
+                            aria-expanded="@(isContent ? "true" : "false")">
+
+
+                        <span>
+
+                            <i class="fas fa-shield-alt me-2"></i>
+
+                            <span>Quản trị nội dung</span>
+
+                        </span>
+
+
+                        <i class="fas fa-chevron-down menu-arrow"></i>
+
+                    </button>
+
+
+                    <div class="submenu @(isContent ? "open" : "")"
+                         id="contentMenu">
+
+
+                        <ul class="nav flex-column submenu-list">
+
+
+                            <!-- QUẢN LÝ TIN TỨC -->
+                            @if (canNews)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "NewsManagement" ? "active" : "")"
+                                       href="/NewsManagement"
+                                       aria-label="Quản lý tin tức">
+                                        <i class="fas fa-newspaper me-2"></i>
+                                        <span>Quản lý tin tức</span>
+                                    </a>
+                                </li>
+                            }
+
+
+                            <!-- DANH MỤC TIN TỨC -->
+                            @if (canNewsCategories)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "NewsCategoriesAdmin" ? "active" : "")"
+                                       href="@Url.Action("Index", "NewsCategoriesAdmin")"
+                                       aria-label="Danh mục tin tức">
+                                        <i class="fas fa-folder-open me-2"></i>
+                                        <span>Danh mục tin tức</span>
+                                    </a>
+                                </li>
+                            }
+
+
+                            @if (canBannedWords)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "BannedWordsManagement" ? "active" : "")"
+                                       href="@Url.Action("Index", "BannedWordsManagement")"
+                                       aria-label="Quản lý từ ngữ kiểm duyệt">
+                                        <i class="fas fa-filter me-2"></i>
+                                        <span>Từ ngữ kiểm duyệt</span>
+                                    </a>
+                                </li>
+                            }
+
+
+                            @if (canReports)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "ReportsAdmin" ? "active" : "")"
+                                       href="/ReportsAdmin"
+                                       aria-label="Báo cáo vi phạm">
+                                        <i class="fas fa-flag me-2"></i>
+                                        <span>Báo cáo vi phạm</span>
+                                    </a>
+                                </li>
+                            }
+
+
+                            @if (User.IsInRole("Admin"))
+                            {
+                                @if (canNotifications)
+                                {
+                                    <li>
+                                        <a class="nav-link @(controller == "SystemNotificationsAdmin" ? "active" : "")"
+                                           href="/SystemNotificationsAdmin"
+                                           aria-label="Thông báo hệ thống">
+                                            <i class="fas fa-bell me-2"></i>
+                                            <span>Thông báo hệ thống</span>
+                                        </a>
+                                    </li>
+                                }
+
+                            }
+                        </ul>
+                    </div>
+                </li>
+            }
+
+
+
+            <!-- =================================================
+                 WEBSITE APPEARANCE MANAGEMENT
+                 ================================================= -->
+            @if (canAppearanceMenu)
+            {
+                <li>
+
+                    <button type="button"
+                            class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isSiteAppearance ? "active" : "")"
+                            data-target="siteAppearanceMenu"
+                            aria-label="Quản lý giao diện website"
+                            aria-expanded="@(isSiteAppearance ? "true" : "false")">
+                        <span>
+                            <i class="fas fa-palette me-2"></i>
+                            <span>Quản lý giao diện</span>
+                        </span>
+                        <i class="fas fa-chevron-down menu-arrow"></i>
+                    </button>
+
+
+                    <div class="submenu @(isSiteAppearance ? "open" : "")"
+                         id="siteAppearanceMenu">
+                        <ul class="nav flex-column submenu-list">
+                            @if (canHomepage)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "HomepageManagement" ? "active" : "")"
+                                       href="/Admin/HomepageManagement"
+                                       aria-label="Quản lý trang chủ">
+                                        <i class="fas fa-home me-2"></i>
+                                        <span>Trang chủ</span>
+                                    </a>
+                                </li>
+                            }
+
+                            @if (canSitePages)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "SitePagesManagement" ? "active" : "")"
+                                       href="/SitePagesManagement"
+                                       aria-label="Quản lý trang nội dung">
+                                        <i class="fas fa-file-alt me-2"></i>
+                                        <span>Trang nội dung</span>
+                                    </a>
+                                </li>
+                            }
+
+                            @if (canFooter)
+                            {
+                                <li>
+                                    <a class="nav-link @(controller == "FooterManagement" ? "active" : "")"
+                                       href="/FooterManagement"
+                                       aria-label="Quản lý footer">
+                                        <i class="fas fa-window-maximize me-2"></i>
+                                        <span>Footer – Chân trang</span>
+                                    </a>
+                                </li>
+                            }
+
+
+                        </ul>
+                    </div>
+                </li>
+            }
+
+            
+@if (User.IsInRole("Admin"))
+{
+    <li>
+        <button type="button"
+                class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isActivityMonitoring ? "active" : "")"
+                data-target="activityMonitoringMenu"
+                aria-label="Giám sát hoạt động"
+                aria-expanded="@(isActivityMonitoring ? "true" : "false")">
+
+            <span>
+                <i class="fas fa-shield-alt me-2"></i>
+                <span>Giám sát hoạt động</span>
+            </span>
+
+            <i class="fas fa-chevron-down menu-arrow"></i>
+        </button>
+
+        <div class="submenu @(isActivityMonitoring ? "open" : "")"
+             id="activityMonitoringMenu">
+
+            <ul class="nav flex-column submenu-list">
+
+                <!-- Tất cả hoạt động -->
+                <li>
+                    <a class="nav-link @(
+                        isActivityMonitoring &&
+                        string.IsNullOrEmpty(activityUserType)
+                            ? "active" : "")"
+                       href="/ActivityLogs">
+
+                        <i class="fas fa-list-alt"></i>
+                        <span>Tất cả hoạt động</span>
+                    </a>
+                </li>
+
+                <!-- Hoạt động cán bộ -->
+                <li>
+                    <a class="nav-link @(
+                        activityUserType == "Staff" ||
+                        activityUserType == "Admin"
+                            ? "active" : "")"
+                       href="/ActivityLogs?UserType=Staff">
+
+                        <i class="fas fa-user-tie"></i>
+                        <span>Hoạt động cán bộ</span>
+                    </a>
+                </li>
+
+                <!-- Hoạt động bạn đọc -->
+                <li>
+                    <a class="nav-link @(activityUserType == "Reader" ? "active" : "")"
+                       href="/ActivityLogs?UserType=Reader">
+
+                        <i class="fas fa-users"></i>
+                        <span>Hoạt động bạn đọc</span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+    </li>
+}
+
+@* =====================================================
+   NHẬT KÝ HỆ THỐNG
+   ===================================================== *@
+
+@if (User.IsInRole("Admin"))
+{
+    <li>
+        <button type="button"
+                class="nav-link nav-dropdown-toggle d-flex justify-content-between @(isSystemLogs ? "active" : "")"
+                data-target="systemLogsMenu"
+                aria-label="Nhật ký hệ thống"
+                aria-expanded="@(isSystemLogs ? "true" : "false")">
+
+            <span>
+                <i class="fas fa-terminal me-2"></i>
+                <span>Nhật ký hệ thống</span>
+            </span>
+
+            <i class="fas fa-chevron-down menu-arrow"></i>
+        </button>
+
+        <div class="submenu @(isSystemLogs ? "open" : "")"
+             id="systemLogsMenu">
+
+            <ul class="nav flex-column submenu-list">
+
+               <!-- Nhật ký cập nhật hệ thống -->
+<li>
+    <a class="nav-link @(controller == "SystemUpdateLogs" ? "active" : "")"
+       href="/SystemUpdateLogs"
+       aria-label="Cập nhật hệ thống">
+        <i class="fas fa-sync-alt"></i>
+        <span>Cập nhật hệ thống</span>
+    </a>
+</li>
+
+
+
+                <!-- Nhật ký lỗi kỹ thuật -->
+                <li>
+                  <a class="nav-link @(controller == "SystemErrorLogs" ? "active" : "")"
+   href="/SystemErrorLogs"
+   aria-label="Nhật ký lỗi kỹ thuật">
+
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>Lỗi kỹ thuật</span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+    </li>
+}
+
+
+            <!-- =================================================
+                 STATISTICS
+                 ================================================= -->
+            @*
+            <li>
+
+                <a class="nav-link @(controller == "Statistics" ? "active" : "")"
+                   href="/Statistics"
+                   aria-label="Báo cáo & thống kê">
+
+                    <i class="fas fa-chart-bar me-2"></i>
+
+                    <span>Báo cáo & thống kê</span>
+
+                </a>
+
+            </li>
+            *@
+
         </ul>
+
+
     </div>
 
-    <!-- Khu vực bên phải gồm topbar + nội dung -->
+
+    <!-- =========================================================
+         MAIN CONTAINER
+         ========================================================= -->
+
     <div class="main-container">
-        <!-- Thanh top -->
+
+
+        <!-- =====================================================
+             TOPBAR
+             ===================================================== -->
+
         <div class="topbar">
-            @if (Context.Session.GetString("Email") != null)
+
+            @if (User.Identity?.IsAuthenticated == true)
             {
-                <div class="d-flex align-items-center">
-                    <span class="me-3 text-secondary">
-                        Xin chào, <b>@Context.Session.GetString("FullName")</b>
-                        
-                    </span>
-                    <a class="btn btn-outline-danger btn-sm" href="/Admin/Logout">
-                        <i class="bi bi-box-arrow-right"></i> Đăng xuất
-                    </a>
+                var fullName =
+                User.Claims
+                .FirstOrDefault(c => c.Type == "FullName")
+                ?.Value
+                ?? User.Identity?.Name
+                ?? "Quản trị viên";
+
+                var email =
+                User.Claims
+                .FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Email)
+                ?.Value
+                ?? User.Claims
+                .FirstOrDefault(c => c.Type == "email")
+                ?.Value
+                ?? "";
+
+                var role =
+                User.Claims
+                .FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+                ?.Value
+                ?? User.Claims
+                .FirstOrDefault(c => c.Type == "role")
+                ?.Value
+                ?? "";
+
+                var roleName = role == "Admin"
+                ? "Quản trị hệ thống"
+                : role == "Staff"
+                ? "Cán bộ thư viện"
+                : "Tài khoản";
+
+                var avatarLetter =
+                string.IsNullOrWhiteSpace(fullName)
+                ? "U"
+                : fullName.Trim().Substring(0, 1).ToUpper();
+
+                var isAdmin = role == "Admin";
+
+                <div class="dropdown">
+
+                    <button type="button"
+                            class="account-button dropdown-toggle"
+                            id="accountDropdown"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false"
+                            aria-label="Menu tài khoản">
+
+                        <div class="account-avatar">
+                            @avatarLetter
+                        </div>
+
+                        <div class="account-summary">
+
+                            <div class="account-name-row">
+                                <div class="account-name">
+                                    @fullName
+                                </div>
+
+                                @if (isMfaApplicable)
+                                {
+                                    @if (isMfaEnabled)
+                                    {
+                                        <i class="bi bi-shield-check account-mfa-icon enabled"
+                                           title="Đã kích hoạt bảo mật hai lớp"
+                                           aria-label="Đã kích hoạt MFA"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-shield-exclamation account-mfa-icon disabled"
+                                           title="Chưa kích hoạt bảo mật hai lớp"
+                                           aria-label="Chưa kích hoạt MFA"></i>
+                                    }
+                                }
+                            </div>
+
+                            <div class="account-role">
+                                @roleName
+                            </div>
+
+                          
+
+                        </div>
+
+                    </button>
+
+
+                    <div class="dropdown-menu dropdown-menu-end account-dropdown-menu"
+                         aria-labelledby="accountDropdown">
+
+                        <div class="account-dropdown-header">
+
+                            <div class="account-avatar account-avatar-large">
+                                @avatarLetter
+                            </div>
+
+                            <div class="account-header-info">
+
+                                <div class="account-header-name">
+                                    @fullName
+                                </div>
+
+                                <div class="account-header-role">
+                                    @roleName
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(email))
+                                {
+                                    <div class="account-header-email"
+                                         title="@email">
+                                        @email
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="dropdown-divider"></div>
+
+
+                        <!-- =====================================================
+                        THÔNG TIN TÀI KHOẢN
+                        ===================================================== -->
+
+                        <a class="dropdown-item account-menu-item"
+                           href="/AdminAccount">
+
+                            <span class="account-menu-icon">
+                                <i class="fas fa-user"></i>
+                            </span>
+
+                            <span>
+                                <strong>Thông tin tài khoản</strong>
+                                <small>Xem và cập nhật thông tin</small>
+                            </span>
+
+                        </a>
+
+
+                        <!-- =====================================================
+                             ĐỔI MẬT KHẨU
+                             ===================================================== -->
+
+                        <a class="dropdown-item account-menu-item"
+                           href="/AdminAccount/ChangePassword">
+
+                            <span class="account-menu-icon">
+                                <i class="fas fa-key"></i>
+                            </span>
+
+                            <span>
+                                <strong>Đổi mật khẩu</strong>
+                                <small>Cập nhật mật khẩu đăng nhập</small>
+                            </span>
+
+                        </a>
+
+
+                        <!-- =====================================================
+                        BẢO MẬT TÀI KHOẢN MFA
+                        ===================================================== -->
+
+                        <a class="dropdown-item account-menu-item"
+                           asp-controller="AdminMfa"
+                           asp-action="Index">
+
+                            <span class="account-menu-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </span>
+
+                            <span>
+                                <strong>Bảo mật hai lớp (MFA)</strong>
+
+                                <small>
+                                    @if (isMfaEnabled)
+                                    {
+                                        <span class="account-mfa-menu-status enabled">
+                                            <i class="bi bi-check-circle-fill me-1"></i>
+                                            Đã kích hoạt Authenticator
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="account-mfa-menu-status disabled">
+                                            <i class="bi bi-exclamation-circle-fill me-1"></i>
+                                            Chưa kích hoạt MFA
+                                        </span>
+                                    }
+                                </small>
+                            </span>
+
+                        </a>
+
+
+
+                        <!-- =====================================================
+                             QUẢN LÝ TÀI KHOẢN CÁN BỘ - CHỈ ADMIN
+                             ===================================================== -->
+                        @if (isAdmin)
+                        {
+                            <a class="dropdown-item account-menu-item"
+                               href="/AdminStaff">
+
+                                <span class="account-menu-icon">
+                                    <i class="fas fa-user-shield"></i>
+                                </span>
+
+                                <span>
+                                    <strong>Quản lý tài khoản cán bộ</strong>
+                                    <small>Quản lý tài khoản cán bộ</small>
+                                </span>
+
+                            </a>
+                        }
+
+
+                        <div class="dropdown-divider"></div>
+
+
+                        <form asp-controller="Admin"
+                              asp-action="Logout"
+                              method="post"
+                              class="account-logout-form">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="dropdown-item account-menu-item account-logout">
+
+                                <span class="account-menu-icon">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </span>
+
+                                <span>
+                                    <strong>Đăng xuất</strong>
+                                    <small>Thoát khỏi hệ thống quản trị</small>
+                                </span>
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
                 </div>
             }
             else
             {
-                <button class="btn-login" onclick="location.href='/Admin/Login'">
-                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                <button type="button"
+                        class="btn btn-primary btn-sm"
+                        onclick="window.location.href='/Admin/Login'">
+
+                    <i class="fas fa-sign-in-alt me-1"></i>
+                    Đăng nhập
+
                 </button>
             }
+
         </div>
 
 
-        <!-- Nội dung chính -->
+        <!-- =====================================================
+             GLOBAL TOAST
+             ===================================================== -->
+
+        <div class="position-fixed bottom-0 end-0 p-3"
+             style="z-index:9999;">
+
+
+            <div id="globalToast"
+                 class="toast align-items-center text-white bg-success border-0"
+                 role="alert"
+                 aria-live="polite"
+                 aria-atomic="true">
+
+
+                <div class="d-flex">
+
+
+                    <div class="toast-body"
+                         id="toast-message">
+
+                        Thành công
+
+                    </div>
+
+
+                    <button type="button"
+                            class="btn-close btn-close-white me-2 m-auto"
+                            data-bs-dismiss="toast"
+                            aria-label="Đóng">
+                    </button>
+
+
+                </div>
+
+
+            </div>
+
+
+        </div>
+
+
+        <!-- =====================================================
+             GLOBAL TOAST SCRIPT
+             ===================================================== -->
+
+        <script>
+
+            function showToast(
+                message,
+                isError = false
+            ) {
+
+                const toastEl =
+                    document.getElementById(
+                        "globalToast"
+                    );
+
+
+                const toastBody =
+                    document.getElementById(
+                        "toast-message"
+                    );
+
+
+                if (
+                    !toastEl ||
+                    !toastBody ||
+                    !window.bootstrap
+                ) {
+
+                    return;
+
+                }
+
+
+                toastBody.textContent =
+                    message ?? "";
+
+
+                toastEl.classList.remove(
+                    "bg-success",
+                    "bg-danger"
+                );
+
+
+                toastEl.classList.add(
+                    isError
+                        ? "bg-danger"
+                        : "bg-success"
+                );
+
+
+                const toast =
+                    bootstrap.Toast
+                        .getOrCreateInstance(
+                            toastEl
+                        );
+
+
+                toast.show();
+
+            }
+
+
+            document.addEventListener(
+                "DOMContentLoaded",
+                function () {
+
+                    @if (TempData["Success"] != null)
+                    {
+                                        <text>
+
+                                        showToast(
+                                            @Html.Raw(
+                                                System.Text.Json.JsonSerializer.Serialize(
+                                                                                                                TempData["Success"]?.ToString()
+                                                )
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                )
+                        );
+
+                        </text>
+                                                                                                                                                                                                                                                                                                                                }
+
+
+                    @if (TempData["Error"] != null)
+                    {
+                                        <text>
+
+                                        showToast(
+                                            @Html.Raw(
+                                                System.Text.Json.JsonSerializer.Serialize(
+                                                                                                                TempData["Error"]?.ToString()
+                                                )
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                ),
+                            true
+                        );
+
+                        </text>
+                                                                                                                                                                                                                                                                                                                                }
+
+                }
+            );
+
+        </script>
+
+
+        <!-- =====================================================
+             MAIN CONTENT
+             ===================================================== -->
+
         <div class="main-content">
-            @RenderBody()
+
+
+            <div class="page-wrapper">
+
+                @RenderBody()
+
+            </div>
+
+
         </div>
+
+
+        <!-- =====================================================
+             FOOTER
+             ===================================================== -->
+
+        <footer class="admin-footer">
+
+
+            <div class="footer-left">
+
+
+                <div class="footer-title">
+
+                    <i class="fas fa-book-reader me-2"></i>
+
+                    HỆ THỐNG QUẢN TRỊ THƯ VIỆN ĐIỆN TỬ
+
+                </div>
+
+
+                <div class="footer-subtitle">
+
+                    Thư viện tỉnh Phú Thọ
+
+                </div>
+
+
+                <div class="footer-owner">
+
+                    Cơ quan chủ quản:
+                    Sở Văn hóa, Thể thao và Du lịch tỉnh Phú Thọ
+
+                </div>
+
+
+            </div>
+
+
+            <div class="footer-right">
+
+
+                <div class="footer-item footer-status">
+
+                    <i class="fas fa-circle text-success me-2"></i>
+
+                    Hệ thống hoạt động
+
+                </div>
+
+
+                <div class="footer-item">
+
+                    <i class="fas fa-code-branch me-2"></i>
+
+                    Phiên bản 2.0.0
+
+                </div>
+
+
+                <div class="footer-item">
+
+                    <i class="fas fa-calendar-check me-2"></i>
+
+                    Cập nhật: 11/2026
+
+                </div>
+
+
+            </div>
+
+
+        </footer>
+
+
     </div>
 
-    <!-- Toast + Loading Overlay -->
-    <div class="toast-container" id="toastContainer"></div>
-    <div class="spinner-overlay" id="loadingOverlay">
-        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
-    </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    @RenderSection("Scripts", required: false)
+    <!-- =========================================================
+         GLOBAL HELPERS
+         ========================================================= -->
 
     <script>
-        function showToast(message, type = "info") {
-            const container = document.getElementById("toastContainer");
-            const toast = document.createElement("div");
-            toast.className = `toast align-items-center text-bg-${type} border-0 fade show mb-2`;
-            toast.role = "alert";
-            toast.innerHTML = `
-                        <div class="d-flex">
-                            <div class="toast-body">${message}</div>
-                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                        </div>`;
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 4000);
-        }
 
-        function showLoading(show) {
-            document.getElementById("loadingOverlay").style.display = show ? "flex" : "none";
-        }
+        function showLoading(
+            title = "Đang xử lý..."
+        ) {
 
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Enter" && e.target.id === "searchBox") {
-                e.preventDefault();
+            if (!window.Swal) {
+
+                return;
+
             }
-        });
+
+
+            Swal.fire({
+
+                title: title,
+
+                allowOutsideClick: false,
+
+                allowEscapeKey: false,
+
+                showConfirmButton: false,
+
+                didOpen: function () {
+
+                    Swal.showLoading();
+
+                }
+
+            });
+
+        }
+
+
+        function hideLoading() {
+
+            if (window.Swal) {
+
+                Swal.close();
+
+            }
+
+        }
+
+
+        function toastSuccess(message) {
+
+            if (!window.Swal) {
+
+                showToast(
+                    message,
+                    false
+                );
+
+                return;
+
+            }
+
+
+            Swal.fire({
+
+                icon: "success",
+
+                title:
+                    message ?? "Thành công",
+
+                timer: 1500,
+
+                showConfirmButton: false
+
+            });
+
+        }
+
+
+        function toastError(message) {
+
+            if (!window.Swal) {
+
+                showToast(
+                    message,
+                    true
+                );
+
+                return;
+
+            }
+
+
+            Swal.fire({
+
+                icon: "error",
+
+                title:
+                    message ?? "Có lỗi xảy ra"
+
+            });
+
+        }
 
     </script>
+
+
+    <!-- =========================================================
+         SIDEBAR CONTROLLER
+         ========================================================= -->
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const MENU_KEY =
+                    "admin_sidebar_menu";
+
+                const dropdownButtons =
+                    document.querySelectorAll(
+                        ".nav-dropdown-toggle"
+                    );
+
+
+                /* =================================================
+                   CLOSE ALL DROPDOWNS
+                   ================================================= */
+
+                function closeAllMenus() {
+
+                    document
+                        .querySelectorAll(
+                            ".submenu"
+                        )
+                        .forEach(
+                            function (menu) {
+
+                                menu.classList.remove(
+                                    "open"
+                                );
+
+                            }
+                        );
+
+
+                    document
+                        .querySelectorAll(
+                            ".nav-dropdown-toggle"
+                        )
+                        .forEach(
+                            function (button) {
+
+                                button.classList.remove(
+                                    "active"
+                                );
+
+                                button.setAttribute(
+                                    "aria-expanded",
+                                    "false"
+                                );
+
+                            }
+                        );
+
+                }
+
+
+                /* =================================================
+                   OPEN MENU
+                   ================================================= */
+
+                function openMenu(
+                    button
+                ) {
+
+                    if (!button) {
+                        return;
+                    }
+
+
+                    const target =
+                        button.dataset.target;
+
+
+                    if (!target) {
+                        return;
+                    }
+
+
+                    const menu =
+                        document.getElementById(
+                            target
+                        );
+
+
+                    if (!menu) {
+                        return;
+                    }
+
+
+                    closeAllMenus();
+
+
+                    menu.classList.add(
+                        "open"
+                    );
+
+
+                    button.classList.add(
+                        "active"
+                    );
+
+
+                    button.setAttribute(
+                        "aria-expanded",
+                        "true"
+                    );
+
+
+                    localStorage.setItem(
+                        MENU_KEY,
+                        target
+                    );
+
+                }
+
+
+                /* =================================================
+                   DROPDOWN EVENTS
+                   ================================================= */
+
+                dropdownButtons.forEach(
+                    function (button) {
+
+                        button.addEventListener(
+                            "click",
+                            function () {
+
+                                const target =
+                                    button.dataset.target;
+
+
+                                const menu =
+                                    document.getElementById(
+                                        target
+                                    );
+
+
+                                if (!menu) {
+                                    return;
+                                }
+
+
+                                const isOpen =
+                                    menu.classList.contains(
+                                        "open"
+                                    );
+
+
+                                if (isOpen) {
+
+                                    menu.classList.remove(
+                                        "open"
+                                    );
+
+                                    button.classList.remove(
+                                        "active"
+                                    );
+
+                                    button.setAttribute(
+                                        "aria-expanded",
+                                        "false"
+                                    );
+
+                                    localStorage.removeItem(
+                                        MENU_KEY
+                                    );
+
+                                    return;
+                                }
+
+
+                                openMenu(
+                                    button
+                                );
+
+                            }
+                        );
+
+                    }
+                );
+
+
+                /* =================================================
+                   RESTORE ACTIVE MENU
+                   ================================================= */
+
+                const openMenuElement =
+                    document.querySelector(
+                        ".submenu.open"
+                    );
+
+
+                if (openMenuElement) {
+
+                    const button =
+                        document.querySelector(
+                            `.nav-dropdown-toggle[data-target="${openMenuElement.id}"]`
+                        );
+
+
+                    if (button) {
+
+                        button.classList.add(
+                            "active"
+                        );
+
+                        button.setAttribute(
+                            "aria-expanded",
+                            "true"
+                        );
+
+                    }
+
+                }
+                else {
+
+                    const savedMenu =
+                        localStorage.getItem(
+                            MENU_KEY
+                        );
+
+
+                    if (savedMenu) {
+
+                        const savedButton =
+                            document.querySelector(
+                                `.nav-dropdown-toggle[data-target="${savedMenu}"]`
+                            );
+
+
+                        if (savedButton) {
+
+                            openMenu(
+                                savedButton
+                            );
+
+                        }
+
+                    }
+
+                }
+
+            }
+        );
+
+    </script>
+
+
+    <!-- =========================================================
+         COMPONENT SCRIPTS
+         ========================================================= -->
+
+    <script src="~/js/components/library-search.js"
+        asp-append-version="true"></script>
+
+    <script src="~/js/components/advanced-search.js"></script>
+
+    <script src="~/libs/quill/quill.js"
+            asp-append-version="true"></script>
+
+    <script src="~/libs/quill/resize.js"
+            asp-append-version="true"></script>
+
+
+    @await RenderSectionAsync(
+    "Scripts",
+        required: false
+        )
+
+
 </body>
+
 </html>

@@ -1,0 +1,482 @@
+﻿@model ThuVienDienTuApi.Models.Payments.PaymentSettings
+
+@{
+    ViewData["Title"] = "Cấu hình thanh toán";
+}
+
+<style>
+
+    .settings-card {
+        border: none;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .section-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 20px;
+        color: #111827;
+    }
+
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #374151;
+    }
+
+    .form-control,
+    textarea {
+        border-radius: 12px;
+        padding: 12px 14px;
+        border: 1px solid #d1d5db;
+    }
+
+        .form-control:focus,
+        textarea:focus {
+            box-shadow: none;
+            border-color: #2563eb;
+        }
+
+    .info-box {
+        border-radius: 16px;
+        background: white;
+        border: 1px solid #e5e7eb;
+    }
+
+    .status-box {
+        padding: 14px 16px;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    .section-divider {
+        border-top: 1px dashed #d1d5db;
+        margin: 30px 0;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="mb-1">
+            <i class="fas fa-cog me-2 text-primary"></i>
+            Cấu hình thanh toán
+        </h2>
+
+        <div class="text-muted">
+            Quản lý tài khoản nhận tiền và kết nối dịch vụ thanh toán
+        </div>
+
+    </div>
+
+</div>
+
+<form asp-action="Update"
+      method="post">
+
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly"
+         class="alert alert-danger mb-4">
+    </div>
+
+    <div class="row">
+
+        <!-- ================= NỘI DUNG CHÍNH ================= -->
+
+        <div class="col-lg-8 mb-4">
+
+            <div class="card shadow-sm settings-card">
+
+                <div class="card-body p-4">
+
+                    <!-- THÔNG TIN NGÂN HÀNG -->
+
+                    <div class="section-title">
+
+                        <i class="fas fa-building-columns me-2 text-success"></i>
+                        Thông tin tài khoản nhận tiền
+
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Tên ngân hàng
+                            </label>
+
+                            <input asp-for="BankName"
+                                   class="form-control"
+                                   autocomplete="off"
+                                   placeholder="Ví dụ: Vietcombank" />
+
+                            <span asp-validation-for="BankName"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Mã ngân hàng
+                            </label>
+
+                            <input asp-for="BankCode"
+                                   class="form-control"
+                                   autocomplete="off"
+                                   placeholder="Ví dụ: VCB" />
+
+                            <span asp-validation-for="BankCode"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Mã BIN ngân hàng
+                            </label>
+
+                            <input asp-for="BankBin"
+                                   class="form-control"
+                                   maxlength="6"
+                                   pattern="[0-9]{6}"
+                                   inputmode="numeric"
+                                   placeholder="Ví dụ: 970422" />
+
+                            <span asp-validation-for="BankBin"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Số tài khoản
+                            </label>
+
+                            <input asp-for="AccountNumber"
+                                   class="form-control"
+                                   inputmode="numeric"
+                                   placeholder="Nhập số tài khoản" />
+
+                            <span asp-validation-for="AccountNumber"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-12">
+
+                            <label class="form-label">
+                                Chủ tài khoản
+                            </label>
+
+                            <input asp-for="AccountName"
+                                   class="form-control"
+                                   placeholder="Tên chủ tài khoản" />
+
+                            <span asp-validation-for="AccountName"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <!-- NỘI DUNG CHUYỂN KHOẢN -->
+
+                    <div class="section-divider"></div>
+
+                    <div class="section-title">
+
+                        <i class="fas fa-note-sticky me-2 text-warning"></i>
+                        Nội dung chuyển khoản
+
+                    </div>
+
+                    <textarea asp-for="TransferNote"
+                              rows="4"
+                              class="form-control"
+                              placeholder="Ví dụ: NAPXU {ORDER_CODE}">
+                    </textarea>
+
+                    <div class="form-text">
+                        Hệ thống sẽ tự động thay mã giao dịch vào nội dung chuyển khoản
+                    </div>
+
+                    <!-- KẾT NỐI THANH TOÁN -->
+
+                    <div class="section-divider"></div>
+
+                    <div class="section-title">
+
+                        <i class="fas fa-network-wired me-2 text-primary"></i>
+                        Kết nối dịch vụ thanh toán
+
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Tên đối tác thanh toán
+                            </label>
+
+                            <input asp-for="ProviderName"
+                                   class="form-control"
+                                   placeholder="Ví dụ: SePay" />
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Chu kỳ kiểm tra giao dịch (giây)
+                            </label>
+
+                            <input asp-for="PollingIntervalSeconds"
+                                   type="number"
+                                   min="5"
+                                   max="300"
+                                   class="form-control" />
+
+                            <span asp-validation-for="PollingIntervalSeconds"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-12">
+
+                            <label class="form-label">
+                                Địa chỉ API
+                            </label>
+
+                            <input asp-for="ApiBaseUrl"
+                                   class="form-control"
+                                   placeholder="https://my.sepay.vn" />
+
+                            <span asp-validation-for="ApiBaseUrl"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-12">
+
+                            <label class="form-label">
+                                Khóa truy cập API
+                            </label>
+
+                            <input asp-for="ApiKey"
+                                   type="password"
+                                   class="form-control"
+                                   autocomplete="new-password" />
+
+                            <div class="form-text">
+                                Để trống nếu không muốn thay đổi API Key hiện tại
+                            </div>
+
+                            <span asp-validation-for="ApiKey"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Thời gian chờ API (giây)
+                            </label>
+
+                            <input asp-for="ApiTimeoutSeconds"
+                                   type="number"
+                                   min="5"
+                                   max="120"
+                                   class="form-control" />
+
+                            <span asp-validation-for="ApiTimeoutSeconds"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6 d-flex align-items-end">
+
+                            <div class="form-check form-switch">
+
+                                <input asp-for="EnableAutoCredit"
+                                       class="form-check-input" />
+
+                                <label class="form-check-label">
+                                    Tự động cộng xu
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-12">
+
+                            <div class="form-check form-switch">
+
+                                <input asp-for="EnableBackgroundChecking"
+                                       class="form-check-input" />
+
+                                <label class="form-check-label">
+                                    Tự động kiểm tra giao dịch
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- BẬT TẮT NẠP XU -->
+
+                    <div class="section-divider"></div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+
+                            <div class="fw-bold mb-1">
+                                Bật chức năng nạp xu
+                            </div>
+
+                            <div class="text-muted small">
+                                Khi tắt, người dùng sẽ không thể tạo yêu cầu nạp xu mới
+                            </div>
+
+                        </div>
+
+                        <div class="form-check form-switch">
+
+                            <input asp-for="IsEnabled"
+                                   class="form-check-input"
+                                   style="width:50px;height:24px;" />
+
+                        </div>
+
+                    </div>
+
+                    <div class="mt-4">
+
+                        <button type="submit"
+                                class="btn btn-primary px-4"
+                                onclick="
+                                this.disabled=true;
+                                this.innerHTML='<i class=&quot;fas fa-spinner fa-spin me-2&quot;></i>Đang lưu...' ;
+                                this.form.submit();
+                                ">
+
+                            <i class="fas fa-save me-2"></i>
+                            Lưu cấu hình
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- SIDEBAR -->
+
+        <div class="col-lg-4 mb-4">
+
+            <div class="info-box p-4 mb-4">
+
+                <h5 class="mb-3">
+
+                    <i class="fas fa-shield-halved me-2 text-success"></i>
+                    Trạng thái hệ thống
+
+                </h5>
+
+                @if (Model.IsEnabled)
+                {
+                    <div class="status-box bg-success text-white mb-3">
+
+                        <i class="fas fa-circle-check me-2"></i>
+                        Chức năng nạp xu đang hoạt động
+
+                    </div>
+                }
+                else
+                {
+                    <div class="status-box bg-danger text-white mb-3">
+
+                        <i class="fas fa-circle-xmark me-2"></i>
+                        Chức năng nạp xu đang tạm dừng
+
+                    </div>
+                }
+
+                <div class="small text-muted">
+
+                    Khi tạm dừng, hệ thống sẽ từ chối tạo giao dịch nạp xu mới
+
+                </div>
+
+            </div>
+
+            <div class="info-box p-4">
+
+                <h5 class="mb-3">
+
+                    <i class="fas fa-circle-info me-2 text-primary"></i>
+                    Lưu ý vận hành
+
+                </h5>
+
+                <ul class="mb-0 text-muted">
+
+                    <li class="mb-2">
+                        Nên sử dụng tài khoản ngân hàng riêng cho hệ thống thư viện
+                    </li>
+
+                    <li class="mb-2">
+                        Không chia sẻ khóa truy cập API cho bên thứ ba
+                    </li>
+
+                    <li class="mb-2">
+                        Theo dõi trạng thái kết nối dịch vụ thanh toán định kỳ
+                    </li>
+
+                    <li class="mb-2">
+                        Nội dung chuyển khoản nên chứa mã giao dịch
+                    </li>
+
+                    <li>
+                        Kiểm tra hàng đợi xử lý khi phát sinh lỗi cộng xu
+                    </li>
+
+                </ul>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</form>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+}

@@ -1,0 +1,1040 @@
+﻿@model ThuVienDienTuApi.Models.ViewModels.News.NewsArticleFormViewModel
+
+@using ThuVienDienTuApi.Models.News
+@using ThuVienDienTuApi.Models.DTOs.News
+
+@{
+    var categories = ViewBag.Categories as IEnumerable<NewsCategoryDto>
+                     ?? Enumerable.Empty<NewsCategoryDto>();
+
+    var statuses = Enum.GetValues<NewsArticleStatus>();
+
+    string GetStatusLabel(NewsArticleStatus status) => status switch
+    {
+        NewsArticleStatus.Draft => "Bản nháp",
+        NewsArticleStatus.Published => "Đã xuất bản",
+        NewsArticleStatus.Archived => "Đã lưu trữ",
+        _ => status.ToString()
+    };
+}
+
+<div asp-validation-summary="ModelOnly"
+     class="alert alert-danger"
+     role="alert"></div>
+
+<input asp-for="Id" type="hidden" />
+<input asp-for="ThumbnailUrl" type="hidden" />
+
+<div class="row g-4">
+    <div class="col-12 col-xl-8">
+        <section class="mb-4" aria-labelledby="news-content-heading">
+            <h2 id="news-content-heading" class="h5 mb-3">
+                Nội dung tin tức
+            </h2>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label fw-semibold">
+                    Tiêu đề <span class="text-danger">*</span>
+                </label>
+
+                <input asp-for="Title"
+                       class="form-control"
+                       maxlength="300"
+                       required
+                       autocomplete="off"
+                       placeholder="Nhập tiêu đề tin tức" />
+
+                <span asp-validation-for="Title"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Slug" class="form-label fw-semibold">
+                    Đường dẫn thân thiện (Slug)
+                </label>
+
+                <input asp-for="Slug"
+                       class="form-control"
+                       maxlength="350"
+                       autocomplete="off"
+                       spellcheck="false"
+                       placeholder="Ví dụ: hoat-dong-thu-vien" />
+
+                <div class="form-text">
+                    Để trống nếu muốn máy chủ tự tạo slug từ tiêu đề.
+                    Slug phải duy nhất.
+                </div>
+
+                <span asp-validation-for="Slug"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Summary" class="form-label fw-semibold">
+                    Tóm tắt
+                </label>
+
+                <textarea asp-for="Summary"
+                          class="form-control"
+                          rows="4"
+                          maxlength="1000"
+                          placeholder="Nhập phần tóm tắt tin tức"></textarea>
+
+                <div class="form-text">
+                    <span id="summaryCount">0</span>/1000 ký tự.
+                </div>
+
+                <span asp-validation-for="Summary"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Content" class="form-label fw-semibold">
+                    Nội dung chi tiết <span class="text-danger">*</span>
+                </label>
+
+                @* Giữ textarea làm trường dữ liệu MVC; Quill hiển thị ở div bên dưới. *@
+                <textarea asp-for="Content"
+                          id="Content"
+                          class="form-control"
+                          rows="16"
+                          aria-describedby="contentHelp"
+                          style="display:none"
+                          tabindex="-1"
+                          aria-hidden="true"></textarea>
+
+                <div id="newsContentEditor"
+                     class="news-quill-editor"
+                     aria-label="Trình soạn thảo nội dung bài viết"></div>
+
+                <div id="contentHelp" class="form-text">
+                    Có thể định dạng chữ, căn lề, tạo danh sách, chèn liên kết,
+                    bảng và tải ảnh lên máy chủ.
+                </div>
+
+                <span asp-validation-for="Content"
+                      class="text-danger small"></span>
+
+                <div id="contentEditorError"
+                     class="alert alert-warning mt-2"
+                     role="alert"
+                     hidden></div>
+            </div>
+        </section>
+
+        <section class="mb-4" aria-labelledby="thumbnail-heading">
+            <h2 id="thumbnail-heading" class="h5 mb-3">
+                Ảnh đại diện
+            </h2>
+
+            <div class="mb-3">
+                <label asp-for="ThumbnailFile"
+                       class="form-label fw-semibold">
+                    Chọn ảnh từ máy tính
+                </label>
+
+                <input asp-for="ThumbnailFile"
+                       id="ThumbnailFile"
+                       type="file"
+                       class="form-control"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                       aria-describedby="thumbnailHelp" />
+
+                <div id="thumbnailHelp" class="form-text">
+                    Chấp nhận JPG, PNG hoặc WebP; dung lượng tối đa 5 MB.
+                    Máy chủ sẽ kiểm tra lại trước khi lưu.
+                </div>
+
+                <span asp-validation-for="ThumbnailFile"
+                      class="text-danger small"></span>
+
+                <div id="thumbnailClientError"
+                     class="text-danger small mt-2"
+                     role="alert"
+                     hidden></div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
+            {
+                <div class="mb-3">
+                    <div class="form-label fw-semibold">
+                        Ảnh đại diện hiện tại
+                    </div>
+
+                    <img src="@Model.ThumbnailUrl"
+                         alt="Ảnh đại diện hiện tại"
+                         class="img-thumbnail"
+                         loading="lazy"
+                         decoding="async"
+                         style="max-width:360px;max-height:240px;object-fit:contain;" />
+
+                    <div class="form-text">
+                        Chọn ảnh mới nếu muốn thay thế ảnh hiện tại.
+                    </div>
+                </div>
+            }
+
+            <div id="thumbnailPreviewContainer" class="mt-3" hidden>
+                <div class="mb-2 fw-semibold small">
+                    Ảnh vừa chọn
+                </div>
+
+                <img id="thumbnailPreview"
+                     alt="Ảnh đại diện xem trước"
+                     class="img-thumbnail"
+                     decoding="async"
+                     style="max-width:360px;max-height:240px;object-fit:contain;" />
+
+                <div class="mt-2">
+                    <button type="button"
+                            id="removeThumbnailSelection"
+                            class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
+                        Bỏ ảnh vừa chọn
+                    </button>
+                </div>
+
+                <p id="thumbnailPreviewError"
+                   class="text-danger small mt-2"
+                   role="alert"
+                   hidden>
+                    Không thể hiển thị ảnh xem trước.
+                </p>
+            </div>
+        </section>
+
+        <section aria-labelledby="seo-heading">
+            <h2 id="seo-heading" class="h5 mb-3">
+                Thông tin SEO
+            </h2>
+
+            <div class="mb-3">
+                <label asp-for="MetaTitle" class="form-label">
+                    Tiêu đề SEO
+                </label>
+
+                <input asp-for="MetaTitle"
+                       class="form-control"
+                       maxlength="300"
+                       placeholder="Để trống để sử dụng tiêu đề bài viết" />
+
+                <span asp-validation-for="MetaTitle"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="MetaDescription" class="form-label">
+                    Mô tả SEO
+                </label>
+
+                <textarea asp-for="MetaDescription"
+                          id="MetaDescription"
+                          class="form-control"
+                          rows="3"
+                          maxlength="500"
+                          aria-describedby="metaDescriptionHelp"
+                          placeholder="Để trống để sử dụng phần tóm tắt"></textarea>
+
+                <div id="metaDescriptionHelp" class="form-text">
+                    <span id="metaDescriptionCount">0</span>/500 ký tự.
+                    Công cụ tìm kiếm có thể tự chọn đoạn mô tả khác.
+                </div>
+
+                <span asp-validation-for="MetaDescription"
+                      class="text-danger small"></span>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="card border shadow-sm">
+            <div class="card-header bg-light">
+                <h2 class="h5 mb-0">Thiết lập xuất bản</h2>
+            </div>
+
+            <div class="card-body">
+                <div class="mb-4">
+                    <label asp-for="CategoryId"
+                           class="form-label fw-semibold">
+                        Chuyên mục <span class="text-danger">*</span>
+                    </label>
+
+                    <select asp-for="CategoryId"
+                            class="form-select"
+                            required>
+                        <option value="">-- Chọn chuyên mục --</option>
+
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Id">
+                                @category.Name
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="CategoryId"
+                          class="text-danger small"></span>
+
+                    @if (!categories.Any())
+                    {
+                        <div class="form-text text-warning">
+                            Chưa có chuyên mục khả dụng. Hãy tạo hoặc kích hoạt
+                            chuyên mục trước khi lưu tin tức.
+                        </div>
+                    }
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Status"
+                           class="form-label fw-semibold">
+                        Trạng thái
+                    </label>
+
+                    <select asp-for="Status" class="form-select">
+                        @foreach (var status in statuses)
+                        {
+                            <option value="@status">
+                                @GetStatusLabel(status)
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="Status"
+                          class="text-danger small"></span>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsFeatured"
+                           class="form-check-input"
+                           role="switch" />
+
+                    <label asp-for="IsFeatured"
+                           class="form-check-label fw-semibold">
+                        Tin nổi bật
+                    </label>
+                </div>
+
+                <p class="text-muted small mb-0">
+                    Máy chủ phải kiểm tra quyền người dùng, trạng thái xuất bản
+                    và chuyên mục hợp lệ trước khi lưu.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="@Url.Content("~/libs/quill/quill.snow.css")" />
+<link rel="stylesheet" href="@Url.Content("~/libs/quill/resize.css")" />
+
+<style>
+    .news-quill-editor {
+        background: #fff;
+        min-height: 360px;
+    }
+
+        .news-quill-editor .ql-editor {
+            min-height: 320px;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+
+            .news-quill-editor .ql-editor img {
+                max-width: 100%;
+                height: auto;
+                cursor: pointer;
+            }
+
+        .news-quill-editor .ql-editor {
+            overflow-wrap: anywhere;
+        }
+
+            .news-quill-editor .ql-editor table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            .news-quill-editor .ql-editor td,
+            .news-quill-editor .ql-editor th {
+                border: 1px solid #dee2e6;
+                padding: 8px;
+            }
+
+        .news-quill-editor .ql-toolbar {
+            border-radius: .375rem .375rem 0 0;
+        }
+
+        .news-quill-editor .ql-container {
+            border-radius: 0 0 .375rem .375rem;
+        }
+
+    /* Hiển thị lỗi ngay dưới từng trường, kể cả khi jQuery Validate được nạp. */
+    #newsArticleForm .field-validation-error {
+        display: block !important;
+        color: #dc3545 !important;
+        font-size: .875rem;
+        margin-top: .375rem;
+    }
+
+    #newsArticleForm .field-validation-valid {
+        display: none !important;
+    }
+
+    #newsArticleForm .form-control.is-invalid,
+    #newsArticleForm .form-select.is-invalid {
+        border-color: #dc3545 !important;
+    }
+
+    #newsContentEditor.is-invalid .ql-toolbar,
+    #newsContentEditor.is-invalid .ql-container {
+        border-color: #dc3545 !important;
+    }
+
+    #contentEditorError[hidden],
+    #thumbnailClientError[hidden] {
+        display: none !important;
+    }
+</style>
+
+<script>
+    (function () {
+        "use strict";
+
+        const contentElement = document.getElementById("Content");
+        const editorHost = document.getElementById("newsContentEditor");
+
+        if (!contentElement || !editorHost ||
+            contentElement.dataset.newsFormInitialized === "true") {
+            return;
+        }
+
+        contentElement.dataset.newsFormInitialized = "true";
+
+        const form = contentElement.form;
+        if (!form) return;
+
+        const editorError = document.getElementById("contentEditorError");
+        const summary = document.getElementById("Summary");
+        const summaryCount = document.getElementById("summaryCount");
+        const metaDescription = document.getElementById("MetaDescription");
+        const metaDescriptionCount = document.getElementById("metaDescriptionCount");
+
+        const thumbnailInput = document.getElementById("ThumbnailFile");
+        const previewContainer = document.getElementById("thumbnailPreviewContainer");
+        const previewImage = document.getElementById("thumbnailPreview");
+        const previewError = document.getElementById("thumbnailPreviewError");
+        const thumbnailClientError = document.getElementById("thumbnailClientError");
+        const removeThumbnailButton = document.getElementById("removeThumbnailSelection");
+
+        let quill = null;
+        let editorReady = false;
+        let editorFailed = false;
+        let previewUrl = null;
+
+        function setCount(element, output, maximum) {
+            if (!element || !output) return;
+            const length = element.value.length;
+            output.textContent = String(length);
+            output.classList.toggle("text-danger", length > maximum);
+        }
+
+        function updateTextCounts() {
+            setCount(summary, summaryCount, 1000);
+            setCount(metaDescription, metaDescriptionCount, 500);
+        }
+
+        summary?.addEventListener("input", updateTextCounts);
+        metaDescription?.addEventListener("input", updateTextCounts);
+        updateTextCounts();
+
+        function showEditorError(message) {
+            if (!editorError) return;
+            editorError.textContent = message;
+            editorError.hidden = false;
+        }
+
+        function clearEditorError() {
+            if (!editorError) return;
+            editorError.textContent = "";
+            editorError.hidden = true;
+        }
+
+        function showThumbnailError(message) {
+            if (!thumbnailClientError) return;
+            thumbnailClientError.textContent = message;
+            thumbnailClientError.hidden = false;
+        }
+
+        function clearThumbnailError() {
+            if (!thumbnailClientError) return;
+            thumbnailClientError.textContent = "";
+            thumbnailClientError.hidden = true;
+        }
+
+        function clearPreview() {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+            previewImage?.removeAttribute("src");
+            if (previewContainer) previewContainer.hidden = true;
+            if (previewError) previewError.hidden = true;
+        }
+
+        if (thumbnailInput && previewContainer && previewImage &&
+            previewError && removeThumbnailButton) {
+            thumbnailInput.addEventListener("change", function () {
+                clearPreview();
+                clearThumbnailError();
+
+                const file = thumbnailInput.files?.[0];
+                if (!file) return;
+
+                const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+                const maxBytes = 5 * 1024 * 1024;
+
+                if (!allowedTypes.includes(file.type)) {
+                    thumbnailInput.value = "";
+                    showThumbnailError("Vui lòng chọn ảnh JPG, PNG hoặc WebP.");
+                    return;
+                }
+
+                if (file.size <= 0 || file.size > maxBytes) {
+                    thumbnailInput.value = "";
+                    showThumbnailError("Ảnh phải lớn hơn 0 byte và không vượt quá 5 MB.");
+                    return;
+                }
+
+                previewUrl = URL.createObjectURL(file);
+                previewImage.src = previewUrl;
+                previewContainer.hidden = false;
+            });
+
+            previewImage.addEventListener("error", function () {
+                previewError.textContent = "Không thể hiển thị ảnh xem trước.";
+                previewError.hidden = false;
+            });
+
+            previewImage.addEventListener("load", function () {
+                previewError.hidden = true;
+            });
+
+            removeThumbnailButton.addEventListener("click", function () {
+                thumbnailInput.value = "";
+                clearPreview();
+                clearThumbnailError();
+            });
+        }
+
+        window.addEventListener("pagehide", function () {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+        }, { once: true });
+
+        function getPlainText(html) {
+            const temporaryElement = document.createElement("div");
+            temporaryElement.innerHTML = html;
+            return (temporaryElement.textContent || "")
+                .replace(/\u00a0/g, " ")
+                .trim();
+        }
+
+        function loadScript(src) {
+            return new Promise(function (resolve, reject) {
+                const script = document.createElement("script");
+                script.src = src;
+                script.async = true;
+                script.onload = resolve;
+                script.onerror = function () {
+                    reject(new Error("Không tải được thư viện: " + src));
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        function loadQuill() {
+            if (typeof window.Quill === "function" &&
+                window.Quill.imports &&
+                window.Quill.imports["modules/resize"]) {
+                return Promise.resolve(window.Quill);
+            }
+
+            if (!window.__newsQuillLoadPromise) {
+                window.__newsQuillLoadPromise = (async function () {
+                    if (typeof window.Quill !== "function") {
+                        await loadScript('@Url.Content("~/libs/quill/quill.js")');
+                    }
+
+                    if (typeof window.Quill !== "function") {
+                        throw new Error("Tệp quill.js không cung cấp window.Quill.");
+                    }
+
+                    // Plugin resize phải được tải SAU Quill và TRƯỚC khi khởi tạo editor.
+                    if (!window.Quill.imports ||
+                        !window.Quill.imports["modules/resize"]) {
+                        await loadScript('@Url.Content("~/libs/quill/resize.js")');
+                    }
+
+                    return window.Quill;
+                })();
+            }
+
+            return window.__newsQuillLoadPromise;
+        }
+
+        function uploadImage(file) {
+            return new Promise(function (resolve, reject) {
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", '@Url.Action("UploadContentImage", "NewsManagement")', true);
+                xhr.responseType = "json";
+
+                const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+                xhr.onload = function () {
+                    const response = xhr.response;
+                    if (xhr.status < 200 || xhr.status >= 300) {
+                        let message = response?.error?.message || response?.message;
+
+                        if (!message && xhr.status === 401) {
+                            message = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+                        } else if (!message && xhr.status === 403) {
+                            message = "Tài khoản không có quyền tải ảnh nội dung.";
+                        } else if (!message && xhr.status === 413) {
+                            message = "Ảnh vượt quá giới hạn dung lượng máy chủ cho phép.";
+                        } else if (!message) {
+                            message = "Không tải được ảnh (HTTP " + xhr.status + ").";
+                        }
+
+                        reject(message);
+                        return;
+                    }
+                    if (!response?.url) {
+                        reject("Máy chủ không trả về URL ảnh.");
+                        return;
+                    }
+                    resolve(response.url);
+                };
+
+                xhr.onerror = function () {
+                    reject("Lỗi kết nối khi tải ảnh.");
+                };
+
+                const data = new FormData();
+                data.append("upload", file);
+
+                // ASP.NET Core mặc định đọc antiforgery token từ form field.
+                // Chỉ dùng header nếu AntiforgeryOptions.HeaderName được cấu hình tương ứng.
+                if (token) {
+                    data.append("__RequestVerificationToken", token);
+                }
+
+                xhr.send(data);
+            });
+        }
+
+        function isAllowedContentImage(file) {
+            return !!file &&
+                ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
+                file.size > 0 &&
+                file.size <= 5 * 1024 * 1024;
+        }
+
+        function getImageFiles(fileList) {
+            return Array.from(fileList || []).filter(function (file) {
+                return file && file.type && file.type.startsWith("image/");
+            });
+        }
+
+        async function uploadAndInsertImages(files, preferredIndex) {
+            if (!quill || !editorReady || !files || files.length === 0) return;
+
+            let insertIndex = Number.isInteger(preferredIndex)
+                ? preferredIndex
+                : Math.max(0, quill.getLength() - 1);
+
+            for (const file of files) {
+                if (!isAllowedContentImage(file)) {
+                    showEditorError(
+                        "Ảnh nội dung phải là JPG, PNG hoặc WebP và không vượt quá 5 MB."
+                    );
+                    continue;
+                }
+
+                try {
+                    clearEditorError();
+                    const url = await uploadImage(file);
+                    quill.insertEmbed(insertIndex, "image", url, "user");
+                    quill.insertText(insertIndex + 1, "\n", "user");
+                    insertIndex += 2;
+                } catch (error) {
+                    console.error("Upload ảnh nội dung thất bại:", error);
+                    showEditorError(
+                        error?.message || "Không tải được ảnh lên máy chủ."
+                    );
+                }
+            }
+
+            quill.setSelection(Math.min(insertIndex, quill.getLength() - 1), 0, "silent");
+            quill.focus();
+        }
+
+        function insertTable() {
+            if (!quill) return;
+
+            const rowsValue = window.prompt("Nhập số hàng của bảng (1–20):", "3");
+            if (rowsValue === null) return;
+            const colsValue = window.prompt("Nhập số cột của bảng (1–10):", "3");
+            if (colsValue === null) return;
+
+            const rows = Number.parseInt(rowsValue, 10);
+            const cols = Number.parseInt(colsValue, 10);
+
+            if (!Number.isInteger(rows) || rows < 1 || rows > 20 ||
+                !Number.isInteger(cols) || cols < 1 || cols > 10) {
+                window.alert("Số hàng phải từ 1–20 và số cột từ 1–10.");
+                return;
+            }
+
+            const tableModule = quill.getModule("table");
+            if (tableModule && typeof tableModule.insertTable === "function") {
+                tableModule.insertTable(rows, cols);
+                return;
+            }
+
+            // Fallback HTML table. Quill core may not preserve tables unless its
+            // build includes the table module; report this instead of pretending.
+            showEditorError(
+                "Bản Quill hiện tại không hỗ trợ chèn bảng. " +
+                "Cần bổ sung module bảng tương thích với phiên bản Quill đang dùng."
+            );
+        }
+
+        async function initializeEditor() {
+            try {
+                const Quill = await loadQuill();
+
+                quill = new Quill(editorHost, {
+                    theme: "snow",
+                    placeholder: "Nhập nội dung bài viết...",
+                    modules: {
+                        // Cho phép kéo các góc ảnh để thay đổi kích thước như PageManagement.
+                        // resize.js phải được nạp sau quill.js.
+                        resize: {
+                            modules: ["DisplaySize", "Toolbar", "Resize", "Keyboard"],
+                            parchment: {
+                                image: {
+                                    attribute: ["width"],
+                                    limit: { minWidth: 100 }
+                                }
+                            }
+                        },
+                        toolbar: {
+                            container: [
+                                [{ header: [1, 2, 3, false] }],
+                                ["bold", "italic", "underline", "strike"],
+                                [{ color: [] }, { background: [] }],
+                                [{ align: [] }],
+                                [{ list: "ordered" }, { list: "bullet" }],
+                                [{ indent: "-1" }, { indent: "+1" }],
+                                ["link", "image", "table"],
+                                ["blockquote", "code-block"],
+                                ["clean"]
+                            ],
+                            handlers: {
+                                image: function () {
+                                    const picker = document.createElement("input");
+                                    picker.type = "file";
+                                    picker.accept = "image/jpeg,image/png,image/webp";
+                                    picker.addEventListener("change", async function () {
+                                        const file = picker.files?.[0];
+                                        if (!file) return;
+
+                                        const selection = quill.getSelection();
+                                        const insertAt = selection
+                                            ? selection.index
+                                            : Math.max(0, quill.getLength() - 1);
+
+                                        await uploadAndInsertImages([file], insertAt);
+                                    }, { once: true });
+
+                                    picker.click();
+                                },
+                                table: insertTable
+                            }
+                        }
+                    }
+                });
+
+                // Nạp HTML đang có khi chỉnh sửa bài viết.
+                if (contentElement.value && contentElement.value.trim()) {
+                    quill.clipboard.dangerouslyPasteHTML(contentElement.value);
+                }
+
+                editorReady = true;
+
+                // Hỗ trợ kéo thả ảnh trực tiếp từ máy tính vào vùng soạn thảo.
+                editorHost.addEventListener("dragover", function (event) {
+                    const files = getImageFiles(event.dataTransfer?.files);
+                    if (files.length > 0) {
+                        event.preventDefault();
+                        if (event.dataTransfer) {
+                            event.dataTransfer.dropEffect = "copy";
+                        }
+                    }
+                });
+
+                editorHost.addEventListener("drop", async function (event) {
+                    const files = getImageFiles(event.dataTransfer?.files);
+                    if (files.length === 0) return;
+
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    // Lấy vị trí con trỏ trước khi upload bất đồng bộ.
+                    const selection = quill.getSelection();
+                    const insertAt = selection
+                        ? selection.index
+                        : Math.max(0, quill.getLength() - 1);
+
+                    await uploadAndInsertImages(files, insertAt);
+                });
+
+                // Hỗ trợ Ctrl+V / dán ảnh đã copy vào clipboard.
+                editorHost.addEventListener("paste", async function (event) {
+                    const files = getImageFiles(event.clipboardData?.files);
+                    if (files.length === 0) return;
+
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    const selection = quill.getSelection();
+                    const insertAt = selection
+                        ? selection.index
+                        : Math.max(0, quill.getLength() - 1);
+
+                    await uploadAndInsertImages(files, insertAt);
+                });
+
+                // Tự xóa lỗi nội dung ngay khi người dùng bắt đầu sửa.
+                quill.on("text-change", function () {
+                    if (getPlainText(quill.root.innerHTML)) {
+                        clearEditorError();
+                        editorHost.classList.remove("is-invalid");
+                    }
+                });
+
+                // Được Create.cshtml/Edit.cshtml gọi trước khi validation và submit.
+                window.syncNewsContentEditor = function () {
+                    if (editorReady && quill && contentElement) {
+                        contentElement.value = quill.root.innerHTML;
+                    }
+                };
+
+                clearEditorError();
+            } catch (error) {
+                editorFailed = true;
+                editorReady = false;
+                console.error("Không thể khởi tạo Quill:", error);
+                showEditorError(
+                    "Không thể khởi tạo trình soạn thảo. " +
+                    "Kiểm tra wwwroot/libs/quill/quill.js, quill.snow.css, resize.js và resize.css."
+                );
+            }
+        }
+
+        function setFieldError(fieldName, message) {
+            const field = document.getElementById(fieldName);
+            const error = form.querySelector(`[data-valmsg-for="${fieldName}"]`);
+
+            if (error) {
+                error.textContent = message || "";
+                error.classList.toggle("field-validation-error", Boolean(message));
+                error.classList.toggle("field-validation-valid", !message);
+            }
+
+            if (field) {
+                field.classList.toggle("is-invalid", Boolean(message));
+                field.setAttribute("aria-invalid", message ? "true" : "false");
+            }
+        }
+
+        function validateRequiredField(fieldName, message) {
+            const field = document.getElementById(fieldName);
+            const value = field ? String(field.value || "").trim() : "";
+
+            if (!value) {
+                setFieldError(fieldName, message);
+                return false;
+            }
+
+            setFieldError(fieldName, "");
+            return true;
+        }
+
+        function validateLengths() {
+            let valid = true;
+
+            // Chỉ kiểm tra giới hạn độ dài khi người dùng đã nhập giá trị.
+            // Các trường tùy chọn để trống là hợp lệ.
+            const rules = [
+                ["Title", 300, "Tiêu đề không được vượt quá 300 ký tự."],
+                ["Slug", 350, "Slug không được vượt quá 350 ký tự."],
+                ["Summary", 1000, "Tóm tắt không được vượt quá 1.000 ký tự."],
+                ["MetaTitle", 300, "Tiêu đề SEO không được vượt quá 300 ký tự."],
+                ["MetaDescription", 500, "Mô tả SEO không được vượt quá 500 ký tự."]
+            ];
+
+            for (const [fieldName, maxLength, message] of rules) {
+                const field = document.getElementById(fieldName);
+                if (!field) continue;
+
+                const value = String(field.value || "");
+
+                if (value.trim() !== "" && value.length > maxLength) {
+                    setFieldError(fieldName, message);
+                    valid = false;
+                } else if (fieldName === "Title" && value.trim() === "") {
+                    // Tiêu đề là trường bắt buộc: không xóa lỗi required vừa đặt.
+                    continue;
+                } else {
+                    setFieldError(fieldName, "");
+                }
+            }
+
+            return valid;
+        }
+
+        function showValidationAlert(message) {
+            if (window.Swal && typeof window.Swal.fire === "function") {
+                window.Swal.fire({
+                    icon: "warning",
+                    title: "Chưa thể lưu tin tức",
+                    text: message,
+                    confirmButtonText: "Kiểm tra lại",
+                    confirmButtonColor: "#2563eb"
+                });
+                return;
+            }
+
+            if (typeof window.toastError === "function") {
+                window.toastError(message);
+            }
+        }
+
+        form.addEventListener("submit", function (event) {
+            if (event.defaultPrevented || form.dataset.validationRunning === "true") {
+                return;
+            }
+
+            let fieldsValid = true;
+            let firstInvalid = null;
+
+            function markInvalid(field) {
+                fieldsValid = false;
+                if (!firstInvalid && field) firstInvalid = field;
+            }
+
+            // Kiểm tra tất cả trường bắt buộc; không dừng ở lỗi đầu tiên.
+            const titleValid = validateRequiredField(
+                "Title",
+                "Vui lòng nhập tiêu đề tin tức."
+            );
+            if (!titleValid) markInvalid(document.getElementById("Title"));
+
+            const categoryValid = validateRequiredField(
+                "CategoryId",
+                "Vui lòng chọn chuyên mục."
+            );
+            if (!categoryValid) markInvalid(document.getElementById("CategoryId"));
+
+            if (!validateLengths()) {
+                fieldsValid = false;
+                firstInvalid ||= form.querySelector(".is-invalid");
+            }
+
+            // Ảnh đại diện chỉ cần kiểm tra khi người dùng chọn ảnh.
+            if (thumbnailClientError && !thumbnailClientError.hidden) {
+                markInvalid(thumbnailInput);
+                thumbnailInput?.classList.add("is-invalid");
+            } else {
+                thumbnailInput?.classList.remove("is-invalid");
+            }
+
+            // Nội dung Quill cũng được kiểm tra trong cùng lần submit.
+            if (editorFailed || !editorReady || !quill) {
+                showEditorError(
+                    "Trình soạn thảo chưa sẵn sàng. Vui lòng chờ tải xong hoặc tải lại trang."
+                );
+                editorHost.classList.add("is-invalid");
+                markInvalid(editorHost);
+            } else {
+                contentElement.value = quill.root.innerHTML;
+                if (!getPlainText(contentElement.value)) {
+                    showEditorError("Vui lòng nhập nội dung chi tiết.");
+                    editorHost.classList.add("is-invalid");
+                    markInvalid(editorHost);
+                } else {
+                    clearEditorError();
+                    editorHost.classList.remove("is-invalid");
+                }
+            }
+
+            if (!fieldsValid) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                showValidationAlert(
+                    "Vui lòng kiểm tra các trường được đánh dấu lỗi."
+                );
+
+                firstInvalid ||= form.querySelector(".is-invalid");
+                firstInvalid?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+                if (firstInvalid?.id === "newsContentEditor") {
+                    firstInvalid.querySelector(".ql-editor")?.focus();
+                } else {
+                    firstInvalid?.focus();
+                }
+                return;
+            }
+
+            // Chỉ cho phép Create/Edit handler chạy tiếp khi toàn bộ hợp lệ.
+            form.dataset.validationRunning = "true";
+        }, true);
+
+        ["Title", "CategoryId", "Slug", "Summary", "MetaTitle", "MetaDescription"]
+            .forEach(function (fieldName) {
+                const field = document.getElementById(fieldName);
+                if (!field) return;
+
+                const eventName = field.tagName === "SELECT" ? "change" : "input";
+                field.addEventListener(eventName, function () {
+                    const value = String(field.value || "").trim();
+                    if ((fieldName === "Title" || fieldName === "CategoryId") && value) {
+                        setFieldError(fieldName, "");
+                    }
+
+                    // Kiểm tra lại giới hạn ký tự khi người dùng chỉnh sửa.
+                    const maxLengths = {
+                        Title: 300,
+                        Slug: 350,
+                        Summary: 1000,
+                        MetaTitle: 300,
+                        MetaDescription: 500
+                    };
+                    if (maxLengths[fieldName] && field.value.length <= maxLengths[fieldName]) {
+                        if (fieldName === "Title" && !value) {
+                            // Chỉ xóa lỗi tiêu đề khi đã nhập giá trị.
+                            return;
+                        }
+                        setFieldError(fieldName, "");
+                    }
+                });
+            });
+
+        initializeEditor();
+    })();
+</script>

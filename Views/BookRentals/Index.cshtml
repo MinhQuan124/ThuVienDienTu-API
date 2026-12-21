@@ -1,0 +1,143 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.BookRental>
+
+@{
+    ViewData["Title"] = "Sách đang được thuê";
+    var now = DateTime.UtcNow;
+}
+
+<h2 class="mb-4">
+    <i class="fas fa-book-reader me-2"></i>
+    Sách đang được thuê
+</h2>
+
+@if (TempData["success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm">
+        @TempData["success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+
+    <thead class="table-light">
+        <tr>
+            <th>Người thuê</th>
+            <th>Sách</th>
+            <th class="text-center">Bắt đầu</th>
+            <th class="text-center">Hết hạn</th>
+            <th class="text-center">Còn lại</th>
+            <th class="text-center">Coin</th>
+            <th width="140" class="text-center">Thao tác</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">
+                    Không có lượt thuê nào
+                </td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var r in Model)
+            {
+                var remain = Math.Max(0, (r.ExpireDate - now).TotalDays);
+
+                <tr class="@(remain <= 1 ? "table-warning" : "")">
+
+                    <td>
+                        @r.User?.FullName
+                    </td>
+
+                    <td>
+                        <strong>@r.Book?.Title</strong>
+                    </td>
+
+                    <td class="text-center">
+                        @r.StartDate
+                        .ToLocalTime()
+                        .ToString("dd/MM/yyyy")
+                    </td>
+
+                    <td class="text-center">
+                        @r.ExpireDate
+                        .ToLocalTime()
+                        .ToString("dd/MM/yyyy")
+                    </td>
+
+                    <td class="text-center">
+
+                        @if (remain == 0)
+                        {
+                            <span class="text-danger">
+                                Hết hạn
+                            </span>
+                        }
+                        else
+                        {
+                            @Math.Ceiling(remain) <text> ngày</text>
+                        }
+
+                    </td>
+
+                    <td class="text-center">
+                        @r.CoinsPaid.ToString("N0")
+                    </td>
+
+                    <td class="text-center">
+
+                        <form asp-action="Return"
+                              asp-route-id="@r.Id"
+                              method="post"
+                              class="d-inline">
+
+                            @Html.AntiForgeryToken()
+
+                            <button class="btn btn-sm btn-danger"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-title="Trả sách">
+
+                                <i class="fas fa-undo"></i>
+
+                            </button>
+
+                        </form>
+
+                        <a asp-action="Details"
+                           asp-route-id="@r.Id"
+                           class="btn btn-sm btn-secondary"
+                           data-bs-toggle="tooltip"
+                           data-bs-title="Chi tiết">
+
+                            <i class="fas fa-eye"></i>
+
+                        </a>
+
+                    </td>
+
+                </tr>
+            }
+        }
+
+    </tbody>
+
+</table>
+
+@section Scripts {
+
+    <script>
+
+        document
+            .querySelectorAll('[data-bs-toggle="tooltip"]')
+            .forEach(el =>
+                new bootstrap.Tooltip(el)
+            );
+
+    </script>
+
+}

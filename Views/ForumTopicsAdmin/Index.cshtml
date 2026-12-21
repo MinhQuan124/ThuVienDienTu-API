@@ -1,0 +1,1631 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.Forum.ForumTopic>
+
+@{
+    ViewData["Title"] = "Quản lý chủ đề diễn đàn";
+
+    var currentPage = ViewBag.CurrentPage ?? 1;
+    var totalPages = ViewBag.TotalPages ?? 0;
+    var totalItems = ViewBag.TotalItems ?? 0;
+
+    var keyword = ViewBag.Keyword as string;
+
+    bool? isDeleted = ViewBag.IsDeleted as bool?;
+    bool? isLocked = ViewBag.IsLocked as bool?;
+    bool? isPinned = ViewBag.IsPinned as bool?;
+}
+
+<style>
+    .forum-topics-page {
+        padding-bottom: 30px;
+    }
+
+    /* =========================================================
+       TIÊU ĐỀ TRANG
+       ========================================================= */
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #111827;
+    }
+
+    .page-subtitle {
+        margin-top: 5px;
+        color: #6b7280;
+        font-size: 0.88rem;
+    }
+
+    .total-count {
+        white-space: nowrap;
+        color: #6b7280;
+        font-size: 0.86rem;
+    }
+
+    .total-count strong {
+        color: #111827;
+    }
+
+    /* =========================================================
+       BỘ LỌC
+       ========================================================= */
+
+    .filter-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .filter-label {
+        display: block;
+        margin-bottom: 6px;
+        color: #374151;
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    .filter-actions {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        height: 100%;
+    }
+
+    .filter-actions .btn {
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .filter-actions .btn-reset {
+        width: 44px;
+        flex: 0 0 44px;
+    }
+
+    /* =========================================================
+       BẢNG
+       ========================================================= */
+
+    .forum-table-card {
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .forum-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .forum-table {
+        width: 100%;
+        min-width: 1100px;
+        margin-bottom: 0;
+        table-layout: fixed;
+    }
+
+    .forum-table thead th {
+        padding: 12px 10px;
+        background: #f8fafc;
+        color: #374151;
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+        border-bottom: 1px solid #e5e7eb;
+        vertical-align: middle;
+    }
+
+    .forum-table tbody td {
+        padding: 12px 10px;
+        vertical-align: middle;
+        font-size: 0.85rem;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .forum-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .forum-table tbody tr.table-danger {
+        background-color: #fff7f7;
+    }
+
+    /* =========================================================
+       CHIỀU RỘNG CỘT
+       ========================================================= */
+
+    .col-title {
+        width: 30%;
+    }
+
+    .col-author {
+        width: 14%;
+    }
+
+    .col-status {
+        width: 15%;
+    }
+
+    .col-views {
+        width: 7%;
+    }
+
+    .col-replies {
+        width: 8%;
+    }
+
+    .col-likes {
+        width: 7%;
+    }
+
+    .col-actions {
+        width: 19%;
+    }
+
+    /* =========================================================
+       TIÊU ĐỀ CHỦ ĐỀ
+       ========================================================= */
+
+    .topic-link {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        color: #111827;
+        text-decoration: none;
+    }
+
+    .topic-link:hover .topic-title {
+        color: #0d6efd;
+    }
+
+    .topic-title {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        color: #111827;
+        font-weight: 650;
+        line-height: 1.45;
+
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        overflow-wrap: normal;
+    }
+
+    .topic-date {
+        margin-top: 5px;
+        color: #6b7280;
+        font-size: 0.76rem;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+       NGƯỜI ĐĂNG
+       ========================================================= */
+
+    .topic-author {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        color: #374151;
+    }
+
+    .topic-author i {
+        flex: 0 0 auto;
+    }
+
+    .topic-author span {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* =========================================================
+       TRẠNG THÁI
+       ========================================================= */
+
+    .status-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .status-wrapper .badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    /* =========================================================
+       THỐNG KÊ
+       ========================================================= */
+
+    .topic-stat {
+        display: inline-block;
+        min-width: 25px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: #374151;
+    }
+
+    /* =========================================================
+       THAO TÁC
+       ========================================================= */
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    .action-buttons .btn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 34px;
+    }
+
+    .action-buttons .btn.loading {
+        pointer-events: none;
+        opacity: 0.65;
+    }
+
+    /* =========================================================
+       TRỐNG
+       ========================================================= */
+
+    .empty-state {
+        padding: 55px 20px !important;
+        text-align: center;
+        color: #6b7280;
+    }
+
+    .empty-state i {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 34px;
+        color: #9ca3af;
+    }
+
+    /* =========================================================
+       PHÂN TRANG
+       ========================================================= */
+
+    .pagination-wrapper {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    .pagination {
+        margin-bottom: 0;
+    }
+
+    /* =========================================================
+       HỘP XÁC NHẬN
+       ========================================================= */
+
+    .modal-content {
+        border: 0;
+        border-radius: 14px;
+    }
+
+    .modal-header {
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .modal-footer {
+        border-top: 1px solid #eef2f7;
+    }
+
+    .modal-warning-box {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fff7ed;
+        color: #9a3412;
+        font-size: 0.86rem;
+    }
+
+    /* =========================================================
+       THÔNG BÁO
+       ========================================================= */
+
+    .toast-container-custom {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 1090;
+    }
+
+    /* =========================================================
+       RESPONSIVE
+       ========================================================= */
+
+    @@media (max-width: 991.98px) {
+
+        .page-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .total-count {
+            align-self: flex-start;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+
+        .page-title {
+            font-size: 1.2rem;
+        }
+
+        .filter-actions {
+            margin-top: 4px;
+        }
+    }
+</style>
+
+
+<div class="container-fluid forum-topics-page">
+
+    <!-- =========================================================
+         TIÊU ĐỀ
+         ========================================================= -->
+
+    <div class="page-header">
+
+        <div>
+
+            <h1 class="page-title">
+                <i class="fas fa-layer-group me-2"></i>
+                Quản lý chủ đề diễn đàn
+            </h1>
+
+            <div class="page-subtitle">
+                Quản lý, kiểm duyệt và theo dõi các chủ đề trong cộng đồng bạn đọc
+            </div>
+
+        </div>
+
+        <div class="total-count">
+            Tổng:
+            <strong>@totalItems</strong>
+            chủ đề
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         BỘ LỌC
+         ========================================================= -->
+
+    <div class="card shadow-sm filter-card mb-4">
+
+        <div class="card-body">
+
+            <form method="get"
+                  asp-controller="ForumTopicsAdmin"
+                  asp-action="Index">
+
+                <div class="row g-3 align-items-end">
+
+                    <!-- TÌM KIẾM -->
+
+                    <div class="col-lg-4 col-md-6">
+
+                        <label class="filter-label">
+                            Tìm kiếm
+                        </label>
+
+                        <input type="text"
+                               name="keyword"
+                               value="@keyword"
+                               class="form-control"
+                               placeholder="Tìm tiêu đề hoặc người đăng..." />
+
+                    </div>
+
+
+                    <!-- TRẠNG THÁI -->
+
+                    <div class="col-lg-2 col-md-6">
+
+                        <label class="filter-label">
+                            Trạng thái
+                        </label>
+
+                        <select name="isDeleted"
+                                class="form-select">
+
+                            <option value=""
+                                    selected="@(isDeleted == null)">
+                                Tất cả trạng thái
+                            </option>
+
+                            <option value="false"
+                                    selected="@(isDeleted == false)">
+                                Hoạt động
+                            </option>
+
+                            <option value="true"
+                                    selected="@(isDeleted == true)">
+                                Đã xóa
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- TRẠNG THÁI KHÓA -->
+
+                    <div class="col-lg-2 col-md-6">
+
+                        <label class="filter-label">
+                            Trạng thái khóa
+                        </label>
+
+                        <select name="isLocked"
+                                class="form-select">
+
+                            <option value=""
+                                    selected="@(isLocked == null)">
+                                Tất cả
+                            </option>
+
+                            <option value="true"
+                                    selected="@(isLocked == true)">
+                                Đã khóa
+                            </option>
+
+                            <option value="false"
+                                    selected="@(isLocked == false)">
+                                Chưa khóa
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- GHIM -->
+
+                    <div class="col-lg-2 col-md-6">
+
+                        <label class="filter-label">
+                            Ghim
+                        </label>
+
+                        <select name="isPinned"
+                                class="form-select">
+
+                            <option value=""
+                                    selected="@(isPinned == null)">
+                                Tất cả
+                            </option>
+
+                            <option value="true"
+                                    selected="@(isPinned == true)">
+                                Đã ghim
+                            </option>
+
+                            <option value="false"
+                                    selected="@(isPinned == false)">
+                                Chưa ghim
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- NÚT -->
+
+                    <div class="col-lg-2 col-md-6">
+
+                        <div class="filter-actions">
+
+                            <button type="submit"
+                                    class="btn btn-primary flex-grow-1">
+
+                                <i class="fas fa-search me-1"></i>
+                                Lọc
+
+                            </button>
+
+                            <a asp-controller="ForumTopicsAdmin"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary btn-reset"
+                               title="Xóa bộ lọc">
+
+                                <i class="fas fa-rotate-left"></i>
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         BẢNG CHỦ ĐỀ
+         ========================================================= -->
+
+    <div class="forum-table-card shadow-sm">
+
+        <div class="forum-table-wrapper">
+
+            <table class="table table-hover align-middle forum-table">
+
+                <colgroup>
+
+                    <col class="col-title" />
+
+                    <col class="col-author" />
+
+                    <col class="col-status" />
+
+                    <col class="col-views" />
+
+                    <col class="col-replies" />
+
+                    <col class="col-likes" />
+
+                    <col class="col-actions" />
+
+                </colgroup>
+
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            Tiêu đề chủ đề
+                        </th>
+
+                        <th>
+                            Người đăng
+                        </th>
+
+                        <th class="text-center">
+                            Trạng thái
+                        </th>
+
+                        <th class="text-center">
+                            Lượt xem
+                        </th>
+
+                        <th class="text-center">
+                            Bình luận
+                        </th>
+
+                        <th class="text-center">
+                            Lượt thích
+                        </th>
+
+                        <th class="text-center">
+                            Thao tác
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+
+                            <td colspan="7"
+                                class="empty-state">
+
+                                <i class="fas fa-inbox"></i>
+
+                                Không tìm thấy chủ đề phù hợp.
+
+                            </td>
+
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var topic in Model)
+                        {
+                            var createdAtText =
+                                topic.CreatedAt
+                                    .ToLocalTime()
+                                    .ToString("dd/MM/yyyy HH:mm");
+
+                            <tr class="@(topic.IsDeleted ? "table-danger" : "")">
+
+                                <!-- =================================================
+                                     TIÊU ĐỀ
+                                     ================================================= -->
+
+                                <td>
+
+                                    <a asp-controller="ForumTopicsAdmin"
+                                       asp-action="Details"
+                                       asp-route-id="@topic.Id"
+                                       class="topic-link">
+
+                                        <strong class="topic-title"
+                                                title="@topic.Title">
+
+                                            @if (topic.IsPinned)
+                                            {
+                                                <i class="fas fa-bullhorn text-danger me-1"
+                                                   title="Chủ đề được ghim"></i>
+                                            }
+
+                                            @topic.Title
+
+                                        </strong>
+
+                                        <div class="topic-date">
+                                            @createdAtText
+                                        </div>
+
+                                    </a>
+
+                                </td>
+
+
+                                <!-- =================================================
+                                     NGƯỜI ĐĂNG
+                                     ================================================= -->
+
+                                <td>
+
+                                    <div class="topic-author">
+
+                                        <i class="fas fa-user-circle text-secondary"></i>
+
+                                        <span title="@(topic.User?.FullName ?? "Không xác định")">
+                                            @(topic.User?.FullName ?? "Không xác định")
+                                        </span>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- =================================================
+                                     TRẠNG THÁI
+                                     ================================================= -->
+
+                                <td class="text-center">
+
+                                    <div class="status-wrapper">
+
+                                        @if (topic.IsPinned && !topic.IsDeleted)
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="fas fa-thumbtack me-1"></i>
+                                                Ghim
+                                            </span>
+                                        }
+
+                                        @if (topic.IsLocked && !topic.IsDeleted)
+                                        {
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-lock me-1"></i>
+                                                Đã khóa
+                                            </span>
+                                        }
+
+                                        @if (topic.IsDeleted)
+                                        {
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-trash me-1"></i>
+                                                Đã xóa
+                                            </span>
+                                        }
+
+                                        @if (!topic.IsPinned &&
+                                             !topic.IsLocked &&
+                                             !topic.IsDeleted)
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle me-1"></i>
+                                                Hoạt động
+                                            </span>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- =================================================
+                                     LƯỢT XEM
+                                     ================================================= -->
+
+                                <td class="text-center">
+
+                                    <span class="topic-stat">
+                                        @topic.Views
+                                    </span>
+
+                                </td>
+
+
+                                <!-- =================================================
+                                     BÌNH LUẬN
+                                     ================================================= -->
+
+                                <td class="text-center">
+
+                                    <span class="topic-stat">
+                                        @topic.ReplyCount
+                                    </span>
+
+                                </td>
+
+
+                                <!-- =================================================
+                                     LƯỢT THÍCH
+                                     ================================================= -->
+
+                                <td class="text-center">
+
+                                    <span class="topic-stat">
+                                        @topic.LikeCount
+                                    </span>
+
+                                </td>
+
+
+                                <!-- =================================================
+                                     THAO TÁC
+                                     ================================================= -->
+
+                                <td class="text-center">
+
+                                    <div class="action-buttons">
+
+                                        <!-- CHI TIẾT -->
+
+                                        <a asp-controller="ForumTopicsAdmin"
+                                           asp-action="Details"
+                                           asp-route-id="@topic.Id"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-title="Xem chi tiết">
+
+                                            <i class="fas fa-eye"></i>
+
+                                        </a>
+
+
+                                        @if (!topic.IsDeleted)
+                                        {
+                                            <!-- GHIM -->
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-warning js-action-button"
+                                                    onclick="togglePin('@topic.Id', this)"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-title="@(topic.IsPinned ? "Bỏ ghim" : "Ghim")">
+
+                                                <i class="fas fa-thumbtack"></i>
+
+                                            </button>
+
+
+                                            <!-- KHÓA -->
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-dark js-action-button"
+                                                    onclick="toggleLock('@topic.Id', this)"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-title="@(topic.IsLocked ? "Mở khóa" : "Khóa")">
+
+                                                <i class="fas fa-lock"></i>
+
+                                            </button>
+
+
+                                            <!-- XÓA MỀM -->
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="openDelete('@topic.Id')"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-title="Xóa chủ đề">
+
+                                                <i class="fas fa-trash"></i>
+
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <!-- KHÔI PHỤC -->
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-success js-action-button"
+                                                    onclick="restoreTopic('@topic.Id', this)"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-title="Khôi phục">
+
+                                                <i class="fas fa-undo"></i>
+
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         PHÂN TRANG
+         ========================================================= -->
+
+    @if (totalPages > 1)
+    {
+        <div class="pagination-wrapper">
+
+            <nav aria-label="Phân trang chủ đề">
+
+                <ul class="pagination">
+
+                    <!-- TRANG TRƯỚC -->
+
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                        @if (currentPage > 1)
+                        {
+                            <a class="page-link"
+                               asp-controller="ForumTopicsAdmin"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage - 1)"
+                               asp-route-keyword="@keyword"
+                               asp-route-isDeleted="@isDeleted"
+                               asp-route-isLocked="@isLocked"
+                               asp-route-isPinned="@isPinned">
+
+                                <i class="fas fa-chevron-left"></i>
+
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="page-link">
+                                <i class="fas fa-chevron-left"></i>
+                            </span>
+                        }
+
+                    </li>
+
+
+                    <!-- SỐ TRANG -->
+
+                    @{
+                        var startPage = Math.Max(
+                            1,
+                            currentPage - 2);
+
+                        var endPage = Math.Min(
+                            totalPages,
+                            currentPage + 2);
+                    }
+
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item">
+
+                            <a class="page-link"
+                               asp-controller="ForumTopicsAdmin"
+                               asp-action="Index"
+                               asp-route-page="1"
+                               asp-route-keyword="@keyword"
+                               asp-route-isDeleted="@isDeleted"
+                               asp-route-isLocked="@isLocked"
+                               asp-route-isPinned="@isPinned">
+
+                                1
+
+                            </a>
+
+                        </li>
+
+                        @if (startPage > 2)
+                        {
+                            <li class="page-item disabled">
+
+                                <span class="page-link">
+                                    ...
+                                </span>
+
+                            </li>
+                        }
+                    }
+
+
+                    @for (var i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+
+                            <a class="page-link"
+                               asp-controller="ForumTopicsAdmin"
+                               asp-action="Index"
+                               asp-route-page="@i"
+                               asp-route-keyword="@keyword"
+                               asp-route-isDeleted="@isDeleted"
+                               asp-route-isLocked="@isLocked"
+                               asp-route-isPinned="@isPinned">
+
+                                @i
+
+                            </a>
+
+                        </li>
+                    }
+
+
+                    @if (endPage < totalPages)
+                    {
+                        @if (endPage < totalPages - 1)
+                        {
+                            <li class="page-item disabled">
+
+                                <span class="page-link">
+                                    ...
+                                </span>
+
+                            </li>
+                        }
+
+                        <li class="page-item">
+
+                            <a class="page-link"
+                               asp-controller="ForumTopicsAdmin"
+                               asp-action="Index"
+                               asp-route-page="@totalPages"
+                               asp-route-keyword="@keyword"
+                               asp-route-isDeleted="@isDeleted"
+                               asp-route-isLocked="@isLocked"
+                               asp-route-isPinned="@isPinned">
+
+                                @totalPages
+
+                            </a>
+
+                        </li>
+                    }
+
+
+                    <!-- TRANG SAU -->
+
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                        @if (currentPage < totalPages)
+                        {
+                            <a class="page-link"
+                               asp-controller="ForumTopicsAdmin"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage + 1)"
+                               asp-route-keyword="@keyword"
+                               asp-route-isDeleted="@isDeleted"
+                               asp-route-isLocked="@isLocked"
+                               asp-route-isPinned="@isPinned">
+
+                                <i class="fas fa-chevron-right"></i>
+
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="page-link">
+                                <i class="fas fa-chevron-right"></i>
+                            </span>
+                        }
+
+                    </li>
+
+                </ul>
+
+            </nav>
+
+        </div>
+    }
+
+</div>
+
+
+<!-- =============================================================
+     MÃ BẢO MẬT
+     ============================================================= -->
+
+@Html.AntiForgeryToken()
+
+
+<!-- =============================================================
+     HỘP XÁC NHẬN XÓA MỀM
+     ============================================================= -->
+
+<div class="modal fade"
+     id="deleteModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title text-danger">
+
+                    <i class="fas fa-trash me-2"></i>
+
+                    Xóa chủ đề
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <p class="mb-3">
+                    Bạn có chắc chắn muốn xóa chủ đề này?
+                </p>
+
+                <div class="modal-warning-box">
+
+                    <i class="fas fa-info-circle me-1"></i>
+
+                    Chủ đề sẽ được chuyển sang trạng thái
+                    <strong>Đã xóa</strong>
+                    và vẫn có thể khôi phục sau này.
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Hủy
+
+                </button>
+
+                <button type="button"
+                        id="confirmDeleteButton"
+                        class="btn btn-danger"
+                        onclick="confirmDelete()">
+
+                    <i class="fas fa-trash me-1"></i>
+
+                    Xóa chủ đề
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     THÔNG BÁO
+     ============================================================= -->
+
+<div class="toast-container-custom">
+
+    <div id="actionToast"
+         class="toast"
+         role="alert"
+         aria-live="assertive"
+         aria-atomic="true">
+
+        <div class="toast-header">
+
+            <i id="toastIcon"
+               class="fas fa-circle-check text-success me-2">
+            </i>
+
+            <strong class="me-auto"
+                    id="toastTitle">
+
+                Thông báo
+
+            </strong>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="toast"
+                    aria-label="Đóng">
+            </button>
+
+        </div>
+
+        <div class="toast-body"
+             id="toastMessage">
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <script>
+
+        // =========================================================
+        // BIẾN
+        // =========================================================
+
+        let selectedId = null;
+
+
+        // =========================================================
+        // KHỞI TẠO
+        // =========================================================
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const tooltipTriggerList =
+                    [].slice.call(
+                        document.querySelectorAll(
+                            '[data-bs-toggle="tooltip"]'
+                        )
+                    );
+
+                tooltipTriggerList.forEach(
+                    function (element) {
+
+                        new bootstrap.Tooltip(element);
+
+                    }
+                );
+
+            }
+        );
+
+
+        // =========================================================
+        // THÔNG BÁO
+        // =========================================================
+
+        function showToast(
+            message,
+            success = true
+        ) {
+
+            const toastElement =
+                document.getElementById(
+                    "actionToast"
+                );
+
+            const toastMessage =
+                document.getElementById(
+                    "toastMessage"
+                );
+
+            const toastIcon =
+                document.getElementById(
+                    "toastIcon"
+                );
+
+            const toastTitle =
+                document.getElementById(
+                    "toastTitle"
+                );
+
+            if (!toastElement ||
+                !toastMessage ||
+                !toastIcon ||
+                !toastTitle) {
+
+                return;
+
+            }
+
+            toastMessage.textContent =
+                message ||
+                "Đã hoàn tất thao tác.";
+
+            if (success) {
+
+                toastTitle.textContent =
+                    "Thành công";
+
+                toastIcon.className =
+                    "fas fa-circle-check text-success me-2";
+
+            }
+            else {
+
+                toastTitle.textContent =
+                    "Có lỗi";
+
+                toastIcon.className =
+                    "fas fa-circle-exclamation text-danger me-2";
+
+            }
+
+            const toast =
+                bootstrap.Toast.getOrCreateInstance(
+                    toastElement,
+                    {
+                        delay: 3000
+                    }
+                );
+
+            toast.show();
+
+        }
+
+
+        // =========================================================
+        // GỬI YÊU CẦU
+        // =========================================================
+
+        async function postAction(
+            url,
+            button = null
+        ) {
+
+            const tokenElement =
+                document.querySelector(
+                    'input[name="__RequestVerificationToken"]'
+                );
+
+            if (!tokenElement) {
+
+                showToast(
+                    "Không tìm thấy mã bảo mật của biểu mẫu.",
+                    false
+                );
+
+                return false;
+
+            }
+
+
+            if (button) {
+
+                button.disabled = true;
+
+                button.classList.add(
+                    "loading"
+                );
+
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        url,
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "RequestVerificationToken":
+                                    tokenElement.value,
+
+                                "Accept":
+                                    "application/json"
+                            }
+                        }
+                    );
+
+
+                const contentType =
+                    response.headers.get(
+                        "content-type"
+                    ) || "";
+
+                let result = null;
+
+
+                if (
+                    contentType.includes(
+                        "application/json"
+                    )
+                ) {
+
+                    result =
+                        await response.json();
+
+                }
+                else {
+
+                    const text =
+                        await response.text();
+
+                    result = {
+                        success: response.ok,
+                        message: text
+                    };
+
+                }
+
+
+                if (
+                    !response.ok ||
+                    result?.success === false
+                ) {
+
+                    throw new Error(
+                        result?.message ||
+                        "Không thể thực hiện thao tác."
+                    );
+
+                }
+
+
+                showToast(
+                    result?.message ||
+                    "Đã thực hiện thao tác thành công."
+                );
+
+
+                setTimeout(
+                    function () {
+
+                        window.location.reload();
+
+                    },
+                    500
+                );
+
+
+                return true;
+
+            }
+            catch (error) {
+
+                console.error(
+                    "Lỗi xử lý chủ đề diễn đàn:",
+                    error
+                );
+
+
+                showToast(
+                    error?.message ||
+                    "Đã xảy ra lỗi.",
+                    false
+                );
+
+
+                if (button) {
+
+                    button.disabled = false;
+
+                    button.classList.remove(
+                        "loading"
+                    );
+
+                }
+
+
+                return false;
+
+            }
+
+        }
+
+
+        // =========================================================
+        // GHIM / BỎ GHIM
+        // =========================================================
+
+        function togglePin(
+            id,
+            button
+        ) {
+
+            if (!id) {
+                return;
+            }
+
+            postAction(
+                `/ForumTopicsAdmin/TogglePin/${encodeURIComponent(id)}`,
+                button
+            );
+
+        }
+
+
+        // =========================================================
+        // KHÓA / MỞ KHÓA
+        // =========================================================
+
+        function toggleLock(
+            id,
+            button
+        ) {
+
+            if (!id) {
+                return;
+            }
+
+            postAction(
+                `/ForumTopicsAdmin/ToggleLock/${encodeURIComponent(id)}`,
+                button
+            );
+
+        }
+
+
+        // =========================================================
+        // MỞ HỘP XÓA
+        // =========================================================
+
+        function openDelete(id) {
+
+            if (!id) {
+                return;
+            }
+
+            selectedId = id;
+
+            const modalElement =
+                document.getElementById(
+                    "deleteModal"
+                );
+
+            if (!modalElement) {
+                return;
+            }
+
+            bootstrap.Modal
+                .getOrCreateInstance(
+                    modalElement
+                )
+                .show();
+
+        }
+
+
+        // =========================================================
+        // XÁC NHẬN XÓA
+        // =========================================================
+
+        function confirmDelete() {
+
+            if (!selectedId) {
+                return;
+            }
+
+            const button =
+                document.getElementById(
+                    "confirmDeleteButton"
+                );
+
+            if (!button) {
+                return;
+            }
+
+            button.disabled = true;
+
+            button.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-1"></span>' +
+                'Đang xử lý...';
+
+            postAction(
+                `/ForumTopicsAdmin/SoftDelete/${encodeURIComponent(selectedId)}`
+            );
+
+        }
+
+
+        // =========================================================
+        // KHÔI PHỤC
+        // =========================================================
+
+        function restoreTopic(
+            id,
+            button
+        ) {
+
+            if (!id) {
+                return;
+            }
+
+            postAction(
+                `/ForumTopicsAdmin/Restore/${encodeURIComponent(id)}`,
+                button
+            );
+
+        }
+
+
+        // =========================================================
+        // ĐẶT LẠI HỘP XÓA
+        // =========================================================
+
+        document
+            .getElementById("deleteModal")
+            ?.addEventListener(
+                "hidden.bs.modal",
+                function () {
+
+                    selectedId = null;
+
+                    const button =
+                        document.getElementById(
+                            "confirmDeleteButton"
+                        );
+
+                    if (button) {
+
+                        button.disabled = false;
+
+                        button.innerHTML =
+                            '<i class="fas fa-trash me-1"></i>' +
+                            'Xóa chủ đề';
+
+                    }
+
+                }
+            );
+
+    </script>
+
+}

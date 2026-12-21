@@ -1,0 +1,385 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.SitePage>
+
+@{
+    ViewData["Title"] = "Quản lý trang nội dung";
+    Layout = "_Layout";
+
+    var keyword = ViewBag.Keyword as string ?? string.Empty;
+    var status = ViewBag.Status as string ?? string.Empty;
+    var sitePages = Model?.ToList() ?? new List<ThuVienDienTuApi.Models.SitePage>();
+}
+
+<div class="container-fluid py-4 site-pages-admin">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1 fw-bold">Quản lý trang nội dung</h1>
+            <p class="text-muted mb-0">
+                Quản lý các trang giới thiệu, hướng dẫn và thông tin của thư viện.
+            </p>
+        </div>
+
+     
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div asp-validation-summary="ModelOnly"
+         class="alert alert-danger"
+         role="alert"></div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form asp-controller="SitePagesManagement"
+                  asp-action="Index"
+                  method="get"
+                  class="row g-3 align-items-end">
+
+                <div class="col-12 col-lg-6">
+                    <label for="keyword" class="form-label fw-semibold">
+                        Tìm kiếm
+                    </label>
+                    <input id="keyword"
+                           name="keyword"
+                           value="@keyword"
+                           class="form-control"
+                           maxlength="200"
+                           placeholder="Nhập tiêu đề hoặc slug..." />
+                </div>
+
+                <div class="col-12 col-lg-3">
+                    <label for="status" class="form-label fw-semibold">
+                        Trạng thái
+                    </label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="" selected="@(string.IsNullOrEmpty(status))">
+                            Tất cả
+                        </option>
+                        <option value="published" selected="@(status == "published")">
+                            Đã xuất bản
+                        </option>
+                        <option value="draft" selected="@(status == "draft")">
+                            Bản nháp
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-lg-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>
+                        Tìm kiếm
+                    </button>
+
+                    <a asp-controller="SitePagesManagement"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Xóa lọc
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0 fw-bold">Danh sách trang</h2>
+                <span class="badge bg-secondary">
+                    @sitePages.Count trang
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            @if (sitePages.Count == 0)
+            {
+                <div class="text-center py-5 px-3">
+                    <i class="bi bi-file-earmark-text display-4 text-muted"
+                       aria-hidden="true"></i>
+
+                    <h3 class="h5 fw-semibold mt-3">
+                        Chưa có trang nội dung
+                    </h3>
+
+                    <p class="text-muted mb-3">
+                        Hãy tạo trang đầu tiên cho website thư viện.
+                    </p>
+
+                    <a asp-controller="SitePagesManagement"
+                       asp-action="Create"
+                       class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+                        Tạo trang mới
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3" style="min-width: 220px;">
+                                    Tiêu đề
+                                </th>
+                                <th style="min-width: 170px;">Đường dẫn</th>
+                                <th style="min-width: 130px;">Trạng thái</th>
+                                <th style="min-width: 150px;">Cập nhật</th>
+                                <th class="text-end pe-3" style="min-width: 220px;">
+                                    Thao tác
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var sitePage in sitePages)
+                            {
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">
+                                            @sitePage.Title
+                                        </div>
+
+                                        @if (!string.IsNullOrWhiteSpace(sitePage.Summary))
+                                        {
+                                            <div class="text-muted small mt-1 site-page-summary">
+                                                @sitePage.Summary
+                                            </div>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <code class="site-page-slug">/@sitePage.Slug</code>
+                                    </td>
+
+                                    <td>
+                                        @if (sitePage.IsPublished)
+                                        {
+                                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                                                Đã xuất bản
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle">
+                                                Bản nháp
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <div>
+                                            @sitePage.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy")
+                                        </div>
+                                        <small class="text-muted">
+                                            @sitePage.UpdatedAt.ToLocalTime().ToString("HH:mm")
+                                        </small>
+                                    </td>
+
+                                    <td class="text-end pe-3">
+                                        <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                            <a asp-controller="SitePagesManagement"
+                                               asp-action="Edit"
+                                               asp-route-id="@sitePage.Id"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-pencil me-1"
+                                                   aria-hidden="true"></i>
+                                                Sửa
+                                            </a>
+
+                                            <form asp-controller="SitePagesManagement"
+                                                  asp-action="TogglePublish"
+                                                  asp-route-id="@sitePage.Id"
+                                                  method="post"
+                                                  class="d-inline js-publish-form"
+                                                  data-page-title="@sitePage.Title"
+                                                  data-is-published="@sitePage.IsPublished.ToString().ToLowerInvariant()">
+
+                                                @Html.AntiForgeryToken()
+
+                                                @if (sitePage.IsPublished)
+                                                {
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-warning">
+                                                        <i class="bi bi-eye-slash me-1"
+                                                           aria-hidden="true"></i>
+                                                        Ẩn trang
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-success">
+                                                        <i class="bi bi-globe me-1"
+                                                           aria-hidden="true"></i>
+                                                        Xuất bản
+                                                    </button>
+                                                }
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Hộp xác nhận xuất bản/ẩn trang dùng giao diện trong trang, không dùng alert/confirm của trình duyệt. -->
+<div class="modal fade" id="publishConfirmModal" tabindex="-1"
+     aria-labelledby="publishConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="publishConfirmTitle">Xác nhận thay đổi trạng thái</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p id="publishConfirmMessage" class="mb-2"></p>
+                <div class="small text-muted">
+                    Bạn có thể thay đổi trạng thái trang này bất cứ lúc nào.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border"
+                        data-bs-dismiss="modal">
+                    Hủy
+                </button>
+                <button type="button" class="btn btn-primary" id="confirmPublishButton">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .site-pages-admin {
+        color: #1f2937;
+    }
+
+        .site-pages-admin .card {
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .site-pages-admin .table th {
+            font-size: .85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            padding-top: 14px;
+            padding-bottom: 14px;
+        }
+
+        .site-pages-admin .table td {
+            padding-top: 14px;
+            padding-bottom: 14px;
+        }
+
+    .site-page-summary {
+        max-width: 360px;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .site-page-slug {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .site-pages-admin .btn {
+        border-radius: 7px;
+    }
+</style>
+
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            const modalElement = document.getElementById("publishConfirmModal");
+            const messageElement = document.getElementById("publishConfirmMessage");
+            const confirmButton = document.getElementById("confirmPublishButton");
+
+            if (!modalElement || !messageElement || !confirmButton) return;
+
+            let selectedForm = null;
+            let modalInstance = null;
+
+            document.querySelectorAll(".js-publish-form").forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    selectedForm = form;
+
+                    const title = form.dataset.pageTitle || "trang này";
+                    const isPublished = form.dataset.isPublished === "true";
+
+                    messageElement.textContent = isPublished
+                        ? 'Bạn muốn chuyển "' + title + '" về bản nháp? Trang sẽ không còn được hiển thị công khai nếu API chỉ trả về trang đã xuất bản.'
+                        : 'Bạn muốn xuất bản "' + title + '"? Hãy đảm bảo nội dung đã được kiểm tra.';
+
+                    confirmButton.textContent = isPublished
+                        ? "Chuyển về bản nháp"
+                        : "Xuất bản";
+
+                    confirmButton.classList.toggle("btn-warning", isPublished);
+                    confirmButton.classList.toggle("btn-primary", !isPublished);
+
+                    if (window.bootstrap && window.bootstrap.Modal) {
+                        modalInstance = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+                        modalInstance.show();
+                    } else {
+                        // Không fallback sang window.confirm; báo rõ nếu layout chưa nạp Bootstrap JS.
+                        messageElement.textContent += " Không thể mở hộp xác nhận vì Bootstrap JavaScript chưa được tải.";
+                        confirmButton.disabled = true;
+                        modalElement.classList.add("show");
+                        modalElement.style.display = "block";
+                        modalElement.removeAttribute("aria-hidden");
+                    }
+                });
+            });
+
+            confirmButton.addEventListener("click", function () {
+                if (!selectedForm) return;
+
+                confirmButton.disabled = true;
+                confirmButton.setAttribute("aria-busy", "true");
+                selectedForm.submit();
+            });
+
+            modalElement.addEventListener("hidden.bs.modal", function () {
+                selectedForm = null;
+                confirmButton.disabled = false;
+                confirmButton.removeAttribute("aria-busy");
+            });
+        })();
+    </script>
+}

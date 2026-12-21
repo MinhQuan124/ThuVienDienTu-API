@@ -1,0 +1,789 @@
+﻿@model ThuVienDienTuApi.Models.Subject
+
+@{
+    ViewData["Title"] = "Xóa chủ đề";
+
+    var bookCount = ViewBag.BookCount is int count
+        ? count
+        : 0;
+
+    var canDelete = bookCount == 0;
+
+    var createdAtText = Model.CreatedAt
+        .ToLocalTime()
+        .ToString("dd/MM/yyyy HH:mm");
+
+    var updatedAtText = Model.UpdatedAt.HasValue
+        ? Model.UpdatedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+        : "Chưa cập nhật";
+}
+
+<div class="container-fluid px-0">
+
+    <!-- =========================================================
+         HEADER
+         ========================================================= -->
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <div>
+
+            <div class="d-flex align-items-center gap-2 mb-1">
+
+                <a asp-controller="Subjects"
+                   asp-action="Index"
+                   class="text-decoration-none text-muted">
+
+                    <i class="bi bi-tags me-1"></i>
+                    Chủ đề
+
+                </a>
+
+                <i class="bi bi-chevron-right text-muted small"></i>
+
+                <span class="text-muted">
+                    Xóa chủ đề
+                </span>
+
+            </div>
+
+            <h1 class="page-title mb-1">
+                Xóa chủ đề
+            </h1>
+
+            <p class="text-muted mb-0">
+                Kiểm tra thông tin trước khi thực hiện xóa.
+            </p>
+
+        </div>
+
+
+        <a asp-controller="Subjects"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Quay lại
+
+        </a>
+
+    </div>
+
+
+    <!-- =========================================================
+         THÔNG BÁO
+         ========================================================= -->
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+
+            <i class="bi bi-check-circle me-2"></i>
+
+            @TempData["Success"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle me-2"></i>
+
+            @TempData["Error"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+
+    <!-- =========================================================
+         NỘI DUNG
+         ========================================================= -->
+
+    <div class="row g-4">
+
+        <!-- =====================================================
+             THÔNG TIN CHỦ ĐỀ
+             ===================================================== -->
+
+        <div class="col-12 col-lg-8">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-header bg-white border-bottom py-3">
+
+                    <div class="d-flex align-items-center gap-2">
+
+                        <div class="header-icon">
+                            <i class="bi bi-tags"></i>
+                        </div>
+
+                        <div>
+
+                            <h5 class="mb-0 fw-semibold">
+                                Thông tin chủ đề
+                            </h5>
+
+                            <small class="text-muted">
+                                Kiểm tra thông tin trước khi xóa
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card-body">
+
+                    <div class="subject-info">
+
+                        <!-- TÊN -->
+                        <div class="info-item">
+
+                            <div class="info-label">
+                                <i class="bi bi-tag me-2"></i>
+                                Tên chủ đề
+                            </div>
+
+                            <div class="info-value fw-semibold">
+                                @Model.Name
+                            </div>
+
+                        </div>
+
+
+                        <!-- MÃ -->
+                        <div class="info-item">
+
+                            <div class="info-label">
+                                <i class="bi bi-upc-scan me-2"></i>
+                                Mã chủ đề
+                            </div>
+
+                            <div class="info-value">
+
+                                @if (!string.IsNullOrWhiteSpace(Model.Code))
+                                {
+                                    <span class="badge bg-light text-dark border">
+                                        @Model.Code
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        Chưa có
+                                    </span>
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- MÔ TẢ -->
+                        <div class="info-item">
+
+                            <div class="info-label">
+                                <i class="bi bi-text-paragraph me-2"></i>
+                                Mô tả
+                            </div>
+
+                            <div class="info-value">
+
+                                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                                {
+                                    <div class="description-box">
+                                        @Model.Description
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        Chưa có mô tả.
+                                    </span>
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- NGÀY TẠO -->
+                        <div class="info-item">
+
+                            <div class="info-label">
+                                <i class="bi bi-calendar-plus me-2"></i>
+                                Ngày tạo
+                            </div>
+
+                            <div class="info-value">
+                                @createdAtText
+                            </div>
+
+                        </div>
+
+
+                        <!-- NGÀY CẬP NHẬT -->
+                        <div class="info-item">
+
+                            <div class="info-label">
+                                <i class="bi bi-calendar-event me-2"></i>
+                                Cập nhật lần cuối
+                            </div>
+
+                            <div class="info-value">
+                                @updatedAtText
+                            </div>
+
+                        </div>
+
+
+                        <!-- ID -->
+                        <div class="info-item">
+
+                            <div class="info-label">
+                                <i class="bi bi-fingerprint me-2"></i>
+                                ID
+                            </div>
+
+                            <div class="info-value">
+
+                                <code class="subject-id">
+                                    @Model.Id
+                                </code>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =====================================================
+             KHU VỰC XÓA
+             ===================================================== -->
+
+        <div class="col-12 col-lg-4">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body d-flex flex-column">
+
+                    <!-- ICON -->
+
+                    <div class="delete-icon-wrapper mb-3">
+
+                        @if (canDelete)
+                        {
+                            <div class="delete-icon delete-icon-warning">
+                                <i class="bi bi-trash3"></i>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="delete-icon delete-icon-danger">
+                                <i class="bi bi-shield-exclamation"></i>
+                            </div>
+                        }
+
+                    </div>
+
+
+                    <!-- NỘI DUNG -->
+
+                    @if (canDelete)
+                    {
+                        <h4 class="fw-semibold mb-2">
+                            Xác nhận xóa
+                        </h4>
+
+                        <p class="text-muted mb-4">
+                            Bạn đang chuẩn bị xóa chủ đề:
+                        </p>
+
+                        <div class="subject-name-box mb-4">
+
+                            <i class="bi bi-tag me-2"></i>
+
+                            <strong>
+                                @Model.Name
+                            </strong>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <h4 class="fw-semibold mb-2">
+                            Không thể xóa
+                        </h4>
+
+                        <p class="text-muted mb-4">
+                            Chủ đề này hiện đang được sử dụng bởi
+                            tài liệu trong hệ thống.
+                        </p>
+                    }
+
+
+                    <!-- SỐ TÀI LIỆU -->
+
+                    <div class="usage-box mb-4">
+
+                        <div class="d-flex align-items-center justify-content-between">
+
+                            <div class="d-flex align-items-center gap-2">
+
+                                <div class="usage-icon">
+                                    <i class="bi bi-book"></i>
+                                </div>
+
+                                <span>
+                                    Tài liệu đang sử dụng
+                                </span>
+
+                            </div>
+
+                            <span class="usage-count">
+                                @bookCount
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         CÓ THỂ XÓA
+                         ================================================= -->
+
+                    @if (canDelete)
+                    {
+                        <div class="alert alert-warning border-0 small mb-4">
+
+                            <div class="d-flex gap-2">
+
+                                <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+
+                                <div>
+
+                                    <strong>Lưu ý:</strong>
+
+                                    thao tác này sẽ chuyển chủ đề
+                                    sang trạng thái đã xóa.
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <form asp-controller="Subjects"
+                              asp-action="DeleteConfirmed"
+                              method="post"
+                              id="deleteSubjectForm"
+                              class="mt-auto">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   asp-for="Id" />
+
+                            <div class="d-grid gap-2">
+
+                                <button type="submit"
+                                        class="btn btn-danger btn-lg"
+                                        id="btnDelete">
+
+                                    <span class="btn-text">
+
+                                        <i class="bi bi-trash3 me-2"></i>
+                                        Xác nhận xóa
+
+                                    </span>
+
+                                    <span class="btn-loading d-none">
+
+                                        <span class="spinner-border spinner-border-sm me-2"
+                                              role="status"
+                                              aria-hidden="true">
+                                        </span>
+
+                                        Đang xử lý...
+
+                                    </span>
+
+                                </button>
+
+
+                                <a asp-controller="Subjects"
+                                   asp-action="Index"
+                                   class="btn btn-outline-secondary">
+
+                                    <i class="bi bi-x-lg me-1"></i>
+                                    Hủy
+
+                                </a>
+
+                            </div>
+
+                        </form>
+                    }
+
+                    <!-- =================================================
+                         KHÔNG THỂ XÓA
+                         ================================================= -->
+
+                    else
+                    {
+                        <div class="alert alert-danger border-0 small mb-4">
+
+                            <div class="d-flex gap-2">
+
+                                <i class="bi bi-exclamation-circle-fill mt-1"></i>
+
+                                <div>
+
+                                    Không thể xóa chủ đề này khi vẫn còn
+                                    tài liệu đang liên kết.
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="d-grid mt-auto">
+
+                            <a asp-controller="Subjects"
+                               asp-action="Index"
+                               class="btn btn-primary">
+
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Quay lại danh sách
+
+                            </a>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     CSS
+     ============================================================= -->
+
+<style>
+
+    .page-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #212529;
+    }
+
+
+    .header-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        background: rgba(13, 110, 253, 0.1);
+        color: #0d6efd;
+
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+
+
+    .subject-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+
+    .info-item {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+
+        gap: 20px;
+
+        padding: 16px 0;
+
+        border-bottom: 1px solid #edf0f2;
+    }
+
+
+    .info-item:first-child {
+        padding-top: 0;
+    }
+
+
+    .info-item:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+
+    .info-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+
+    .info-value {
+        color: #212529;
+        min-width: 0;
+        word-break: break-word;
+    }
+
+
+    .description-box {
+        background: #f8f9fa;
+
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+
+        padding: 12px 14px;
+
+        white-space: pre-wrap;
+        line-height: 1.6;
+    }
+
+
+    .subject-id {
+        display: inline-block;
+
+        max-width: 100%;
+
+        padding: 5px 8px;
+
+        border-radius: 6px;
+
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+
+        color: #495057;
+
+        word-break: break-all;
+    }
+
+
+    .delete-icon-wrapper {
+        display: flex;
+        align-items: center;
+    }
+
+
+    .delete-icon {
+        width: 58px;
+        height: 58px;
+
+        border-radius: 14px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        font-size: 1.55rem;
+    }
+
+
+    .delete-icon-warning {
+        background: rgba(255, 193, 7, 0.12);
+        color: #d39e00;
+    }
+
+
+    .delete-icon-danger {
+        background: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+
+
+    .subject-name-box {
+        display: flex;
+        align-items: center;
+
+        padding: 13px 15px;
+
+        border: 1px solid #e9ecef;
+        border-radius: 9px;
+
+        background: #f8f9fa;
+
+        color: #212529;
+
+        word-break: break-word;
+    }
+
+
+    .usage-box {
+        padding: 14px 15px;
+
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+
+        background: #fff;
+    }
+
+
+    .usage-icon {
+        width: 36px;
+        height: 36px;
+
+        border-radius: 8px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: rgba(13, 110, 253, 0.1);
+        color: #0d6efd;
+    }
+
+
+    .usage-count {
+        min-width: 34px;
+        height: 30px;
+
+        padding: 0 9px;
+
+        border-radius: 15px;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        background: #f1f3f5;
+
+        color: #212529;
+
+        font-weight: 700;
+    }
+
+
+    .btn-lg {
+        min-height: 48px;
+    }
+
+
+    @@media (max-width: 767.98px) {
+
+        .page-title {
+            font-size: 1.4rem;
+        }
+
+
+        .info-item {
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+
+
+        .info-label {
+            font-size: 0.82rem;
+        }
+
+
+        .card-body {
+            padding: 1rem;
+        }
+
+    }
+
+</style>
+
+
+<!-- =============================================================
+     JAVASCRIPT
+     ============================================================= -->
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const form = document.getElementById("deleteSubjectForm");
+
+        if (!form) {
+            return;
+        }
+
+
+        const button = document.getElementById("btnDelete");
+
+        if (!button) {
+            return;
+        }
+
+
+        const buttonText = button.querySelector(".btn-text");
+        const buttonLoading = button.querySelector(".btn-loading");
+
+
+        form.addEventListener("submit", function (event) {
+
+            const confirmed = window.confirm(
+                "Bạn có chắc chắn muốn xóa chủ đề này không?"
+            );
+
+
+            if (!confirmed) {
+
+                event.preventDefault();
+
+                return;
+            }
+
+
+            button.disabled = true;
+
+
+            if (buttonText) {
+                buttonText.classList.add("d-none");
+            }
+
+
+            if (buttonLoading) {
+                buttonLoading.classList.remove("d-none");
+            }
+
+        });
+
+    });
+
+</script>

@@ -1,0 +1,214 @@
+﻿@model IEnumerable<ThuVienDienTuApi.Models.RentalPlan>
+
+@{
+    ViewData["Title"] = "Thùng rác gói thuê";
+}
+
+<h2 class="mb-4 text-danger">
+    <i class="fas fa-trash me-2"></i>
+    Thùng rác gói thuê
+</h2>
+
+@if (TempData["success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm">
+        <i class="fas fa-check-circle me-2"></i>
+        @TempData["success"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert">
+        </button>
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Quay lại danh sách
+    </a>
+</div>
+
+<table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Tên gói</th>
+            <th class="text-center">Coin</th>
+            <th class="text-center">Ngày</th>
+            <th class="text-center">Bonus</th>
+            <th class="text-center">Tổng ngày</th>
+            <th class="text-center">Sắp xếp</th>
+            <th width="160" class="text-center">Thao tác</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">
+                    Thùng rác trống
+                </td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var p in Model)
+            {
+                var totalDays = p.Days + (p.BonusDays ?? 0);
+
+                <tr class="table-danger text-muted">
+                    <td>@p.Name</td>
+
+                    <td class="text-center">
+                        @p.Coins.ToString("N0")
+                    </td>
+
+                    <td class="text-center">@p.Days</td>
+
+                    <td class="text-center">
+                        @(p.BonusDays ?? 0)
+                    </td>
+
+                    <td class="text-center">
+                        <strong>@totalDays</strong>
+                    </td>
+
+                    <td class="text-center">@p.SortOrder</td>
+
+                    <td class="text-center">
+
+                        <!-- ♻️ Restore -->
+                        <button class="btn btn-sm btn-success"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                data-bs-title="Khôi phục"
+                                onclick="restorePlan('@p.Id')">
+                            <i class="fas fa-undo"></i>
+                        </button>
+
+                        <!-- 🔥 Permanent Delete -->
+                        <button class="btn btn-sm btn-danger"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                data-bs-title="Xóa vĩnh viễn"
+                                onclick="openDeleteForever('@p.Id','@p.Name')">
+                            <i class="fas fa-times"></i>
+                        </button>
+
+                    </td>
+                </tr>
+            }
+        }
+
+    </tbody>
+</table>
+
+
+<!-- 🔥 MODAL XÓA VĨNH VIỄN -->
+
+<div class="modal fade" id="deleteForeverModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-skull-crossbones me-2"></i>
+                    Xóa vĩnh viễn
+                </h5>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Hành động này <b>KHÔNG THỂ HOÀN TÁC</b>.<br />
+                Bạn có chắc muốn xóa vĩnh viễn:
+                <strong id="deleteName"></strong> ?
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Hủy
+                </button>
+
+                <button id="confirmDeleteBtn"
+                        class="btn btn-danger">
+                    <i class="fas fa-times me-1"></i> Xóa vĩnh viễn
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+
+    <script>
+
+        // ⭐ Init tooltip chuẩn
+        document.querySelectorAll('[data-bs-toggle="tooltip"]')
+            .forEach(el => new bootstrap.Tooltip(el));
+
+
+        // ⭐ Khôi phục
+        function restorePlan(id) {
+
+            fetch(`/RentalPlans/Restore/${id}`, {
+                method: "POST"
+            })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        alert(res.message);
+                    }
+                });
+        }
+
+
+        // ⭐ Modal xóa vĩnh viễn
+        let deleteId = null;
+
+        function openDeleteForever(id, name) {
+
+            deleteId = id;
+
+            document.getElementById("deleteName").textContent = name;
+
+            const modal = new bootstrap.Modal(
+                document.getElementById("deleteForeverModal")
+            );
+
+            modal.show();
+        }
+
+
+        // ⭐ Xác nhận xóa vĩnh viễn
+        document.getElementById("confirmDeleteBtn")
+            .addEventListener("click", function () {
+
+                fetch(`/RentalPlans/PermanentDelete/${deleteId}`, {
+                    method: "DELETE"
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            location.reload();
+                        } else {
+                            alert(res.message);
+                        }
+                    });
+            });
+
+    </script>
+
+}
+
+

@@ -1,0 +1,911 @@
+﻿@model ThuVienDienTuApi.Models.Category
+
+@{
+    ViewData["Title"] = "Chi tiết thể loại";
+
+    var bookCount = Model.Books?.Count ?? 0;
+
+    var createdAt = Model.CreatedAt.ToLocalTime();
+    var updatedAt = Model.UpdatedAt?.ToLocalTime();
+}
+
+<style>
+    /* =========================================================
+           CATEGORY DETAILS
+           ========================================================= */
+
+    .category-details-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .category-details-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .category-details-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .category-details-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .category-details-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .category-details-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .84rem;
+    }
+
+    /* =========================================================
+           ACTIONS
+           ========================================================= */
+
+    .category-details-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .category-action-btn {
+        min-height: 40px;
+        padding: 8px 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 8px;
+        font-size: .82rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+    }
+
+    .category-edit-btn {
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+        .category-edit-btn:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
+        }
+
+    .category-back-btn {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #475569;
+    }
+
+        .category-back-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+    /* =========================================================
+           MAIN GRID
+           ========================================================= */
+
+    .category-details-grid {
+        display: grid;
+        grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    /* =========================================================
+           CARD
+           ========================================================= */
+
+    .category-details-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 6px 25px rgba(15, 23, 42, .04);
+        overflow: hidden;
+    }
+
+    .category-card-header {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 17px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+    }
+
+        .category-card-header i {
+            color: #2563eb;
+            font-size: 16px;
+        }
+
+        .category-card-header h2 {
+            margin: 0;
+            color: #334155;
+            font-size: .92rem;
+            font-weight: 700;
+        }
+
+    .category-card-body {
+        padding: 20px;
+    }
+
+    /* =========================================================
+           BASIC INFO
+           ========================================================= */
+
+    .category-name-display {
+        margin-bottom: 18px;
+        padding: 16px;
+        border: 1px solid #dbeafe;
+        border-radius: 10px;
+        background: #eff6ff;
+    }
+
+    .category-name-label {
+        margin-bottom: 5px;
+        color: #64748b;
+        font-size: .73rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+    }
+
+    .category-name {
+        margin: 0;
+        color: #1e3a8a;
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .category-description-label {
+        margin-bottom: 7px;
+        color: #64748b;
+        font-size: .76rem;
+        font-weight: 600;
+    }
+
+    .category-description {
+        margin: 0;
+        color: #475569;
+        font-size: .84rem;
+        line-height: 1.65;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+        .category-description.empty {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+    /* =========================================================
+           STAT
+           ========================================================= */
+
+    .category-stat-box {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+
+    .category-stat-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #dbeafe;
+        color: #2563eb;
+        font-size: 18px;
+    }
+
+    .category-stat-label {
+        margin: 0 0 2px;
+        color: #64748b;
+        font-size: .74rem;
+    }
+
+    .category-stat-value {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+    /* =========================================================
+           META
+           ========================================================= */
+
+    .category-meta-list {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .category-meta-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .category-meta-icon {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .category-meta-label {
+        margin: 0 0 2px;
+        color: #94a3b8;
+        font-size: .7rem;
+    }
+
+    .category-meta-value {
+        margin: 0;
+        color: #475569;
+        font-size: .78rem;
+        font-weight: 500;
+        word-break: break-word;
+    }
+
+    /* =========================================================
+           BOOK LIST
+           ========================================================= */
+
+    .category-books-card {
+        min-width: 0;
+    }
+
+    .category-books-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+    }
+
+    .category-books-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 30px;
+        height: 26px;
+        padding: 3px 9px;
+        border-radius: 20px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: .74rem;
+        font-weight: 700;
+    }
+
+    .category-books-body {
+        padding: 0;
+    }
+
+    .category-book-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .category-book-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 15px 20px;
+        border-bottom: 1px solid #eef2f7;
+        transition: background-color .15s ease;
+    }
+
+        .category-book-item:last-child {
+            border-bottom: 0;
+        }
+
+        .category-book-item:hover {
+            background: #f8fafc;
+        }
+
+    .category-book-main {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        min-width: 0;
+    }
+
+    .category-book-icon {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 15px;
+    }
+
+    .category-book-info {
+        min-width: 0;
+    }
+
+    .category-book-title {
+        display: block;
+        margin: 0;
+        color: #334155;
+        font-size: .84rem;
+        font-weight: 600;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .category-book-id {
+        display: block;
+        margin-top: 3px;
+        color: #94a3b8;
+        font-size: .7rem;
+        overflow-wrap: anywhere;
+    }
+
+    .category-book-number {
+        min-width: 28px;
+        color: #94a3b8;
+        font-size: .73rem;
+        text-align: right;
+    }
+
+    /* =========================================================
+           EMPTY
+           ========================================================= */
+
+    .category-empty {
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+    .category-empty-icon {
+        width: 54px;
+        height: 54px;
+        margin: 0 auto 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-size: 22px;
+    }
+
+    .category-empty-title {
+        margin: 0 0 5px;
+        color: #475569;
+        font-size: .9rem;
+        font-weight: 600;
+    }
+
+    .category-empty-text {
+        margin: 0;
+        color: #94a3b8;
+        font-size: .77rem;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 992px) {
+
+        .category-details-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 768px) {
+
+        .category-details-page {
+            padding-top: 18px;
+        }
+
+        .category-details-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .category-details-actions {
+            width: 100%;
+        }
+
+        .category-action-btn {
+            flex: 1;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .category-details-title {
+            font-size: 1.25rem;
+        }
+
+        .category-details-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+        }
+
+        .category-card-body {
+            padding: 16px;
+        }
+
+        .category-book-item {
+            padding: 13px 16px;
+        }
+
+        .category-book-number {
+            display: none;
+        }
+    }
+
+    .category-book-link {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        color: inherit;
+        text-decoration: none;
+    }
+
+        .category-book-link:hover {
+            color: inherit;
+            text-decoration: none;
+        }
+
+    .category-book-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 0 0 auto;
+    }
+
+    .category-book-arrow {
+        color: #94a3b8;
+        font-size: 14px;
+        transition: color .18s ease, transform .18s ease;
+    }
+
+    .category-book-item:hover .category-book-arrow {
+        color: #2563eb;
+        transform: translateX(2px);
+    }
+
+    .category-book-item:hover .category-book-title {
+        color: #2563eb;
+    }
+</style>
+
+
+<div class="container-fluid category-details-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="category-details-header">
+
+        <div class="category-details-title-wrap">
+
+            <div class="category-details-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-tags"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="category-details-title">
+                    Chi tiết thể loại
+                </h1>
+
+                <p class="category-details-subtitle">
+                    Thông tin chi tiết và danh sách tài liệu thuộc thể loại.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="category-details-actions">
+
+            <a asp-controller="Categories"
+               asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="category-action-btn category-edit-btn">
+
+                <i class="bi bi-pencil-square"
+                   aria-hidden="true"></i>
+
+                Chỉnh sửa
+
+            </a>
+
+            <a asp-controller="Categories"
+               asp-action="Index"
+               class="category-action-btn category-back-btn">
+
+                <i class="bi bi-arrow-left"
+                   aria-hidden="true"></i>
+
+                Quay lại
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         MAIN CONTENT
+         ===================================================== -->
+
+    <div class="category-details-grid">
+
+        <!-- =================================================
+             LEFT: CATEGORY INFORMATION
+             ================================================= -->
+
+        <div>
+
+            <div class="category-details-card">
+
+                <div class="category-card-header">
+
+                    <i class="bi bi-info-circle"
+                       aria-hidden="true"></i>
+
+                    <h2>
+                        Thông tin thể loại
+                    </h2>
+
+                </div>
+
+
+                <div class="category-card-body">
+
+                    <div class="category-name-display">
+
+                        <div class="category-name-label">
+                            Tên thể loại
+                        </div>
+
+                        <h3 class="category-name">
+                            @Model.Name
+                        </h3>
+
+                    </div>
+
+
+                    <div>
+
+                        <div class="category-description-label">
+                            Mô tả
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Description))
+                        {
+                            <p class="category-description">
+                                @Model.Description
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="category-description empty">
+                                Chưa có mô tả cho thể loại này.
+                            </p>
+                        }
+
+                    </div>
+
+
+                    <!-- THỐNG KÊ -->
+
+                    <div class="category-stat-box">
+
+                        <div class="category-stat-icon">
+
+                            <i class="bi bi-book"
+                               aria-hidden="true"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p class="category-stat-label">
+                                Số lượng tài liệu
+                            </p>
+
+                            <p class="category-stat-value">
+                                @bookCount
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 SYSTEM INFORMATION
+                 ================================================= -->
+
+            <div class="category-details-card mt-3">
+
+                <div class="category-card-header">
+
+                    <i class="bi bi-clock-history"
+                       aria-hidden="true"></i>
+
+                    <h2>
+                        Thông tin hệ thống
+                    </h2>
+
+                </div>
+
+
+                <div class="category-card-body">
+
+                    <div class="category-meta-list">
+
+                        <div class="category-meta-item">
+
+                            <div class="category-meta-icon">
+                                <i class="bi bi-fingerprint"
+                                   aria-hidden="true"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="category-meta-label">
+                                    ID
+                                </p>
+
+                                <p class="category-meta-value">
+                                    @Model.Id
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="category-meta-item">
+
+                            <div class="category-meta-icon">
+                                <i class="bi bi-calendar-plus"
+                                   aria-hidden="true"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="category-meta-label">
+                                    Ngày tạo
+                                </p>
+
+                                <p class="category-meta-value">
+                                    @createdAt.ToString("dd/MM/yyyy HH:mm")
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="category-meta-item">
+
+                            <div class="category-meta-icon">
+                                <i class="bi bi-pencil"
+                                   aria-hidden="true"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="category-meta-label">
+                                    Cập nhật lần cuối
+                                </p>
+
+                                <p class="category-meta-value">
+
+                                    @if (updatedAt.HasValue)
+                                    {
+                                        @updatedAt.Value.ToString("dd/MM/yyyy HH:mm")
+                                    }
+                                    else
+                                    {
+                                        <span>Chưa cập nhật</span>
+                                    }
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             RIGHT: BOOK LIST
+             ================================================= -->
+
+        <div class="category-details-card category-books-card">
+
+            <div class="category-card-header category-books-header">
+
+                <div class="d-flex align-items-center gap-2">
+
+                    <i class="bi bi-book"
+                       aria-hidden="true"></i>
+
+                    <h2>
+                        Tài liệu thuộc thể loại
+                    </h2>
+
+                </div>
+
+                <span class="category-books-count">
+                    @bookCount
+                </span>
+
+            </div>
+
+
+            <div class="category-books-body">
+
+                @if (Model.Books != null && Model.Books.Any())
+                {
+                    <ul class="category-book-list">
+
+                        @{
+                            var index = 0;
+                        }
+
+                        @foreach (var book in Model.Books.OrderBy(x => x.Title))
+                        {
+                            index++;
+
+                            <li class="category-book-item">
+
+                                <a asp-controller="Books"
+                                   asp-action="Details"
+                                   asp-route-id="@book.Id"
+                                   class="category-book-link">
+
+                                    <div class="category-book-main">
+
+                                        <div class="category-book-icon">
+                                            <i class="bi bi-book"
+                                               aria-hidden="true"></i>
+                                        </div>
+
+                                        <div class="category-book-info">
+
+                                            <p class="category-book-title">
+                                                @(string.IsNullOrWhiteSpace(book.Title)
+                                                                                        ? "Chưa có tên tài liệu"
+                                                                                        : book.Title)
+                                    </p>
+
+                                            <span class="category-book-id">
+                                                Mã tài liệu:
+                                                @book.Id
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="category-book-right">
+
+                                        <span class="category-book-number">
+                                            #@index
+                                        </span>
+
+                                        <i class="bi bi-chevron-right category-book-arrow"
+                                           aria-hidden="true"></i>
+
+                                    </div>
+
+                                </a>
+
+                            </li>
+                                        }
+
+                    </ul>
+                }
+                else
+                {
+                    <div class="category-empty">
+
+                        <div class="category-empty-icon">
+
+                            <i class="bi bi-book"
+                               aria-hidden="true"></i>
+
+                        </div>
+
+                        <p class="category-empty-title">
+                            Chưa có tài liệu
+                        </p>
+
+                        <p class="category-empty-text">
+                            Chưa có tài liệu nào thuộc thể loại này.
+                        </p>
+
+                    </div>
+                }
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

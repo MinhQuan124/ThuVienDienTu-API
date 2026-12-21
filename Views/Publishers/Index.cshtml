@@ -1,23 +1,1010 @@
 ﻿@model IEnumerable<ThuVienDienTuApi.Models.Publisher>
+
 @{
     ViewData["Title"] = "Danh sách nhà xuất bản";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 0;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    int pageSize = ViewBag.PageSize ?? 10;
+
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+
+    int startIndex = (currentPage - 1) * pageSize;
 }
 
-<h2>🏢 Danh sách nhà xuất bản</h2>
-<a class="btn btn-success mb-3" href="/Publishers/Create">➕ Thêm NXB</a>
+<style>
+    /* =========================================================
+           PUBLISHERS INDEX
+           ========================================================= */
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Tên NXB</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var publisher in Model)
-        {
-            <tr>
-                <td>@publisher.Name</td>
-            </tr>
+    .publishers-page {
+        width: 100%;
+        padding: 24px 0 50px;
+    }
+
+    /* =========================================================
+           HEADER
+           ========================================================= */
+
+    .publishers-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .publishers-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .publishers-title-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 21px;
+    }
+
+    .publishers-title {
+        margin: 0;
+        color: #111827;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .publishers-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: .84rem;
+    }
+
+    /* =========================================================
+           ADD BUTTON
+           ========================================================= */
+
+    .publisher-add-btn {
+        min-height: 40px;
+        padding: 8px 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border: 1px solid #16a34a;
+        border-radius: 8px;
+        background: #16a34a;
+        color: #fff;
+        font-size: .83rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .publisher-add-btn:hover {
+            background: #15803d;
+            border-color: #15803d;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(22, 163, 74, .18);
         }
-    </tbody>
-</table>
+
+    /* =========================================================
+           ALERT
+           ========================================================= */
+
+    .publisher-alert {
+        margin-bottom: 18px;
+        border-radius: 9px;
+        font-size: .83rem;
+    }
+
+    /* =========================================================
+           STAT BAR
+           ========================================================= */
+
+    .publishers-stat-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 16px;
+        padding: 13px 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .publishers-total {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #64748b;
+        font-size: .8rem;
+    }
+
+        .publishers-total i {
+            color: #2563eb;
+        }
+
+        .publishers-total strong {
+            color: #1f2937;
+            font-weight: 700;
+        }
+
+    .publishers-page-info {
+        color: #94a3b8;
+        font-size: .76rem;
+    }
+
+    /* =========================================================
+           TABLE CARD
+           ========================================================= */
+
+    .publishers-table-card {
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 6px 25px rgba(15, 23, 42, .04);
+    }
+
+    .publishers-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .publishers-table {
+        width: 100%;
+        min-width: 900px;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        .publishers-table thead th {
+            padding: 13px 14px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: .72rem;
+            font-weight: 700;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: .02em;
+            vertical-align: middle;
+        }
+
+        .publishers-table tbody td {
+            padding: 14px;
+            border-bottom: 1px solid #eef2f7;
+            color: #475569;
+            font-size: .82rem;
+            vertical-align: middle;
+        }
+
+        .publishers-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .publishers-table tbody tr {
+            transition: background-color .15s ease;
+        }
+
+            .publishers-table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+    /* =========================================================
+           COLUMNS
+           ========================================================= */
+
+    .publisher-stt {
+        width: 60px;
+        color: #94a3b8 !important;
+        text-align: center;
+    }
+
+    .publisher-name-cell {
+        min-width: 220px;
+    }
+
+    .publisher-name {
+        display: block;
+        color: #334155;
+        font-weight: 650;
+        line-height: 1.45;
+    }
+
+    .publisher-code {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 4px;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: .68rem;
+        font-weight: 600;
+    }
+
+    .publisher-address {
+        max-width: 280px;
+        color: #64748b;
+        line-height: 1.45;
+    }
+
+    .publisher-location {
+        white-space: nowrap;
+    }
+
+    .publisher-location-city {
+        display: block;
+        color: #475569;
+        font-weight: 500;
+    }
+
+    .publisher-location-country {
+        display: block;
+        margin-top: 3px;
+        color: #94a3b8;
+        font-size: .72rem;
+    }
+
+    /* =========================================================
+           BOOK COUNT
+           ========================================================= */
+
+    .publisher-book-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 34px;
+        padding: 5px 8px;
+        border-radius: 20px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: .73rem;
+        font-weight: 700;
+    }
+
+    /* =========================================================
+           ACTIONS
+           ========================================================= */
+
+    .publisher-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+        white-space: nowrap;
+    }
+
+    .publisher-action-btn {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        font-size: 14px;
+        text-decoration: none;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+    .publisher-details-btn {
+        border: 1px solid #dbeafe;
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+        .publisher-details-btn:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+    .publisher-edit-btn {
+        border: 1px solid #dbeafe;
+        background: #fff;
+        color: #2563eb;
+    }
+
+        .publisher-edit-btn:hover {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+    .publisher-delete-btn {
+        border: 1px solid #fee2e2;
+        background: #fff;
+        color: #dc2626;
+    }
+
+        .publisher-delete-btn:hover {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+    /* =========================================================
+           EMPTY STATE
+           ========================================================= */
+
+    .publishers-empty {
+        padding: 70px 20px;
+        text-align: center;
+    }
+
+    .publishers-empty-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-size: 25px;
+    }
+
+    .publishers-empty-title {
+        margin: 0 0 6px;
+        color: #475569;
+        font-size: .95rem;
+        font-weight: 650;
+    }
+
+    .publishers-empty-text {
+        margin: 0 0 17px;
+        color: #94a3b8;
+        font-size: .78rem;
+    }
+
+    /* =========================================================
+           PAGINATION
+           ========================================================= */
+
+    .publishers-pagination-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-top: 18px;
+    }
+
+    .publishers-pagination-summary {
+        color: #94a3b8;
+        font-size: .76rem;
+    }
+
+    .publishers-pagination {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .publisher-page-link {
+        min-width: 34px;
+        height: 34px;
+        padding: 5px 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background: #fff;
+        color: #475569;
+        font-size: .76rem;
+        text-decoration: none;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+        .publisher-page-link:hover {
+            border-color: #bfdbfe;
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+    .publisher-page-item.active .publisher-page-link {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #fff;
+    }
+
+    .publisher-page-item.disabled .publisher-page-link {
+        opacity: .45;
+        pointer-events: none;
+        cursor: default;
+    }
+
+    .publisher-page-ellipsis {
+        min-width: 25px;
+        text-align: center;
+        color: #94a3b8;
+        font-size: .78rem;
+    }
+
+    /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+
+    @@media (max-width: 768px) {
+
+        .publishers-page {
+            padding-top: 18px;
+        }
+
+        .publishers-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .publisher-add-btn {
+            width: 100%;
+        }
+
+        .publishers-stat-bar {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .publishers-pagination-wrapper {
+            align-items: center;
+            flex-direction: column;
+        }
+    }
+
+    @@media (max-width: 480px) {
+
+        .publishers-title {
+            font-size: 1.25rem;
+        }
+
+        .publishers-title-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+        }
+
+        .publishers-empty {
+            padding: 50px 15px;
+        }
+
+        .publisher-page-link {
+            min-width: 32px;
+            height: 32px;
+            padding: 4px 7px;
+        }
+    }
+</style>
+
+
+<div class="container-fluid publishers-page">
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div class="publishers-header">
+
+        <div class="publishers-title-wrap">
+
+            <div class="publishers-title-icon"
+                 aria-hidden="true">
+
+                <i class="bi bi-building"></i>
+
+            </div>
+
+            <div>
+
+                <h1 class="publishers-title">
+                    Danh sách nhà xuất bản
+                </h1>
+
+                <p class="publishers-subtitle">
+                    Quản lý thông tin các nhà xuất bản trong hệ thống.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <a asp-controller="Publishers"
+           asp-action="Create"
+           class="publisher-add-btn">
+
+            <i class="bi bi-plus-lg"
+               aria-hidden="true"></i>
+
+            Thêm nhà xuất bản
+
+        </a>
+
+    </div>
+
+
+    <!-- =====================================================
+         ALERT
+         ===================================================== -->
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success publisher-alert"
+             role="alert">
+
+            <i class="bi bi-check-circle me-1"
+               aria-hidden="true"></i>
+
+            @successMessage
+
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger publisher-alert"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle me-1"
+               aria-hidden="true"></i>
+
+            @errorMessage
+
+        </div>
+    }
+
+
+    <!-- =====================================================
+         STAT
+         ===================================================== -->
+
+    <div class="publishers-stat-bar">
+
+        <div class="publishers-total">
+
+            <i class="bi bi-building"
+               aria-hidden="true"></i>
+
+            Tổng số nhà xuất bản:
+
+            <strong>
+                @totalItems
+            </strong>
+
+        </div>
+
+
+        @if (totalPages > 0)
+        {
+            <div class="publishers-page-info">
+
+                Trang
+                <strong>@currentPage</strong>
+                /
+                <strong>@totalPages</strong>
+
+            </div>
+        }
+
+    </div>
+
+
+    <!-- =====================================================
+         TABLE
+         ===================================================== -->
+
+    <div class="publishers-table-card">
+
+        <div class="publishers-table-wrapper">
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="publishers-empty">
+
+                    <div class="publishers-empty-icon">
+
+                        <i class="bi bi-building"
+                           aria-hidden="true"></i>
+
+                    </div>
+
+                    <p class="publishers-empty-title">
+                        Chưa có nhà xuất bản
+                    </p>
+
+                    <p class="publishers-empty-text">
+                        Hiện chưa có nhà xuất bản nào trong hệ thống.
+                    </p>
+
+                    <a asp-controller="Publishers"
+                       asp-action="Create"
+                       class="publisher-add-btn">
+
+                        <i class="bi bi-plus-lg"
+                           aria-hidden="true"></i>
+
+                        Thêm nhà xuất bản
+
+                    </a>
+
+                </div>
+            }
+            else
+            {
+                <table class="publishers-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th class="publisher-stt">
+                                STT
+                            </th>
+
+                            <th>
+                                Nhà xuất bản
+                            </th>
+
+                            <th>
+                                Địa chỉ
+                            </th>
+
+                            <th>
+                                Khu vực
+                            </th>
+
+                            <th class="text-center">
+                                Tài liệu
+                            </th>
+
+                            <th class="text-end">
+                                Thao tác
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @{
+                            var index = startIndex;
+                        }
+
+                        @foreach (var publisher in Model)
+                        {
+                            index++;
+
+                            <tr>
+
+                                <!-- STT -->
+
+                                <td class="publisher-stt">
+                                    @index
+                                </td>
+
+
+                                <!-- NHÀ XUẤT BẢN -->
+
+                                <td class="publisher-name-cell">
+
+                                    <span class="publisher-name">
+                                        @publisher.Name
+                                    </span>
+
+                                    @if (!string.IsNullOrWhiteSpace(publisher.Code))
+                                    {
+                                        <span class="publisher-code">
+                                            Mã:
+                                            @publisher.Code
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- ĐỊA CHỈ -->
+
+                                <td>
+
+                                    @if (!string.IsNullOrWhiteSpace(publisher.Address))
+                                    {
+                                        <div class="publisher-address">
+                                            @publisher.Address
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            —
+                                        </span>
+                                    }
+
+                                </td>
+
+
+                                <!-- KHU VỰC -->
+
+                                <td>
+
+                                    <div class="publisher-location">
+
+                                        @if (!string.IsNullOrWhiteSpace(publisher.City))
+                                        {
+                                            <span class="publisher-location-city">
+                                                @publisher.City
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="publisher-location-city text-muted">
+                                                —
+                                            </span>
+                                        }
+
+                                        @if (!string.IsNullOrWhiteSpace(publisher.Country))
+                                        {
+                                            <span class="publisher-location-country">
+                                                @publisher.Country
+                                            </span>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- SỐ TÀI LIỆU -->
+
+                                <td class="text-center">
+
+                                    <span class="publisher-book-count">
+
+                                        <i class="bi bi-book"
+                                           aria-hidden="true"></i>
+
+                                        @(publisher.Books?.Count ?? 0)
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- ACTIONS -->
+
+                                <td>
+
+                                    <div class="publisher-actions">
+
+                                        <a asp-controller="Publishers"
+                                           asp-action="Details"
+                                           asp-route-id="@publisher.Id"
+                                           class="publisher-action-btn publisher-details-btn"
+                                           title="Xem chi tiết"
+                                           aria-label="Xem chi tiết">
+
+                                            <i class="bi bi-eye"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+
+                                        <a asp-controller="Publishers"
+                                           asp-action="Edit"
+                                           asp-route-id="@publisher.Id"
+                                           class="publisher-action-btn publisher-edit-btn"
+                                           title="Chỉnh sửa"
+                                           aria-label="Chỉnh sửa">
+
+                                            <i class="bi bi-pencil-square"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+
+                                        <a asp-controller="Publishers"
+                                           asp-action="Delete"
+                                           asp-route-id="@publisher.Id"
+                                           class="publisher-action-btn publisher-delete-btn"
+                                           title="Xóa"
+                                           aria-label="Xóa">
+
+                                            <i class="bi bi-trash3"
+                                               aria-hidden="true"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+            }
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         PAGINATION
+         ===================================================== -->
+    @if (totalPages > 1)
+    {
+        <div class="publishers-pagination-wrapper">
+
+            <div class="publishers-pagination-summary">
+
+                Hiển thị
+
+                <strong>
+                    @((currentPage - 1) * pageSize + 1)
+                </strong>
+
+                đến
+
+                <strong>
+                    @Math.Min(
+                    currentPage* pageSize,
+                    totalItems)
+            </strong>
+
+                trong tổng số
+
+                <strong>
+                    @totalItems
+                </strong>
+
+                nhà xuất bản
+
+            </div>
+
+
+            <nav aria-label="Phân trang nhà xuất bản">
+
+                <ul class="publishers-pagination">
+
+                    <!-- TRANG TRƯỚC -->
+
+                    <li class="publisher-page-item
+                            @(currentPage <= 1 ? "disabled" : "")">
+
+                        <a class="publisher-page-link"
+                           asp-controller="Publishers"
+                           asp-action="Index"
+                           asp-route-page="@(currentPage - 1)"
+                           aria-label="Trang trước">
+
+                            <i class="bi bi-chevron-left"
+                               aria-hidden="true"></i>
+
+                        </a>
+
+                    </li>
+
+
+                @{
+                        var startPage = Math.Max(
+                        1,
+                        currentPage - 2);
+
+                        var endPage = Math.Min(
+                        totalPages,
+                        currentPage + 2);
+                    }
+
+
+                    <!-- TRANG 1 -->
+                    @if (startPage > 1)
+                    {
+                        <li class="publisher-page-item">
+
+                            <a class="publisher-page-link"
+                               asp-controller="Publishers"
+                               asp-action="Index"
+                               asp-route-page="1">
+
+                                1
+
+                            </a>
+
+                        </li>
+
+                        @if (startPage > 2)
+                        {
+                            <li class="publisher-page-ellipsis">
+                                ...
+                            </li>
+                        }
+                    }
+
+
+                    <!-- CÁC TRANG -->
+                    @for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="publisher-page-item
+                                    @(i == currentPage ? "active" : "")">
+
+                            <a class="publisher-page-link"
+                               asp-controller="Publishers"
+                               asp-action="Index"
+                               asp-route-page="@i"
+                               aria-current="@(i == currentPage ? "page" : null)">
+
+                                @i
+
+                            </a>
+
+                        </li>
+                    }
+
+
+                    <!-- TRANG CUỐI -->
+                    @if (endPage < totalPages)
+                    {
+                        @if (endPage < totalPages - 1)
+                        {
+                            <li class="publisher-page-ellipsis">
+                                ...
+                            </li>
+                        }
+
+                        <li class="publisher-page-item">
+
+                            <a class="publisher-page-link"
+                               asp-controller="Publishers"
+                               asp-action="Index"
+                               asp-route-page="@totalPages">
+
+                                @totalPages
+
+                            </a>
+
+                        </li>
+                    }
+
+
+                    <!-- TRANG SAU -->
+
+                    <li class="publisher-page-item
+                            @(currentPage >= totalPages ? "disabled" : "")">
+
+                        <a class="publisher-page-link"
+                           asp-controller="Publishers"
+                           asp-action="Index"
+                           asp-route-page="@(currentPage + 1)"
+                           aria-label="Trang sau">
+
+                            <i class="bi bi-chevron-right"
+                               aria-hidden="true"></i>
+
+                        </a>
+
+                    </li>
+
+                </ul>
+
+            </nav>
+
+        </div>
+    }
+
+</div>
